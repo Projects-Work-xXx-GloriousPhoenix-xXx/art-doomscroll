@@ -13,7 +13,7 @@
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
-├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search)
+├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort)
 ├── GET    /works/{id}                           [done]     work card: my library entry (or null), artist
 ├── PATCH  /works/{id}/status                    [done]     change status (Queued / Liked / Disliked)
 ├── DELETE /works/{id}                           [done]     remove work from my library (deletes UserWork)
@@ -62,6 +62,8 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - Re-saving an existing artist or work never resets its status; status changes only when `status` is passed explicitly.
 - `POST` returns `201 Created` for a new entry in the user's library, `200 OK` if it was already there.
 - List filters are optional and combined with AND; no filter means no restriction.
+- `GET /works?sort=` orders by the date added to my library: `Newest` (default) or `Oldest` (the extension's queue
+  mode uses `Oldest`, first in, first out). Values are case-sensitive; anything else returns `400`.
   `?search=` is case-insensitive (works: title, artist name, handle; artists: name, any profile's handle or display name).
   Paging: `?page=` (1-based) and `?pageSize=` (1..100, default 10); responses are wrapped in `Page<T>`.
 - Validation errors return `400` ProblemDetails with camelCase keys; nested fields use dot notation (`artist.externalId`).

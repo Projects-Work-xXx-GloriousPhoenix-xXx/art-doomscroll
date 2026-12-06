@@ -1,6 +1,6 @@
 import { handleHotkey } from "@/utils/hotkeys";
 import { fetchArtist, fetchWork, getArtworkId, getUserId, type WorkPayload } from "@/utils/pixiv/api";
-import { handleFacadeClick } from "@/utils/pixiv/facade";
+import { handleFacadeClick, syncBookmarks } from "@/utils/pixiv/facade";
 import { createPanel } from "@/components/panel/panel";
 import { observeRecommendations } from "@/utils/pixiv/cards";
 import { storage } from 'wxt/utils/storage';
@@ -21,7 +21,7 @@ export default defineContentScript({
         handleChangeLocation(location.href);
 
         ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => handleChangeLocation(newUrl.href));
-        ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e))
+        ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'Pixiv'))
         ctx.addEventListener(document, 'click', (e) => handleFacadeClick(e), { capture: true });
 
         const unwatch = storage.watch('local:session', (session, previous) => {
@@ -33,7 +33,9 @@ export default defineContentScript({
                 setState({ signedOut: true });
             }
         });
+        
         ctx.onInvalidated(unwatch);
+        ctx.onInvalidated(syncBookmarks());
     },
 });
 
@@ -44,10 +46,9 @@ async function handleChangeLocation(url: string) {
         return;
     }
 
-
     const id = getArtworkId(url);
     if (!id) {
-        setState({ work: null, profile: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
+        setState({ work: null, profile: null, notice: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
         return;
     }
 
@@ -63,11 +64,11 @@ async function handleChangeLocation(url: string) {
 
     if (getArtworkId(location.href) !== id) return;
     if (getState().signedOut) {
-        setState({ work, profile: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
+        setState({ work, profile: null, notice: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
         return;
     }
 
-    setState({ work, profile: null, save: { kind: 'checking' }, artist: { kind: 'checking' } });
+    setState({ work, profile: null, notice: null, save: { kind: 'checking' }, artist: { kind: 'checking' } });
 
     let result: LookupWorkResult;
     try {
@@ -113,10 +114,10 @@ async function handleProfile(userId: string) {
     const profile = { platform: 'Pixiv' as const, artist };
 
     if (getState().signedOut) {
-        setState({ work: null, profile, save: { kind: 'idle' }, artist: { kind: 'none' } });
+        setState({ work: null, profile, notice: null, save: { kind: 'idle' }, artist: { kind: 'checking' } });
         return;
     }
-    setState({ work: null, profile, save: { kind: 'idle' }, artist: { kind: 'checking' } });
+    setState({ work: null, profile, notice: null, save: { kind: 'idle' }, artist: { kind: 'checking' } });
 
     try {
         const result = await lookupLibrary('Pixiv', [], [userId]);

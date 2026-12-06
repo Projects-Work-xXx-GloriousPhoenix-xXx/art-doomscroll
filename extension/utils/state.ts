@@ -28,6 +28,7 @@ export interface PageState {
     save: SaveState;
     artist: ArtistState;
     signedOut: boolean;
+    notice: string | null;
 }
 
 let state: PageState = { 
@@ -35,7 +36,8 @@ let state: PageState = {
     profile: null, 
     save: { kind: 'idle' }, 
     artist: { kind: 'none' }, 
-    signedOut: false
+    signedOut: false,
+    notice: null
 };
 
 const listeners = new Set<(s: PageState) => void>();

@@ -1,8 +1,10 @@
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
 
+export type ChangeSource = 'extension' | 'site';
+
 export type LibraryChange =
-    | { kind: 'work'; externalId: string; status: WorkStatus | null }
-    | { kind: 'artist'; externalId: string; status: ArtistStatus | null };
+    | { kind: 'work'; externalId: string; status: WorkStatus | null; source: ChangeSource }
+    | { kind: 'artist'; externalId: string; status: ArtistStatus | null; source: ChangeSource };
 
 const listeners = new Set<(change: LibraryChange) => void>();
 

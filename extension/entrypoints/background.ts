@@ -2,6 +2,15 @@ import { apiFetch, getUser, signIn, signOut } from '@/utils/auth';
 import { onMessage } from '@/utils/messaging';
 
 export default defineBackground(() => {
+    onMessage('listWorks', async ({ data }) => {
+        const params = new URLSearchParams({ platform: data.platform });
+        if (data.status) params.set('status', data.status);
+        if (data.sort) params.set('sort', data.sort);
+        if (data.pageSize) params.set('pageSize', String(data.pageSize));
+        const res = await apiFetch(`/works?${params}`);
+        return res.json();
+    });
+
     onMessage('saveWork', async ({ data }) => {
         const res = await apiFetch('/works', {
             method: 'POST',

@@ -77,6 +77,7 @@ export async function createPanel(ctx: ContentScriptContext) {
         root.querySelector<HTMLElement>('.artist-actions')!.hidden = s.signedOut;
         root.querySelector<HTMLElement>('.actions')!.hidden = s.signedOut || !s.work;
         root.querySelector<HTMLElement>('.signin-hint')!.hidden = !s.signedOut;
+        root.querySelector('.hint')!.textContent = s.notice ?? '';
 
         const current = s.save.kind === 'saved' || s.save.kind === 'saving' ? s.save.status : null;
         root.querySelectorAll<HTMLButtonElement>('button[data-status]').forEach((b) => {
