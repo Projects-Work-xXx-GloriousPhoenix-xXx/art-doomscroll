@@ -21,7 +21,7 @@ export default defineContentScript({
         handleChangeLocation(location.href);
 
         ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => handleChangeLocation(newUrl.href));
-        ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'Pixiv'))
+        ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'Pixiv'), { capture: true });
         ctx.addEventListener(document, 'click', (e) => handleFacadeClick(e), { capture: true });
 
         const unwatch = storage.watch('local:session', (session, previous) => {

@@ -24,6 +24,7 @@ export function handleHotkey(e: KeyboardEvent, platform: Platform) {
     if (!binding) return;
 
     e.preventDefault();
+    e.stopPropagation();
     if (binding.target === 'queue') {
         openNextQueued(platform);
     } else if (binding.target === 'work') {

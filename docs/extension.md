@@ -243,6 +243,8 @@ Removing an artist deletes the whole `UserArtist`, including its note.
 - Defined as data in `bindings`; the panel's ⌨ popup is generated from it.
 - Matched by `event.code` (physical key), so they work in any keyboard layout.
 - Ignored with Ctrl / Alt / Meta (browser shortcuts), on key repeat, and while typing in inputs.
+- Listened to in the capture phase on `window`, and our keys call `stopPropagation`: Pixiv has shortcuts of its own
+  (`L` sends `POST /ajax/illusts/like`), and without this both would fire. Other keys still reach Pixiv.
 - Hotkeys only set statuses, they never remove: pressing a key twice is harmless.
 
 ## Facade
