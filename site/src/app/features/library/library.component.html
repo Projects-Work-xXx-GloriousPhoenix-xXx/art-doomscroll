@@ -2,7 +2,13 @@
     <div class="tabs">
         @for (tab of tabs; track tab.label) {
             @let n = count(tab.status);
-            <button type="button" [class.active]="tab.status === status()" (click)="setStatus(tab.status)">
+            <button
+                type="button"
+                [class.active]="tab.status === status()"
+                [title]="tab.label + ' (' + tab.key + ')'"
+                [attr.aria-keyshortcuts]="tab.key"
+                (click)="setStatus(tab.status)"
+            >
                 {{ tab.label }}
                 @if (n !== null) {
                     <span class="count">{{ n }}</span>
@@ -10,7 +16,10 @@
             </button>
         }
     </div>
-    <app-search-box placeholder="Search title or artist" [value]="q()" (queryChange)="onSearch($event)" />
+    <div class="toolbar-end">
+        <app-refresh-button label="Refresh library" [loading]="works.isLoading()" (refresh)="refresh()" />
+        <app-search-box placeholder="Search title or artist" [value]="q()" (queryChange)="onSearch($event)" />
+    </div>
 </div>
 
 @if (artist()) {
@@ -25,7 +34,7 @@
 }
 
 @if (works.error()) {
-    <p class="state">Couldn't load your library. Reload the page to try again.</p>
+    <p class="state">Couldn't load your library. Try the refresh button.</p>
 } @else if (shown(); as result) {
     @if (result.items.length === 0) {
         <p class="state">{{ q() ? 'No works match your search.' : 'No works here yet.' }}</p>

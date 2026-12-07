@@ -6,7 +6,9 @@ import { ARTIST_STATUSES, Artist, ArtistStatus, Page, Stats } from '../../core/a
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
+import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
+import { isLetter, isPlainPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 20;
@@ -14,11 +16,14 @@ const PAGE_SIZE = 20;
 interface Tab {
     status: ArtistStatus | null;
     label: string;
+    // Hotkey: the label's first letter (unique on the page). Matched by physical key, so any layout works.
+    key: string;
 }
 
 @Component({
     selector: 'app-artists',
-    imports: [ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RouterLink],
+    imports: [ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink],
+    host: { '(document:keydown)': 'onKeydown($event)' },
     templateUrl: './artists.component.html',
     styleUrl: './artists.component.scss',
 })
@@ -30,7 +35,10 @@ export default class ArtistsComponent {
     readonly q = input('', { transform: (v: string | undefined) => v ?? '' });
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
 
-    protected readonly tabs: Tab[] = [{ status: null, label: 'All' }, ...ARTIST_STATUSES.map((s) => ({ status: s, label: s }))];
+    protected readonly tabs: Tab[] = [null, ...ARTIST_STATUSES].map((status) => {
+        const label = status ?? 'All';
+        return { status, label, key: label.charAt(0) };
+    });
 
     // The query and its kana spellings go as repeated ?search=; the API matches names and handles.
     protected readonly artists = httpResource<Page<Artist>>(() => {
@@ -60,6 +68,15 @@ export default class ArtistsComponent {
         return status ? stats.artists[status] : Object.values(stats.artists).reduce((sum, n) => sum + n, 0);
     }
 
+    // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
+    protected onKeydown(event: KeyboardEvent): void {
+        if (!isPlainPress(event)) return;
+        const tab = this.tabs.find((t) => isLetter(event, t.key));
+        if (!tab) return;
+        event.preventDefault();
+        if (tab.status !== this.status()) this.setStatus(tab.status);
+    }
+
     protected setStatus(status: ArtistStatus | null): void {
         this.navigate({ status, page: null });
     }
@@ -72,6 +89,12 @@ export default class ArtistsComponent {
 
     protected onSearch(q: string): void {
         this.navigate({ q: q || null, page: null });
+    }
+
+    // The refresh button: the same list (filters, page) and the tab counts again; also retries after an error.
+    protected refresh(): void {
+        this.artists.reload();
+        this.stats.reload();
     }
 
     private navigate(params: Params): void {

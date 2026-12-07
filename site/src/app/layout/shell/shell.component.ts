@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
-import { FitMiddleDirective } from '../../shared/fit-middle.directive';
+import { AccountMenuComponent } from '../account-menu/account-menu.component';
 
 @Component({
     selector: 'app-shell',
-    imports: [RouterOutlet, RouterLink, RouterLinkActive, FitMiddleDirective],
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenuComponent],
     templateUrl: './shell.component.html',
     styleUrl: './shell.component.scss',
 })

@@ -64,12 +64,14 @@ The site has its own client (the extension has another one), type *Web applicati
 ```text
 src/app/
 ├── core/              auth: service, interceptor, guard, Google Identity Services loader
-├── layout/shell/      top bar (navigation, account, sign out) around the pages
+├── layout/
+│   ├── shell/         top bar (navigation, account menu) around the pages
+│   └── account-menu/  avatar button with the account panel and Sign out
 ├── features/
 │   ├── sign-in/       Google sign-in button
 │   ├── library/       my works
 │   └── artists/       my artists
-├── shared/            search box, middle truncation, image proxy pipe, romaji → kana variants
+├── shared/            search box, paginator, refresh button, keyboard helpers, middle truncation, image proxy pipe, romaji → kana variants
 ├── app.routes.ts
 └── app.config.ts      router, HttpClient with the auth interceptor
 ```
@@ -124,6 +126,10 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 1. The sign-in page first calls `ensureSession()`: if the cookie still works, it goes straight to `/library`.
 2. Otherwise it loads Google Identity Services and renders Google's button (`renderButton`). Google draws it;
    sign-in happens in Google's popup or FedCM dialog (Firefox has no FedCM and uses the popup).
+   If the browser is signed in to Google, Google shows its personalized variant ("Continue as …" with the account's
+   name and email); the button has a fixed width (300px), so both variants are the same size.
+   Its container has `color-scheme: light`: the button's iframe is light, and with the site's dark scheme Chrome
+   would paint a white backdrop behind it.
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
    is stored, `GET /me` fills `user` → `/library`.
 
@@ -152,8 +158,12 @@ For requests to `environment.apiUrl` (others pass untouched, so the token never 
 
 ### Sign out
 
-The shell's Sign out button: clears the session, `POST /auth/logout` (revokes the token and clears the cookie),
-then `/sign-in`, even if the request fails.
+In the account menu (top right, `layout/account-menu/`): the avatar (the name's first letter if there is none or it
+fails to load) opens a panel with the name, the email (both middle-truncated) and Sign out. The panel closes on a
+click outside it, on Esc (focus goes back to the avatar) and on Sign out.
+
+Sign out clears the session, `POST /auth/logout` (revokes the token and clears the cookie), then `/sign-in`, even if
+the request fails.
 
 ## Library page
 
@@ -165,6 +175,9 @@ then `/sign-in`, even if the request fails.
 - **Data:** `GET /works` (40 per page) and `GET /me/stats` (tab counts) through `httpResource`, which refetches when
   the inputs change and cancels the previous request. While the next page loads, the previous one stays on screen
   (`linkedSignal`); "Loading…" shows only on the first load.
+- **Tab hotkeys:** A (All), L (Liked), Q (Queued), D (Disliked) switch the tab like a click (the search and the artist
+  filter stay). Same rules as the other hotkeys: physical key, any layout, not while typing, no modifiers, no repeat.
+  The tab's tooltip shows its key.
 - **Search:** the shared search box (below), then navigation.
 - **Artist filter:** `?artist=<id>` (from "N works ›" on the Artists page) is sent as `artistId`; a chip above the grid
   ("Works by …", the name taken from the results) removes it. Values that are not a GUID are ignored.
@@ -174,13 +187,17 @@ then `/sign-in`, even if the request fails.
   `raamen` → `ラアメン`. Kanji cannot be found from romaji.
 - Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on Pixiv,
   the artist name to their profile. Status badges use the extension panel's colors.
+- **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
+  for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
+  while it reloads. **R** does the same (see Refresh button details).
 
 ## Artists page
 
 `features/artists/`: my artists as a list, built like the Library page (filters in the URL, `httpResource`,
-`linkedSignal`, search box, romaji → kana, paging; 20 per page).
+`linkedSignal`, search box, romaji → kana, paging, refresh button; 20 per page).
 
-- **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`).
+- **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`). Hotkeys A, W, Q, S, as on the Library page
+  (the label's first letter).
 - **Row:** avatar (first profile's, through the image proxy; initial if none), name (middle-truncated) and handle,
   both linking to the profile on Pixiv; status badge; up to 4 latest works (links to Pixiv); "N works ›" opens the
   Library filtered to the artist.
@@ -194,6 +211,8 @@ then `/sign-in`, even if the request fails.
 |---|---|
 | `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
 | `shared/paginator/` | `<app-paginator [page] [totalPages] (pageChange)="…">`: `‹ 1 … 4 [5] 6 … 10 ›` and ← / → |
+| `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow and R; spins and is disabled while loading |
+| `shared/keyboard.ts` | `isTyping`, `hasModifier`, `isPlainPress`, `isLetter`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
@@ -221,6 +240,13 @@ Paginator details:
   caret there) and with Alt / Ctrl / Shift / Meta (Alt+← is the browser's Back). One paginator per page.
 - The page navigates (`?page=`) and scrolls back to the top. While the next list loads, the previous one is still
   shown, so the arrows work on the page count of what is on screen.
+
+Refresh button details:
+
+- **R** (document `keydown`, `event.code === 'KeyR'`, so it works in any layout: Cyrillic К is the same key) clicks
+  the button. Not while typing in a field, not with Alt / Ctrl / Shift / Meta (Ctrl+R is the browser's reload), not on
+  key repeat, not while loading. The tooltip shows `(R)`. One refresh button per page.
+- F5 is not intercepted: it stays the browser's full reload (a new site version, a way out of a broken state).
 
 ## Images
 

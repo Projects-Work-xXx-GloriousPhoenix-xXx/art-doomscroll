@@ -7,7 +7,7 @@ body {
 }
 
 // ---- List pages (Library, Artists): toolbar with status tabs and search, status badges, states ----
-// (search box and paginator are components with their own styles)
+// (search box, paginator and refresh button are components with their own styles)
 
 .toolbar {
     display: flex;
@@ -17,6 +17,7 @@ body {
     gap: 12px;
     margin-bottom: 20px;
 }
+.toolbar-end { display: flex; align-items: center; gap: 8px; }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tabs button {
