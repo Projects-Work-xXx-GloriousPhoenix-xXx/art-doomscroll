@@ -174,11 +174,14 @@ then `/sign-in`, even if the request fails.
   `raamen` → `ラアメン`. Kanji cannot be found from romaji.
 - Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on Pixiv,
   the artist name to their profile. Status badges use the extension panel's colors.
+- **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
+  for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
+  while it reloads.
 
 ## Artists page
 
 `features/artists/`: my artists as a list, built like the Library page (filters in the URL, `httpResource`,
-`linkedSignal`, search box, romaji → kana, paging; 20 per page).
+`linkedSignal`, search box, romaji → kana, paging, refresh button; 20 per page).
 
 - **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`).
 - **Row:** avatar (first profile's, through the image proxy; initial if none), name (middle-truncated) and handle,
@@ -194,6 +197,7 @@ then `/sign-in`, even if the request fails.
 |---|---|
 | `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
 | `shared/paginator/` | `<app-paginator [page] [totalPages] (pageChange)="…">`: `‹ 1 … 4 [5] 6 … 10 ›` and ← / → |
+| `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow; spins and is disabled while loading |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |

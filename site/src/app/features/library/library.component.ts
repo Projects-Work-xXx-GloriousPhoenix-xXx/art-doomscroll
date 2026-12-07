@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
+import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
 import { searchVariants } from '../../shared/search-variants';
 
@@ -18,7 +19,7 @@ interface Tab {
 
 @Component({
     selector: 'app-library',
-    imports: [ProxiedImagePipe, SearchBoxComponent, PaginatorComponent],
+    imports: [ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
     templateUrl: './library.component.html',
     styleUrl: './library.component.scss',
 })
@@ -80,6 +81,13 @@ export default class LibraryComponent {
 
     protected onSearch(q: string): void {
         this.navigate({ q: q || null, page: null });
+    }
+
+    // The refresh button: the same list (filters, page) and the tab counts again, e.g. after changes made in the
+    // extension while this tab was open. Also retries after an error.
+    protected refresh(): void {
+        this.works.reload();
+        this.stats.reload();
     }
 
     protected clearArtist(): void {
