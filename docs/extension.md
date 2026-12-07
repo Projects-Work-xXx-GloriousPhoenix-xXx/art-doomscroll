@@ -251,7 +251,7 @@ Removing an artist deletes the whole `UserArtist`, including its note.
 | Artist | `Shift+Q` | `Shift+F` | `Shift+S` |
 
 `N` / `Shift+N`: next / previous work in the queue (see [Queue mode](#queue-mode)). They work on any Pixiv page,
-not only where the panel is shown.
+not only where the panel is shown. `Shift+→` / `Shift+←` do the same on any page (so `Shift+→` starts the queue too).
 
 `→` / `←` do the same, but only while the open work is from the queue (`isQueuedWorkOpen`: open or already
 decided on this page). Elsewhere they stay Pixiv's: on an artwork page Pixiv uses them to move between the
