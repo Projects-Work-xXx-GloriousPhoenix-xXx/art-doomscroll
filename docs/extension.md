@@ -11,8 +11,13 @@ Currently supports Pixiv:
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): sign in with Google, see the current account, sign out.
+- **Queue mode**: go through the works saved for later one by one, on Pixiv itself (`N` / `Shift+N` or the arrows
+  above the panel). Liking from the panel also bookmarks the work on Pixiv.
 
 ```text
+┌──────────────────────────────────────────┐
+│ [ ‹ ]        3 left in queue      [ › ]  │   queue bar: "2 of 3" when this work is queued
+└──────────────────────────────────────────┘
 ┌──────────────────────────────────────────┐
 │ Night city                            ⌨  │   ⌨ hover: hotkey list
 │ by Artist B                              │
@@ -80,6 +85,7 @@ Type check: `npm run compile` (`tsc --noEmit`).
   - popup: right click inside the popup → Inspect.
 - Session in storage: in the service worker console, `await chrome.storage.local.get('session')`.
   `await chrome.storage.local.remove('session')` signs out locally without calling the backend.
+  The cached queue is `await chrome.storage.local.get('queueCache')`.
 - HTTPS redirection is disabled in Development on the backend: a redirect to `https://localhost:7217` would break
   requests, since only the `WXT_API_URL` origin is in `host_permissions`.
 - WXT auto-imports everything exported from `utils/`, so a missing import still works at runtime and may silently
@@ -114,7 +120,8 @@ Pixiv page                                          Extension
 | `utils/hotkeys.ts` | `bindings`, `handleHotkey`, `describeBinding` |
 | `utils/actions.ts` | User actions (see below) |
 | `utils/state.ts` | Page state store: `getState`, `setState`, `subscribe`, `isBusy` |
-| `utils/library-events.ts` | `emitLibraryChange` / `onLibraryChange`: "this work or artist changed in my library", for cards |
+| `utils/library-events.ts` | `emitLibraryChange` / `onLibraryChange`: "this work or artist changed in my library" (with `source`), for cards, the queue and bookmark sync |
+| `utils/queue.ts` | Queue mode: `loadQueue`, `openQueued`, `queueNeighbour`, `queuePosition`, `watchQueue` |
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
 | `components/panel/` | Panel UI: renders state, forwards clicks to `toggle*` actions |
@@ -159,10 +166,13 @@ Key decisions:
 ### State
 
 ```ts
-PageState   = { work, profile, save, artist, signedOut }
+PageState   = { work, profile, save, artist, signedOut, queue }
 SaveState   = checking | idle | saving { status } | saved { workId, status }   | removing | error { message }
 ArtistState = checking | none | saving { status } | saved { artistId, status } | removing | error { message }
+QueueState  = idle | loading | ready { items, done, total } | error
 ```
+
+- `queue` is described in [Queue mode](#queue-mode).
 
 - `work` is set on an artwork page, `profile` (`{ platform, artist }`) on a profile page; never both.
   `currentArtist(state)` returns the page's artist from either; the panel, artist actions, cards and the facade
@@ -240,10 +250,59 @@ Removing an artist deletes the whole `UserArtist`, including its note.
 | Work | `Q` | `L` | `D` |
 | Artist | `Shift+Q` | `Shift+F` | `Shift+S` |
 
+`N` / `Shift+N`: next / previous work in the queue (see [Queue mode](#queue-mode)). They work on any Pixiv page,
+not only where the panel is shown.
+
+`→` / `←` do the same, but only while the open work is from the queue (`isQueuedWorkOpen`: open or already
+decided on this page). Elsewhere they stay Pixiv's: on an artwork page Pixiv uses them to move between the
+artist's works. On a queued work Pixiv's arrows are taken over, including page switching in its full-screen viewer.
+
 - Defined as data in `bindings`; the panel's ⌨ popup is generated from it.
 - Matched by `event.code` (physical key), so they work in any keyboard layout.
 - Ignored with Ctrl / Alt / Meta (browser shortcuts), on key repeat, and while typing in inputs.
+- Listened to in the capture phase on `window`, and our keys call `stopPropagation`: Pixiv has shortcuts of its own
+  (`L` sends `POST /ajax/illusts/like`), and without this both would fire. Other keys still reach Pixiv.
 - Hotkeys only set statuses, they never remove: pressing a key twice is harmless.
+
+## Queue mode
+
+Triage happens on Pixiv itself, not on the site: only a page on pixiv.net can bookmark a work (Pixiv's session and
+CSRF token), and the artwork page shows every image at full size.
+
+- **The queue** is my `Queued` works on this platform, oldest first: `GET /works?status=Queued&sort=Oldest&pageSize=100`.
+  It is loaded into `state.queue` by `loadQueue`: on start, after sign-in, on SPA navigation, and when the page is
+  restored from the back-forward cache (`pageshow` with `persisted`: browser Back can bring the page back with
+  the state it had when it was left, so a work liked since would still look queued). On `pagehide` the queue is
+  set to `loading` while the page is still live, so the restored page is painted without clickable arrows until
+  the cache and the fresh list arrive. Overlapping loads are
+  ordered by a counter: only the latest response is applied.
+- **Cache.** Every queue step is a full page load, so the last known queue is kept in `local:queueCache`
+  (per platform: open items and total). A new page shows it at once and replaces it when the request returns;
+  "Loading queue…" appears only when there is no cache. Local updates write the cache too, without decided works,
+  so the next page does not show them as queued. The background removes the cache on any sign-out (it belongs to
+  the previous account).
+- **Next / previous** (`queueNeighbour`) is computed, not stored: find the current work in the list and take the next
+  open one, wrapping around. Not on a queued work (decided already, or another page): next is the first, previous
+  the last. `openQueued` then does a full navigation (`location.assign`), so the content script starts fresh.
+- **Local updates** (`watchQueue`, from library change events): a queued work that gets another status or is
+  removed is added to `done` and `total` drops; it keeps its place in `items`, so "next" after liking a work is
+  still the one after it. Re-queuing a done work undoes that; a newly queued work not in the list reloads the queue.
+- **Queue bar** above the panel: "N left in queue", or "2 of 5" when the current work is queued, "Queue is empty",
+  "Loading queue…", "Queue unavailable" on error; the arrows are shown only for a loaded, non-empty queue. Hidden while signed out. An arrow is disabled
+  when `queueNeighbour` has nowhere to go.
+- Only the first 100 queued works are loaded; `total` still counts all of them.
+
+### Bookmark sync
+
+`Liked` set from our UI (panel, `L`) also bookmarks the work on Pixiv: `syncBookmarks` listens to library changes
+and clicks `BOOKMARK_SELECTOR` when the change is for the open work and its `source` is `'extension'`.
+
+- Changes that come from Pixiv itself (the facade) carry `source: 'site'` and are never clicked back: right after
+  the user's own click Pixiv may not have swapped the button yet, and a second click would open the bookmark editor.
+- Our programmatic click reaches our own facade, which calls `setWorkStatus('Liked', 'site')`; the state is still
+  `saving` at that moment (the change is emitted before `setState`), so `isBusy` makes it a no-op.
+- `Disliked` and removing `Liked` do not touch the Pixiv bookmark (no dislike on Pixiv; removal needs the bookmark
+  editor). Pixiv may add its own Like on bookmarking; that is Pixiv's behavior.
 
 ## Facade
 
@@ -401,6 +460,7 @@ Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [ap
 | `signOut` | `POST /auth/logout` |
 | `lookupWork` | `GET /works/lookup` |
 | `lookupLibrary` | `POST /library/lookup` |
+| `listWorks` | `GET /works` (`platform`, optional `status`, `sort`, `pageSize`) |
 | `saveWork` | `POST /works` (`status` optional) |
 | `updateWorkStatus` | `PATCH /works/{id}/status` |
 | `deleteWork` | `DELETE /works/{id}` |

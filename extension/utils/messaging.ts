@@ -1,6 +1,6 @@
 import { defineExtensionMessaging } from '@webext-core/messaging';
 import type { WorkPayload } from '@/utils/pixiv/api';
-import type { ArtistStatus, Platform, WorkStatus } from '@/utils/types';
+import type { ArtistStatus, Platform, WorkSort, WorkStatus } from '@/utils/types';
 import type { AuthUser } from '@/utils/auth';
 
 export interface SaveWorkResult {
@@ -9,6 +9,18 @@ export interface SaveWorkResult {
     status: WorkStatus;
     isNew: boolean;
     artistStatus: ArtistStatus | null;
+}
+
+export interface WorkListItem {
+    id: string;
+    externalId: string;
+    url: string;
+    status: WorkStatus;
+}
+
+export interface WorkPage {
+    items: WorkListItem[];
+    totalCount: number;
 }
 
 export interface LookupWorkResult {
@@ -29,6 +41,7 @@ export interface LookupLibraryResult {
 }
 
 interface ProtocolMap {
+    listWorks(data: { platform: Platform; status?: WorkStatus; sort?: WorkSort; pageSize?: number }): WorkPage;
     saveWork(data: { work: WorkPayload; status?: WorkStatus }): SaveWorkResult;
     lookupWork(data: { platform: Platform, externalId: string; artistExternalId: string }): LookupWorkResult;
     updateWorkStatus(data: { workId: string, status: WorkStatus }): { newStatus: WorkStatus };

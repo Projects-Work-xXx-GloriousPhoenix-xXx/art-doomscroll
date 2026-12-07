@@ -1,7 +1,18 @@
 import { apiFetch, getUser, signIn, signOut } from '@/utils/auth';
 import { onMessage } from '@/utils/messaging';
+import { QUEUE_CACHE_KEY } from '@/utils/queue';
+import { storage } from 'wxt/utils/storage';
 
 export default defineBackground(() => {
+    onMessage('listWorks', async ({ data }) => {
+        const params = new URLSearchParams({ platform: data.platform });
+        if (data.status) params.set('status', data.status);
+        if (data.sort) params.set('sort', data.sort);
+        if (data.pageSize) params.set('pageSize', String(data.pageSize));
+        const res = await apiFetch(`/works?${params}`);
+        return res.json();
+    });
+
     onMessage('saveWork', async ({ data }) => {
         const res = await apiFetch('/works', {
             method: 'POST',
@@ -68,4 +79,9 @@ export default defineBackground(() => {
     onMessage('getUser', () => getUser());
     onMessage('signIn', () => signIn());
     onMessage('signOut', () => signOut());
+
+    // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account.
+    storage.watch('local:session', (session) => {
+        if (!session) storage.removeItem(QUEUE_CACHE_KEY);
+    });
 });

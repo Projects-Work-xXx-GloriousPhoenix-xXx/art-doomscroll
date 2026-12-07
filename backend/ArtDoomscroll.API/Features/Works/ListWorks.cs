@@ -11,6 +11,7 @@ public static class ListWorks
     public record WorkDto(
         Guid Id,
         Platform Platform,
+        string ExternalId,
         string Url,
         string? Title,
         string? ThumbnailUrl,
@@ -32,7 +33,8 @@ public static class ListWorks
         WorkStatus? Status = null,
         Platform? Platform = null,
         Guid? ArtistId = null,
-        string? Search = null);
+        string? Search = null,
+        WorkSort Sort = WorkSort.Newest);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/works", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q,
@@ -71,14 +73,18 @@ public static class ListWorks
 
         var totalCount = await query.CountAsync(ct);
 
-        var items = await query
-            .OrderByDescending(uw => uw.AddedAt)
+        var ordered = q.Sort == WorkSort.Oldest
+            ? query.OrderBy(uw => uw.AddedAt)
+            : query.OrderByDescending(uw => uw.AddedAt);
+
+        var items = await ordered
             .ThenBy(uw => uw.WorkId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(uw => new WorkDto(
                 Id: uw.Work.Id,
                 Platform: uw.Work.Platform,
+                ExternalId: uw.Work.ExternalId,
                 Url: uw.Work.Url,
                 Title: uw.Work.Title,
                 ThumbnailUrl: uw.Work.ThumbnailUrl,

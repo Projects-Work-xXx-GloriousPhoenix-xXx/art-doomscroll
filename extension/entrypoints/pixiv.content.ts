@@ -1,6 +1,6 @@
 import { handleHotkey } from "@/utils/hotkeys";
 import { fetchArtist, fetchWork, getArtworkId, getUserId, type WorkPayload } from "@/utils/pixiv/api";
-import { handleFacadeClick } from "@/utils/pixiv/facade";
+import { handleFacadeClick, syncBookmarks } from "@/utils/pixiv/facade";
 import { createPanel } from "@/components/panel/panel";
 import { observeRecommendations } from "@/utils/pixiv/cards";
 import { storage } from 'wxt/utils/storage';
@@ -8,6 +8,7 @@ import { isNotSignedIn } from '@/utils/errors';
 import { sendMessage, type LookupWorkResult } from "@/utils/messaging";
 import { getState, setState } from "@/utils/state";
 import { lookupLibrary } from "@/utils/actions";
+import { loadQueue, watchQueue } from "@/utils/queue";
 
 export default defineContentScript({
     matches: ['*://www.pixiv.net/*'],
@@ -19,9 +20,25 @@ export default defineContentScript({
         await createPanel(ctx);
         observeRecommendations(ctx);
         handleChangeLocation(location.href);
+        ctx.onInvalidated(watchQueue('Pixiv'));
+        loadQueue('Pixiv');
 
-        ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => handleChangeLocation(newUrl.href));
-        ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e))
+        ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
+            handleChangeLocation(newUrl.href);
+            loadQueue('Pixiv');
+        });
+        // Back / forward may restore the page from the back-forward cache with its old state (queue, statuses).
+        // On leaving, drop the queue to "loading" while the page is still live, so a restored page is painted
+        // without clickable arrows; pageshow then applies the cache and reloads.
+        ctx.addEventListener(window, 'pagehide', () => {
+            if (getState().queue.kind !== 'idle') setState({ queue: { kind: 'loading' } });
+        });
+        ctx.addEventListener(window, 'pageshow', (e) => {
+            if (!e.persisted) return;
+            handleChangeLocation(location.href);
+            loadQueue('Pixiv');
+        });
+        ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'Pixiv'), { capture: true });
         ctx.addEventListener(document, 'click', (e) => handleFacadeClick(e), { capture: true });
 
         const unwatch = storage.watch('local:session', (session, previous) => {
@@ -29,11 +46,14 @@ export default defineContentScript({
             if (session) {
                 setState({ signedOut: false });
                 handleChangeLocation(location.href);
+                loadQueue('Pixiv');
             } else {
-                setState({ signedOut: true });
+                setState({ signedOut: true, queue: { kind: 'idle' } });
             }
         });
+        
         ctx.onInvalidated(unwatch);
+        ctx.onInvalidated(syncBookmarks());
     },
 });
 
@@ -43,7 +63,6 @@ async function handleChangeLocation(url: string) {
         await handleProfile(userId);
         return;
     }
-
 
     const id = getArtworkId(url);
     if (!id) {
