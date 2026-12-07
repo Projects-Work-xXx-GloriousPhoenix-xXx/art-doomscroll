@@ -64,12 +64,14 @@ The site has its own client (the extension has another one), type *Web applicati
 ```text
 src/app/
 ├── core/              auth: service, interceptor, guard, Google Identity Services loader
-├── layout/shell/      top bar (navigation, account, sign out) around the pages
+├── layout/
+│   ├── shell/         top bar (navigation, account menu) around the pages
+│   └── account-menu/  avatar button with the account panel and Sign out
 ├── features/
 │   ├── sign-in/       Google sign-in button
 │   ├── library/       my works
 │   └── artists/       my artists
-├── shared/            search box, middle truncation, image proxy pipe, romaji → kana variants
+├── shared/            search box, paginator, refresh button, keyboard helpers, middle truncation, image proxy pipe, romaji → kana variants
 ├── app.routes.ts
 └── app.config.ts      router, HttpClient with the auth interceptor
 ```
@@ -152,8 +154,12 @@ For requests to `environment.apiUrl` (others pass untouched, so the token never 
 
 ### Sign out
 
-The shell's Sign out button: clears the session, `POST /auth/logout` (revokes the token and clears the cookie),
-then `/sign-in`, even if the request fails.
+In the account menu (top right, `layout/account-menu/`): the avatar (the name's first letter if there is none or it
+fails to load) opens a panel with the name, the email (both middle-truncated) and Sign out. The panel closes on a
+click outside it, on Esc (focus goes back to the avatar) and on Sign out.
+
+Sign out clears the session, `POST /auth/logout` (revokes the token and clears the cookie), then `/sign-in`, even if
+the request fails.
 
 ## Library page
 
@@ -176,7 +182,7 @@ then `/sign-in`, even if the request fails.
   the artist name to their profile. Status badges use the extension panel's colors.
 - **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
   for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
-  while it reloads.
+  while it reloads. **R** does the same (see Refresh button details).
 
 ## Artists page
 
@@ -197,7 +203,8 @@ then `/sign-in`, even if the request fails.
 |---|---|
 | `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
 | `shared/paginator/` | `<app-paginator [page] [totalPages] (pageChange)="…">`: `‹ 1 … 4 [5] 6 … 10 ›` and ← / → |
-| `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow; spins and is disabled while loading |
+| `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow and R; spins and is disabled while loading |
+| `shared/keyboard.ts` | `isTyping(target)`, `hasModifier(event)`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
@@ -225,6 +232,13 @@ Paginator details:
   caret there) and with Alt / Ctrl / Shift / Meta (Alt+← is the browser's Back). One paginator per page.
 - The page navigates (`?page=`) and scrolls back to the top. While the next list loads, the previous one is still
   shown, so the arrows work on the page count of what is on screen.
+
+Refresh button details:
+
+- **R** (document `keydown`, `event.code === 'KeyR'`, so it works in any layout: Cyrillic К is the same key) clicks
+  the button. Not while typing in a field, not with Alt / Ctrl / Shift / Meta (Ctrl+R is the browser's reload), not on
+  key repeat, not while loading. The tooltip shows `(R)`. One refresh button per page.
+- F5 is not intercepted: it stays the browser's full reload (a new site version, a way out of a broken state).
 
 ## Images
 

@@ -1,0 +1,28 @@
+@if (user(); as user) {
+    <button
+        type="button"
+        class="avatar"
+        aria-haspopup="true"
+        [attr.aria-expanded]="open()"
+        aria-controls="account-panel"
+        [attr.aria-label]="'Account: ' + user.displayName"
+        [title]="user.displayName"
+        (click)="toggle()"
+    >
+        @if (user.avatarUrl && !avatarFailed()) {
+            <img [src]="user.avatarUrl" alt="" referrerpolicy="no-referrer" (error)="avatarFailed.set(true)" />
+        } @else {
+            <span class="initial">{{ initial() }}</span>
+        }
+    </button>
+
+    @if (open()) {
+        <div id="account-panel" class="panel">
+            <div class="who">
+                <span class="name" [appFitMiddle]="user.displayName"></span>
+                <span class="email" [appFitMiddle]="user.email"></span>
+            </div>
+            <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
+        </div>
+    }
+}

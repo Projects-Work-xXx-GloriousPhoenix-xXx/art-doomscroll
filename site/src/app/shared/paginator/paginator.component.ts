@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { hasModifier, isTyping } from '../keyboard';
 import { pageItems } from './page-items';
 
 // Page navigation: ‹ 1 … 4 [5] 6 … 10 ›, plus ← / → on the keyboard (one paginator per page).
@@ -24,8 +25,7 @@ export class PaginatorComponent {
 
     // Plain arrows only: Alt+← is the browser's Back, Shift/Ctrl+arrows select or jump in text.
     protected onKeydown(event: KeyboardEvent): void {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (isTyping(event.target)) return;
+        if (hasModifier(event) || isTyping(event.target)) return;
 
         const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (step === 0) return;
@@ -35,9 +35,4 @@ export class PaginatorComponent {
         event.preventDefault();
         this.go(target);
     }
-}
-
-function isTyping(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-    return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }

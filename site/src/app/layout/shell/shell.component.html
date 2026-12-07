@@ -4,14 +4,8 @@
         <a routerLink="/library" routerLinkActive="active">Library</a>
         <a routerLink="/artists" routerLinkActive="active">Artists</a>
     </nav>
-    @if (auth.user(); as user) {
-        <div class="account">
-            @if (user.avatarUrl) {
-                <img [src]="user.avatarUrl" alt="" referrerpolicy="no-referrer" />
-            }
-            <span class="name" [appFitMiddle]="user.displayName"></span>
-            <button type="button" (click)="auth.signOut()">Sign out</button>
-        </div>
+    @if (auth.user()) {
+        <app-account-menu class="account" />
     }
 </header>
 <main>

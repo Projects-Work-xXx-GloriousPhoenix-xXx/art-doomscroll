@@ -1,16 +1,19 @@
 import { Component, input, output } from '@angular/core';
+import { hasModifier, isTyping } from '../keyboard';
 
-// Round-arrow button that reloads a page's data (filters and page stay). Spins and is disabled while `loading`,
-// so a second click cannot send a second request. The page decides what to reload.
+// Round-arrow button that reloads a page's data (filters and page stay), also on R (one per page). Spins and is
+// disabled while `loading`, so a second click or R cannot send a second request. The page decides what to reload.
+// F5 is left alone: it stays the browser's full reload (new app version, a way out of a broken page).
 @Component({
     selector: 'app-refresh-button',
+    host: { '(document:keydown)': 'onKeydown($event)' },
     template: `
         <button
             type="button"
             [disabled]="loading()"
             [class.spinning]="loading()"
             [attr.aria-label]="label()"
-            [title]="label()"
+            [title]="label() + ' (R)'"
             (click)="refresh.emit()"
         >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -50,4 +53,13 @@ export class RefreshButtonComponent {
     readonly loading = input(false);
     readonly label = input('Refresh');
     readonly refresh = output<void>();
+
+    // R by its physical key (event.code), so it works in any keyboard layout; not while typing (r is text there),
+    // not with Ctrl (Ctrl+R is the browser's reload), not on key repeat.
+    protected onKeydown(event: KeyboardEvent): void {
+        if (event.code !== 'KeyR' || event.repeat || hasModifier(event) || isTyping(event.target)) return;
+        if (this.loading()) return;
+        event.preventDefault();
+        this.refresh.emit();
+    }
 }
