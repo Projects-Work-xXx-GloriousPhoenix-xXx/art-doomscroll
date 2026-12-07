@@ -1,1 +1,7 @@
-/* You can add global styles to this file, and also import other style files */
+:root { color-scheme: dark; }
+body {
+    margin: 0;
+    background: #141414;
+    color: #eee;
+    font: 14px/1.5 system-ui, sans-serif;
+}
