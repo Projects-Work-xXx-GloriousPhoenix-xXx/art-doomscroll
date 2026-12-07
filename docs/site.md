@@ -3,7 +3,7 @@
 Angular 22 web app for browsing my library: works and artists saved with the extension. Triage (going through the
 queue, liking, bookmarking on Pixiv) stays in the extension, on Pixiv itself; see [extension.md](extension.md).
 
-Status: scaffold, Google sign-in and the Library page are done; the Artists page is a placeholder.
+Status: scaffold, Google sign-in, the Library and the Artists pages are done.
 
 ## Setup
 
@@ -67,8 +67,9 @@ src/app/
 ├── layout/shell/      top bar (navigation, account, sign out) around the pages
 ├── features/
 │   ├── sign-in/       Google sign-in button
-│   ├── library/       my works (placeholder)
-│   └── artists/       my artists (placeholder)
+│   ├── library/       my works
+│   └── artists/       my artists
+├── shared/            search box, middle truncation, image proxy pipe, romaji → kana variants
 ├── app.routes.ts
 └── app.config.ts      router, HttpClient with the auth interceptor
 ```
@@ -158,21 +159,56 @@ then `/sign-in`, even if the request fails.
 
 `features/library/`: my works as a grid, filtered by status tabs, searched, paged.
 
-- **Filters live in the URL** (`/library?status=Liked&q=night&page=2`) and reach the component as inputs
+- **Filters live in the URL** (`/library?status=Liked&q=night&page=2&artist=<id>`) and reach the component as inputs
   (`withComponentInputBinding()`), so reload and Back keep them. Changing a filter navigates; the inputs change and
   the data reloads. Unknown `status` values fall back to All, `page` to 1.
 - **Data:** `GET /works` (40 per page) and `GET /me/stats` (tab counts) through `httpResource`, which refetches when
   the inputs change and cancels the previous request. While the next page loads, the previous one stays on screen
   (`linkedSignal`); "Loading…" shows only on the first load.
-- **Search:** RxJS `debounceTime(300)` + `distinctUntilChanged`, then navigation. The query goes to the URL as typed;
-  it is trimmed only when sent to the API (trimming the URL value would write it back into the field and eat a
-  space the user just typed).
+- **Search:** the shared search box (below), then navigation.
+- **Artist filter:** `?artist=<id>` (from "N works ›" on the Artists page) is sent as `artistId`; a chip above the grid
+  ("Works by …", the name taken from the results) removes it. Values that are not a GUID are ignored.
 - **Romaji → kana** (`shared/search-variants.ts`, the `wanakana` package): a romaji query is also sent as hiragana and
   katakana, as repeated `?search=` (`mi` → `mi`, `み`, `ミ`); the API matches any of them. Kana variants are added only
   when the whole query converts (`rem` stays `rem`). Long vowels follow wanakana: `ra-men` → `ラーメン`,
   `raamen` → `ラアメン`. Kanji cannot be found from romaji.
 - Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on Pixiv,
   the artist name to their profile. Status badges use the extension panel's colors.
+
+## Artists page
+
+`features/artists/`: my artists as a list, built like the Library page (filters in the URL, `httpResource`,
+`linkedSignal`, search box, romaji → kana, paging; 20 per page).
+
+- **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`).
+- **Row:** avatar (first profile's, through the image proxy; initial if none), name (middle-truncated) and handle,
+  both linking to the profile on Pixiv; status badge; up to 4 latest works (links to Pixiv); "N works ›" opens the
+  Library filtered to the artist.
+- The previews and the count come with `GET /artists` (`workCount`, `recentWorks`), not as a request per artist.
+- Rows are separate grids with fixed column widths, so the columns line up. Under 700px the previews and the count
+  are hidden.
+
+## Shared building blocks
+
+| File | What |
+|---|---|
+| `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
+| `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
+| `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
+| `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
+| `styles.scss` | list page styles: toolbar, tabs, pager, states, status badges (`.status-badge[data-status]`) |
+
+Search box details:
+
+- The page owns the search (the URL): it passes it in as `value` and navigates on `queryChange`. The field shows a
+  `linkedSignal` of `value`, so typing shows at once and the clear button appears before the debounce.
+- `queryChange` is debounced and sent as typed (trimming the value the field gets back would eat a space the user
+  just typed); pages trim when calling the API.
+- Repeats are filtered against the current `value`, not with `distinctUntilChanged`: clearing emits directly, and
+  `distinctUntilChanged` would then block typing the same text again. Clearing also pushes `''` into the stream so a
+  value still waiting in the debounce cannot come back.
+- The output is not named `search`: `<input type="search">` fires a native `search` event (on Esc or Enter in
+  Chrome) that bubbles to the host, and a `(search)` listener would receive that `Event` as the query.
 
 ## Images
 

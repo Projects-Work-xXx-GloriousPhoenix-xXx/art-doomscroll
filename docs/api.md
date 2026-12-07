@@ -3,7 +3,8 @@
 ```text
 /artists
 ├── POST   /artists                              [done]     add artist (find-or-create profile + UserArtist)
-├── GET    /artists                              [done]     my artists (paging, ?status, ?platform, ?search)
+├── GET    /artists                              [done]     my artists (paging, ?status, ?platform, ?search);
+│                                                           each with workCount and recentWorks (my latest 4 works by the artist)
 ├── GET    /artists/{id}                         [done]     artist card: profiles, my library entry (or null), my work counts
 ├── PATCH  /artists/{id}/status                  [done]     change status (Queued / Watching / Seen)
 ├── PATCH  /artists/{id}/note                    [done]     set or clear my note on artist (null or empty clears, max 1024 chars)
