@@ -8,6 +8,7 @@ import { isNotSignedIn } from '@/utils/errors';
 import { sendMessage, type LookupWorkResult } from "@/utils/messaging";
 import { getState, setState } from "@/utils/state";
 import { lookupLibrary } from "@/utils/actions";
+import { loadQueue, watchQueue } from "@/utils/queue";
 
 export default defineContentScript({
     matches: ['*://www.pixiv.net/*'],
@@ -19,8 +20,24 @@ export default defineContentScript({
         await createPanel(ctx);
         observeRecommendations(ctx);
         handleChangeLocation(location.href);
+        ctx.onInvalidated(watchQueue('Pixiv'));
+        loadQueue('Pixiv');
 
-        ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => handleChangeLocation(newUrl.href));
+        ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
+            handleChangeLocation(newUrl.href);
+            loadQueue('Pixiv');
+        });
+        // Back / forward may restore the page from the back-forward cache with its old state (queue, statuses).
+        // On leaving, drop the queue to "loading" while the page is still live, so a restored page is painted
+        // without clickable arrows; pageshow then applies the cache and reloads.
+        ctx.addEventListener(window, 'pagehide', () => {
+            if (getState().queue.kind !== 'idle') setState({ queue: { kind: 'loading' } });
+        });
+        ctx.addEventListener(window, 'pageshow', (e) => {
+            if (!e.persisted) return;
+            handleChangeLocation(location.href);
+            loadQueue('Pixiv');
+        });
         ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'Pixiv'), { capture: true });
         ctx.addEventListener(document, 'click', (e) => handleFacadeClick(e), { capture: true });
 
@@ -29,8 +46,9 @@ export default defineContentScript({
             if (session) {
                 setState({ signedOut: false });
                 handleChangeLocation(location.href);
+                loadQueue('Pixiv');
             } else {
-                setState({ signedOut: true });
+                setState({ signedOut: true, queue: { kind: 'idle' } });
             }
         });
         
@@ -48,7 +66,7 @@ async function handleChangeLocation(url: string) {
 
     const id = getArtworkId(url);
     if (!id) {
-        setState({ work: null, profile: null, notice: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
+        setState({ work: null, profile: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
         return;
     }
 
@@ -64,11 +82,11 @@ async function handleChangeLocation(url: string) {
 
     if (getArtworkId(location.href) !== id) return;
     if (getState().signedOut) {
-        setState({ work, profile: null, notice: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
+        setState({ work, profile: null, save: { kind: 'idle' }, artist: { kind: 'none' } });
         return;
     }
 
-    setState({ work, profile: null, notice: null, save: { kind: 'checking' }, artist: { kind: 'checking' } });
+    setState({ work, profile: null, save: { kind: 'checking' }, artist: { kind: 'checking' } });
 
     let result: LookupWorkResult;
     try {
@@ -114,10 +132,10 @@ async function handleProfile(userId: string) {
     const profile = { platform: 'Pixiv' as const, artist };
 
     if (getState().signedOut) {
-        setState({ work: null, profile, notice: null, save: { kind: 'idle' }, artist: { kind: 'checking' } });
+        setState({ work: null, profile, save: { kind: 'idle' }, artist: { kind: 'none' } });
         return;
     }
-    setState({ work: null, profile, notice: null, save: { kind: 'idle' }, artist: { kind: 'checking' } });
+    setState({ work: null, profile, save: { kind: 'idle' }, artist: { kind: 'checking' } });
 
     try {
         const result = await lookupLibrary('Pixiv', [], [userId]);

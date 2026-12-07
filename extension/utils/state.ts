@@ -1,5 +1,5 @@
 import type { WorkPayload } from '@/utils/pixiv/api';
-import type { ArtistStatus, WorkStatus } from '@/utils/types';
+import type { ArtistStatus, Platform, WorkStatus } from '@/utils/types';
 
 export type SaveState =
     | { kind: 'checking' }
@@ -22,22 +22,33 @@ export interface ArtistTarget {
     artist: WorkPayload['artist'];
 }
 
+export interface QueueItem {
+    externalId: string;
+    url: string;
+}
+
+export type QueueState =
+    | { kind: 'idle' }
+    | { kind: 'loading' }
+    | { kind: 'ready'; items: QueueItem[]; done: string[]; total: number }
+    | { kind: 'error' };
+
 export interface PageState {
     work: WorkPayload | null;
     profile: ArtistTarget | null;
     save: SaveState;
     artist: ArtistState;
     signedOut: boolean;
-    notice: string | null;
+    queue: QueueState;
 }
 
-let state: PageState = { 
-    work: null, 
-    profile: null, 
-    save: { kind: 'idle' }, 
-    artist: { kind: 'none' }, 
+let state: PageState = {
+    work: null,
+    profile: null,
+    save: { kind: 'idle' },
+    artist: { kind: 'none' },
     signedOut: false,
-    notice: null
+    queue: { kind: 'idle' },
 };
 
 const listeners = new Set<(s: PageState) => void>();

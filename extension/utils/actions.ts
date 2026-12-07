@@ -6,7 +6,6 @@ import { emitLibraryChange, type ChangeSource } from '@/utils/library-events';
 import { currentArtist, getState, isBusy, setState } from '@/utils/state';
 
 const LOOKUP_CHUNK = 100;
-const QUEUE_PAGE = 100;
 
 export async function setWorkStatus(status: WorkStatus, source: ChangeSource = 'extension') {
     const { work, save, signedOut } = getState();
@@ -170,29 +169,4 @@ export async function lookupLibrary(platform: Platform, works: string[], artists
         Object.assign(result.artists, part.artists);
     }
     return result;
-}
-
-export async function openNextQueued(platform: Platform): Promise<void> {
-    const { work, signedOut } = getState();
-    if (signedOut) return;
-
-    let items: WorkListItem[];
-    try {
-        ({ items } = await sendMessage('listWorks', { platform, status: 'Queued', sort: 'Oldest', pageSize: QUEUE_PAGE }));
-    } catch (e) {
-        setState(isNotSignedIn(e) ? { signedOut: true } : { notice: "Couldn't load the queue" });
-        return;
-    }
-    if (items.length === 0) {
-        setState({ notice: 'Queue is empty' });
-        return;
-    }
-
-    const index = work ? items.findIndex((w) => w.externalId === work.externalId) : -1;
-    const next = items[index + 1] ?? items[0]!;
-    if (next.externalId === work?.externalId) {
-        setState({ notice: 'This is the last work in the queue' });
-        return;
-    }
-    location.assign(next.url);
 }

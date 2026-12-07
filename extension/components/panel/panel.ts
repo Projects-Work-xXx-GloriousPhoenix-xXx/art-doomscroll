@@ -3,7 +3,11 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
 import { bindings, describeBinding } from '@/utils/hotkeys';
 import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
-import { type ArtistState, type PageState, type SaveState, currentArtist, isBusy, subscribe } from '@/utils/state';
+import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
+import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
+
+const CHEVRON_LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEVRON_RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export async function createPanel(ctx: ContentScriptContext) {
     const ui = await createShadowRootUi(ctx, {
@@ -12,6 +16,12 @@ export async function createPanel(ctx: ContentScriptContext) {
         anchor: 'body',
         onMount(container) {
             container.innerHTML = `
+                <div class="dock">
+                <div class="queue-bar">
+                    <button class="queue-nav" data-step="-1" title="Previous in queue (Shift+N, or ← on a queued work)" aria-label="Previous in queue">${CHEVRON_LEFT}</button>
+                    <span class="queue-label"></span>
+                    <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue">${CHEVRON_RIGHT}</button>
+                </div>
                 <div class="panel">
                     <span class="help">⌨<div class="help-popup"></div></span>
                     <div class="title"></div>
@@ -29,9 +39,16 @@ export async function createPanel(ctx: ContentScriptContext) {
                         <span class="row-status"></span>
                     </div>
                     <div class="signin-hint" hidden>Sign in via the extension popup to save works and artists</div>
-                    <div class="hint"></div>
+                </div>
                 </div>
             `;
+
+            container.querySelector('.queue-bar')!.addEventListener('click', (e) => {
+                const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-step]');
+                const target = currentArtist(getState());
+                if (!button || !target) return;
+                openQueued(target.platform, button.dataset.step === '-1' ? -1 : 1);
+            });
 
             container.querySelectorAll<HTMLButtonElement>('button[data-status], button[data-artist-status]').forEach((b) => {
                 b.dataset.title = b.title;
@@ -77,7 +94,7 @@ export async function createPanel(ctx: ContentScriptContext) {
         root.querySelector<HTMLElement>('.artist-actions')!.hidden = s.signedOut;
         root.querySelector<HTMLElement>('.actions')!.hidden = s.signedOut || !s.work;
         root.querySelector<HTMLElement>('.signin-hint')!.hidden = !s.signedOut;
-        root.querySelector('.hint')!.textContent = s.notice ?? '';
+        renderQueueBar(root, s);
 
         const current = s.save.kind === 'saved' || s.save.kind === 'saving' ? s.save.status : null;
         root.querySelectorAll<HTMLButtonElement>('button[data-status]').forEach((b) => {
@@ -102,6 +119,50 @@ export async function createPanel(ctx: ContentScriptContext) {
     }
 
     subscribe(render);
+}
+
+function renderQueueBar(root: HTMLElement, s: PageState) {
+    const bar = root.querySelector<HTMLElement>('.queue-bar')!;
+    const label = root.querySelector<HTMLElement>('.queue-label')!;
+    const [prev, next] = root.querySelectorAll<HTMLButtonElement>('.queue-nav');
+
+    bar.hidden = s.signedOut || s.queue.kind === 'idle';
+    label.title = '';
+
+    switch (s.queue.kind) {
+        case 'loading':
+            label.textContent = 'Loading queue…';
+            break;
+        case 'error':
+            label.textContent = 'Queue unavailable';
+            label.title = 'Could not load the queue. It is reloaded on the next page.';
+            break;
+        case 'ready': {
+            const { total } = s.queue;
+            const position = queuePosition(s);
+            if (total === 0) {
+                label.textContent = 'Queue is empty';
+            } else {
+                label.replaceChildren(
+                    ...(position !== null ? [strong(String(position)), ` of ${total}`] : [strong(String(total)), ' left in queue']),
+                );
+            }
+            break;
+        }
+    }
+
+    // Arrows only when there is a loaded, non-empty queue to move through: not while loading, on error or when empty.
+    const showArrows = s.queue.kind === 'ready' && s.queue.total > 0;
+    prev!.hidden = !showArrows;
+    next!.hidden = !showArrows;
+    prev!.disabled = queueNeighbour(s, -1) === null;
+    next!.disabled = queueNeighbour(s, 1) === null;
+}
+
+function strong(text: string): HTMLElement {
+    const el = document.createElement('b');
+    el.textContent = text;
+    return el;
 }
 
 function setRowStatus(el: Element, s: SaveState | ArtistState) {

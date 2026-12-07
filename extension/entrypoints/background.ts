@@ -1,5 +1,7 @@
 import { apiFetch, getUser, signIn, signOut } from '@/utils/auth';
 import { onMessage } from '@/utils/messaging';
+import { QUEUE_CACHE_KEY } from '@/utils/queue';
+import { storage } from 'wxt/utils/storage';
 
 export default defineBackground(() => {
     onMessage('listWorks', async ({ data }) => {
@@ -77,4 +79,9 @@ export default defineBackground(() => {
     onMessage('getUser', () => getUser());
     onMessage('signIn', () => signIn());
     onMessage('signOut', () => signOut());
+
+    // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account.
+    storage.watch('local:session', (session) => {
+        if (!session) storage.removeItem(QUEUE_CACHE_KEY);
+    });
 });
