@@ -48,6 +48,13 @@ button {
 
 button:disabled { opacity: 0.6; cursor: default; }
 
+button.primary {
+    border-color: transparent;
+    background: #2563eb;
+    color: #fff;
+}
+button.primary:hover { background: #1d4ed8; }
+
 .profile > div {
     min-width: 0;
 }

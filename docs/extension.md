@@ -10,7 +10,9 @@ Currently supports Pixiv:
 - **Facade**: Pixiv's own bookmark and Follow buttons (on the artwork and in carousels) also save to my library.
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
-- **Popup** (toolbar icon): sign in with Google, see the current account, sign out.
+- **Popup** (toolbar icon): sign in with Google, see the current account, open the site's library, sign out.
+- **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
+  (that artist's works on the site). The site has its own sign-in, see [site.md](site.md).
 - **Queue mode**: go through the works saved for later one by one, on Pixiv itself (`N` / `Shift+N` or the arrows
   above the panel). Liking from the panel also bookmarks the work on Pixiv.
 
@@ -37,6 +39,9 @@ On a profile page the title is the artist's name, the second line `@handle`, and
 └──────────────────────────────────────────┘
 ```
 
+When the artist is in my library, "In library ›" next to their name opens their works on the site
+(`/library?artist=<id>`, new tab).
+
 Signed out, the panel still shows the title and artist (they come from Pixiv), but the button rows are replaced
 with "Sign in via the extension popup to save works and artists".
 
@@ -53,8 +58,9 @@ with "Sign in via the extension popup to save works and artists".
    |---|---|
    | `WXT_API_URL` | API base URL. Its origin is added to `host_permissions` in `wxt.config.ts` |
    | `WXT_GOOGLE_CLIENT_ID` | Google OAuth client id (see [Authentication](#authentication)); must also be in the backend `Google:ClientIds` |
+   | `WXT_SITE_URL` | The site's base URL (`http://localhost:4200` with `ng serve`), for "Open library" and "In library ›" |
 
-   The build fails if either is not set.
+   The build fails if any is not set.
 3. Install and run:
 
    ```powershell
@@ -111,7 +117,8 @@ Pixiv page                                          Extension
 |---|---|
 | `entrypoints/pixiv.content.ts` | Pixiv content script: wires everything up, tracks SPA navigation, runs lookup for an artwork or a profile, fills state |
 | `entrypoints/background.ts` | Message handlers; the only place that calls the API |
-| `entrypoints/popup/` | Popup: account, sign in, sign out |
+| `entrypoints/popup/` | Popup: account, sign in, open library, sign out |
+| `utils/site.ts` | `siteUrl`, `libraryUrl`, `artistWorksUrl`: links to the site from `WXT_SITE_URL` |
 | `utils/auth.ts` | Background only: `signIn`, `signOut`, `getUser`, `apiFetch` (token, refresh, retry) |
 | `utils/errors.ts` | `NotSignedInError`, `ApiError`, `isNotSignedIn(e)`; shared by background and content script |
 | `utils/pixiv/api.ts` | `getArtworkId(url)`, `fetchWork(id)`, `fetchArtist(userId)`: Pixiv data mapped to `WorkPayload` |
