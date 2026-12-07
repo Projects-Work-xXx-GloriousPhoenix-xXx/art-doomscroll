@@ -61,13 +61,7 @@
             }
         </ul>
 
-        @if (result.totalPages > 1) {
-            <nav class="pager">
-                <button type="button" [disabled]="!result.hasPrevious" (click)="goTo(result.pageNumber - 1)">Previous</button>
-                <span>{{ result.pageNumber }} / {{ result.totalPages }}</span>
-                <button type="button" [disabled]="!result.hasNext" (click)="goTo(result.pageNumber + 1)">Next</button>
-            </nav>
-        }
+        <app-paginator [page]="result.pageNumber" [totalPages]="result.totalPages" (pageChange)="goTo($event)" />
     }
 } @else {
     <p class="state">Loading…</p>

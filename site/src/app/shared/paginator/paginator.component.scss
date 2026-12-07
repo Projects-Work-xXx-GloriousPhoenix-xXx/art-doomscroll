@@ -1,0 +1,27 @@
+:host { display: block; margin-top: 24px; }
+
+nav { display: flex; justify-content: center; align-items: center; gap: 4px; }
+
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #aaa;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+button:hover:not(:disabled) { background: #222; color: #fff; }
+button:disabled { opacity: 0.3; cursor: default; }
+
+.number.current { border-color: #555; background: #2a2a2a; color: #fff; cursor: default; }
+.arrow { border-color: #333; }
+
+.gap { min-width: 24px; text-align: center; color: #666; user-select: none; }

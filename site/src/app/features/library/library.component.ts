@@ -3,6 +3,7 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
 import { searchVariants } from '../../shared/search-variants';
@@ -17,7 +18,7 @@ interface Tab {
 
 @Component({
     selector: 'app-library',
-    imports: [ProxiedImagePipe, SearchBoxComponent],
+    imports: [ProxiedImagePipe, SearchBoxComponent, PaginatorComponent],
     templateUrl: './library.component.html',
     styleUrl: './library.component.scss',
 })
@@ -71,8 +72,10 @@ export default class LibraryComponent {
         this.navigate({ status, page: null });
     }
 
+    // From the paginator (buttons or ← / →); back to the top so the new page starts from its first row.
     protected goTo(page: number): void {
         this.navigate({ page: page > 1 ? page : null });
+        window.scrollTo({ top: 0 });
     }
 
     protected onSearch(q: string): void {

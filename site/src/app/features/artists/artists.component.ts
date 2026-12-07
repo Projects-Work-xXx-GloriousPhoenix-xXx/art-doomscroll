@@ -4,6 +4,7 @@ import { Params, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, Artist, ArtistStatus, Page, Stats } from '../../core/api.models';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
+import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
 import { searchVariants } from '../../shared/search-variants';
@@ -17,7 +18,7 @@ interface Tab {
 
 @Component({
     selector: 'app-artists',
-    imports: [ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, RouterLink],
+    imports: [ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RouterLink],
     templateUrl: './artists.component.html',
     styleUrl: './artists.component.scss',
 })
@@ -63,8 +64,10 @@ export default class ArtistsComponent {
         this.navigate({ status, page: null });
     }
 
+    // From the paginator (buttons or ← / →); back to the top so the new page starts from its first row.
     protected goTo(page: number): void {
         this.navigate({ page: page > 1 ? page : null });
+        window.scrollTo({ top: 0 });
     }
 
     protected onSearch(q: string): void {
