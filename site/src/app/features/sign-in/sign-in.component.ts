@@ -38,7 +38,11 @@ export default class SignInComponent implements AfterViewInit {
             size: 'large',
             shape: 'pill',
             text: 'signin_with',
-            type: 'standard'
+            type: 'standard',
+            // Fixed width: the plain button and the personalized one ("Continue as …" with the last account, two
+            // lines) are the same size, and long names and emails are cut by Google inside it.
+            width: 300,
+            logo_alignment: 'left',
         });
     }
 

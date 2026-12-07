@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { hasModifier, isTyping } from '../keyboard';
+import { isLetter, isPlainPress } from '../keyboard';
 
 // Round-arrow button that reloads a page's data (filters and page stay), also on R (one per page). Spins and is
 // disabled while `loading`, so a second click or R cannot send a second request. The page decides what to reload.
@@ -57,7 +57,7 @@ export class RefreshButtonComponent {
     // R by its physical key (event.code), so it works in any keyboard layout; not while typing (r is text there),
     // not with Ctrl (Ctrl+R is the browser's reload), not on key repeat.
     protected onKeydown(event: KeyboardEvent): void {
-        if (event.code !== 'KeyR' || event.repeat || hasModifier(event) || isTyping(event.target)) return;
+        if (!isLetter(event, 'R') || !isPlainPress(event)) return;
         if (this.loading()) return;
         event.preventDefault();
         this.refresh.emit();

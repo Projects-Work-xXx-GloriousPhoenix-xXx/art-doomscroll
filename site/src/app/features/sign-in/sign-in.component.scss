@@ -1,11 +1,32 @@
+// Centered in the viewport (the sign-in page has no shell around it).
+:host {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
 .sign-in {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    margin-top: 20vh;
+    padding: 32px 40px;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    background: #1b1b1b;
     text-align: center;
 }
 h1 { margin: 0; font-size: 24px; }
 p { margin: 0; color: #aaa; }
 .error { color: #f87171; }
+
+// Google draws the button in an iframe whose page is light. With the site's `color-scheme: dark` the color schemes
+// differ, and Chrome then paints an opaque white backdrop behind the iframe. Matching it (light) keeps it transparent.
+// The height is reserved so the card does not jump when the button appears.
+.google-button {
+    color-scheme: light;
+    min-height: 44px;
+    margin-top: 8px;
+}

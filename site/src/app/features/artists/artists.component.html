@@ -2,7 +2,13 @@
     <div class="tabs">
         @for (tab of tabs; track tab.label) {
             @let n = count(tab.status);
-            <button type="button" [class.active]="tab.status === status()" (click)="setStatus(tab.status)">
+            <button
+                type="button"
+                [class.active]="tab.status === status()"
+                [title]="tab.label + ' (' + tab.key + ')'"
+                [attr.aria-keyshortcuts]="tab.key"
+                (click)="setStatus(tab.status)"
+            >
                 {{ tab.label }}
                 @if (n !== null) {
                     <span class="count">{{ n }}</span>

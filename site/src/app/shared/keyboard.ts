@@ -1,4 +1,4 @@
-// Helpers for page-level hotkeys (paginator arrows, refresh R).
+// Helpers for page-level hotkeys (paginator arrows, refresh R, status tabs).
 
 // A key typed into a field belongs to the field: arrows move the caret, letters are text.
 export function isTyping(target: EventTarget | null): boolean {
@@ -9,4 +9,14 @@ export function isTyping(target: EventTarget | null): boolean {
 // Hotkeys are plain keys only: with a modifier the key is a browser or text shortcut (Alt+← Back, Ctrl+R reload).
 export function hasModifier(event: KeyboardEvent): boolean {
     return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+}
+
+// A one-shot letter hotkey: no modifier, not typed into a field, not the key held down (auto-repeat).
+export function isPlainPress(event: KeyboardEvent): boolean {
+    return !event.repeat && !hasModifier(event) && !isTyping(event.target);
+}
+
+// Matches a letter by its physical key (event.code), so it works in any keyboard layout (Cyrillic too).
+export function isLetter(event: KeyboardEvent, letter: string): boolean {
+    return event.code === `Key${letter.toUpperCase()}`;
 }

@@ -126,6 +126,10 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 1. The sign-in page first calls `ensureSession()`: if the cookie still works, it goes straight to `/library`.
 2. Otherwise it loads Google Identity Services and renders Google's button (`renderButton`). Google draws it;
    sign-in happens in Google's popup or FedCM dialog (Firefox has no FedCM and uses the popup).
+   If the browser is signed in to Google, Google shows its personalized variant ("Continue as …" with the account's
+   name and email); the button has a fixed width (300px), so both variants are the same size.
+   Its container has `color-scheme: light`: the button's iframe is light, and with the site's dark scheme Chrome
+   would paint a white backdrop behind it.
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
    is stored, `GET /me` fills `user` → `/library`.
 
@@ -171,6 +175,9 @@ the request fails.
 - **Data:** `GET /works` (40 per page) and `GET /me/stats` (tab counts) through `httpResource`, which refetches when
   the inputs change and cancels the previous request. While the next page loads, the previous one stays on screen
   (`linkedSignal`); "Loading…" shows only on the first load.
+- **Tab hotkeys:** A (All), L (Liked), Q (Queued), D (Disliked) switch the tab like a click (the search and the artist
+  filter stay). Same rules as the other hotkeys: physical key, any layout, not while typing, no modifiers, no repeat.
+  The tab's tooltip shows its key.
 - **Search:** the shared search box (below), then navigation.
 - **Artist filter:** `?artist=<id>` (from "N works ›" on the Artists page) is sent as `artistId`; a chip above the grid
   ("Works by …", the name taken from the results) removes it. Values that are not a GUID are ignored.
@@ -189,7 +196,8 @@ the request fails.
 `features/artists/`: my artists as a list, built like the Library page (filters in the URL, `httpResource`,
 `linkedSignal`, search box, romaji → kana, paging, refresh button; 20 per page).
 
-- **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`).
+- **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`). Hotkeys A, W, Q, S, as on the Library page
+  (the label's first letter).
 - **Row:** avatar (first profile's, through the image proxy; initial if none), name (middle-truncated) and handle,
   both linking to the profile on Pixiv; status badge; up to 4 latest works (links to Pixiv); "N works ›" opens the
   Library filtered to the artist.
@@ -204,7 +212,7 @@ the request fails.
 | `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
 | `shared/paginator/` | `<app-paginator [page] [totalPages] (pageChange)="…">`: `‹ 1 … 4 [5] 6 … 10 ›` and ← / → |
 | `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow and R; spins and is disabled while loading |
-| `shared/keyboard.ts` | `isTyping(target)`, `hasModifier(event)`: shared checks of the page hotkeys |
+| `shared/keyboard.ts` | `isTyping`, `hasModifier`, `isPlainPress`, `isLetter`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
