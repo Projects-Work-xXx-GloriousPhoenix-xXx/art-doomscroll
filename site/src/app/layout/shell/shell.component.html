@@ -9,7 +9,7 @@
             @if (user.avatarUrl) {
                 <img [src]="user.avatarUrl" alt="" referrerpolicy="no-referrer" />
             }
-            <span>{{ user.displayName }}</span>
+            <span class="name" [appFitMiddle]="user.displayName"></span>
             <button type="button" (click)="auth.signOut()">Sign out</button>
         </div>
     }

@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { searchVariants } from '../../shared/search-variants';
-import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { debounceTime, filter, Subject } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { linkedSignal } from '@angular/core';
 
@@ -31,11 +31,16 @@ export default class LibraryComponent {
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
     private readonly searchInput = new Subject<string>();
 
+    // What the search field shows: follows the URL (?q=), and the user's typing before the debounce sends it.
+    protected readonly searchText = linkedSignal(() => this.q());
+
     constructor() {
+        // Compared with the URL, not with the previous value: clearing navigates directly, bypassing this stream,
+        // and distinctUntilChanged would then block typing the same text again.
         this.searchInput
             .pipe(
                 debounceTime(SEARCH_DELAY),
-                distinctUntilChanged(),
+                filter((q) => q !== this.q()),
                 takeUntilDestroyed(),
             )
             .subscribe((q) => this.navigate({ q: q || null, page: null }));
@@ -79,7 +84,16 @@ export default class LibraryComponent {
     }
 
     protected onSearch(value: string): void {
+        this.searchText.set(value);
         this.searchInput.next(value);
+    }
+
+    // Clears at once, without the debounce, and keeps the focus in the field.
+    protected clearSearch(box: HTMLInputElement): void {
+        this.searchText.set('');
+        this.searchInput.next(''); // replaces a value still waiting in the debounce, so it cannot come back
+        box.focus();
+        if (this.q()) this.navigate({ q: null, page: null });
     }
 
     private navigate(params: Params): void {
