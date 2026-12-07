@@ -1,5 +1,6 @@
 ﻿using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Data;
@@ -18,6 +19,9 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasPostgresExtension("extensions", "pg_trgm");
+        b.HasDbFunction(typeof(Trigram).GetMethod(nameof(Trigram.WordSimilarity))!)
+            .HasName("word_similarity")
+            .HasSchema("extensions");
 
         b.Entity<ArtistProfile>().HasIndex(p => new { p.Platform, p.ExternalId }).IsUnique();
         b.Entity<Work>().HasIndex(w => new { w.Platform, w.ExternalId }).IsUnique();

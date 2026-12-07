@@ -37,22 +37,27 @@
     <p class="state">Couldn't load your library. Try the refresh button.</p>
 } @else if (shown(); as result) {
     @if (result.items.length === 0) {
-        <p class="state">{{ q() ? 'No works match your search.' : 'No works here yet.' }}</p>
+        @if (!q()) {
+            <p class="state">No works here yet.</p>
+        } @else if (similar.value()?.length) {
+            <div class="similar-head">
+                <h2>Similar results</h2>
+                <span>No exact matches for “{{ q().trim() }}”</span>
+            </div>
+            <ul class="grid similar">
+                @for (work of similar.value(); track work.id) {
+                    <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+                }
+            </ul>
+        } @else if (similar.isLoading()) {
+            <p class="state">No exact matches. Looking for similar…</p>
+        } @else {
+            <p class="state">No works match your search.</p>
+        }
     } @else {
         <ul class="grid">
             @for (work of result.items; track work.id) {
-                <li class="tile">
-                    <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
-                        @if (work.thumbnailUrl | proxiedImage; as src) {
-                            <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
-                        }
-                        <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
-                    </a>
-                    <div class="title" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
-                    <a class="artist" [href]="work.artist.profileUrl" target="_blank" rel="noopener">
-                        {{ work.artist.displayName }}
-                    </a>
-                </li>
+                <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
             }
         </ul>
 
@@ -61,3 +66,19 @@
 } @else {
     <p class="state">Loading…</p>
 }
+
+<!-- A work tile: the list and the similar results. -->
+<ng-template #tile let-work>
+    <li class="tile">
+        <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
+            @if (work.thumbnailUrl | proxiedImage; as src) {
+                <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
+            }
+            <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
+        </a>
+        <div class="title" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
+        <a class="artist" [href]="work.artist.profileUrl" target="_blank" rel="noopener">
+            {{ work.artist.displayName }}
+        </a>
+    </li>
+</ng-template>

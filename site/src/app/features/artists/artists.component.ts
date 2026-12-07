@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, input, linkedSignal } from '@angular/core';
 import { Params, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -22,7 +23,7 @@ interface Tab {
 
 @Component({
     selector: 'app-artists',
-    imports: [ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink],
     host: { '(document:keydown)': 'onKeydown($event)' },
     templateUrl: './artists.component.html',
     styleUrl: './artists.component.scss',
@@ -60,6 +61,20 @@ export default class ArtistsComponent {
         computation: (current, previous) => current ?? previous?.value,
     });
 
+    // Similar results (pg_trgm on the API: typos, other spellings), asked for only when a search found nothing
+    // exactly. Same filters as the list; undefined request = no request.
+    protected readonly similar = httpResource<Artist[]>(() => {
+        const search = searchVariants(this.q());
+        if (search.length === 0 || !this.artists.hasValue() || this.artists.value().totalCount > 0) return undefined;
+        return {
+            url: `${environment.apiUrl}/artists/similar`,
+            params: {
+                search,
+                ...(this.status() ? { status: this.status()! } : {}),
+            },
+        };
+    });
+
     protected readonly stats = httpResource<Stats>(() => `${environment.apiUrl}/me/stats`);
 
     protected count(status: ArtistStatus | null): number | null {
@@ -94,6 +109,7 @@ export default class ArtistsComponent {
     // The refresh button: the same list (filters, page) and the tab counts again; also retries after an error.
     protected refresh(): void {
         this.artists.reload();
+        this.similar.reload();
         this.stats.reload();
     }
 

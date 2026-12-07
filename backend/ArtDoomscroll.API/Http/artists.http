@@ -113,6 +113,10 @@ Authorization: Bearer {{dev.response.body.$.accessToken}}
 GET {{baseUrl}}/artists?search=ARTIST_B
 Authorization: Bearer {{dev.response.body.$.accessToken}}
 
+### Similar to a typo — expect artist B (no exact match for "artst b")
+GET {{baseUrl}}/artists/similar?search=artst%20b
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
 ### Status — expect empty
 GET {{baseUrl}}/artists?status=Queued
 Authorization: Bearer {{dev.response.body.$.accessToken}}

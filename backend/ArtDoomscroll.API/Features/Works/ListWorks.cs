@@ -1,5 +1,6 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
+using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -43,34 +44,8 @@ public static class ListWorks
         var page = Math.Max(q.Page, 1);
         var pageSize = Math.Clamp(q.PageSize, 1, 100);
 
-        var query = db.UserWorks
-            .AsNoTracking()
-            .Where(uw => uw.UserId == currentUser.UserId);
-
-        if (q.Status is not null)
-        {
-            query = query.Where(uw => uw.Status == q.Status);
-        }
-
-        if (q.Platform is not null)
-        {
-            query = query.Where(uw => uw.Work.Platform == q.Platform);
-        }
-
-        if (q.ArtistId is not null)
-        {
-            query = query.Where(uw => uw.Work.ArtistProfile.ArtistId == q.ArtistId);
-        }
-
-        // ?search= may repeat (e.g. romaji and its kana): a work matches if any field contains any of the terms.
-        var patterns = SqlLike.ContainsPatterns(q.Search);
-        if (patterns.Length > 0)
-        {
-            query = query.Where(uw =>
-                patterns.Any(p => EF.Functions.ILike(uw.Work.Title!, p)) ||
-                patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, p)) ||
-                patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, p)));
-        }
+        var query = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId);
+        query = WhereSearch(query, SqlLike.ContainsPatterns(q.Search));
 
         var totalCount = await query.CountAsync(ct);
 
@@ -78,32 +53,73 @@ public static class ListWorks
             ? query.OrderBy(uw => uw.AddedAt)
             : query.OrderByDescending(uw => uw.AddedAt);
 
-        var items = await ordered
-            .ThenBy(uw => uw.WorkId)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(uw => new WorkDto(
-                Id: uw.Work.Id,
-                Platform: uw.Work.Platform,
-                ExternalId: uw.Work.ExternalId,
-                Url: uw.Work.Url,
-                Title: uw.Work.Title,
-                ThumbnailUrl: uw.Work.ThumbnailUrl,
-                Status: uw.Status,
-                AddedAt: uw.AddedAt,
-                Artist: new WorkArtistDto(
-                    Id: uw.Work.ArtistProfile.ArtistId,
-                    DisplayName: uw.Work.ArtistProfile.Artist.DisplayName,
-                    Handle: uw.Work.ArtistProfile.Handle,
-                    ProfileUrl: uw.Work.ArtistProfile.ProfileUrl,
-                    AvatarUrl: uw.Work.ArtistProfile.AvatarUrl,
-                    Status: db.UserArtists
-                        .AsNoTracking()
-                        .Where(ua => ua.UserId == currentUser.UserId && ua.ArtistId == uw.Work.ArtistProfile.ArtistId)
-                        .Select(ua => (ArtistStatus?)ua.Status)
-                        .FirstOrDefault())))
+        var items = await Project(ordered
+                .ThenBy(uw => uw.WorkId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize), db, currentUser.UserId)
             .ToListAsync(ct);
 
         return Results.Ok(new Page<WorkDto>(page, pageSize, totalCount, items));
     }
+
+    // The building blocks below are shared with SimilarWorks, so both lists filter and look the same.
+
+    // My works, narrowed by the tab (status), platform and artist filters.
+    internal static IQueryable<UserWork> Filter(AppDoomscrollDbContext db, Guid userId,
+        WorkStatus? status, Platform? platform, Guid? artistId)
+    {
+        var query = db.UserWorks
+            .AsNoTracking()
+            .Where(uw => uw.UserId == userId);
+
+        if (status is not null)
+        {
+            query = query.Where(uw => uw.Status == status);
+        }
+
+        if (platform is not null)
+        {
+            query = query.Where(uw => uw.Work.Platform == platform);
+        }
+
+        if (artistId is not null)
+        {
+            query = query.Where(uw => uw.Work.ArtistProfile.ArtistId == artistId);
+        }
+
+        return query;
+    }
+
+    // ?search= may repeat (e.g. romaji and its kana): a work matches if any field contains any of the terms.
+    // No patterns, no filtering.
+    internal static IQueryable<UserWork> WhereSearch(IQueryable<UserWork> query, string[] patterns) =>
+        patterns.Length == 0
+            ? query
+            : query.Where(uw =>
+                patterns.Any(p => EF.Functions.ILike(uw.Work.Title!, p)) ||
+                patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, p)) ||
+                patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, p)));
+
+    // The response shape; the artist's status is mine (a subquery per row, sent as one SQL query).
+    internal static IQueryable<WorkDto> Project(IQueryable<UserWork> query, AppDoomscrollDbContext db, Guid userId) =>
+        query.Select(uw => new WorkDto(
+            Id: uw.Work.Id,
+            Platform: uw.Work.Platform,
+            ExternalId: uw.Work.ExternalId,
+            Url: uw.Work.Url,
+            Title: uw.Work.Title,
+            ThumbnailUrl: uw.Work.ThumbnailUrl,
+            Status: uw.Status,
+            AddedAt: uw.AddedAt,
+            Artist: new WorkArtistDto(
+                Id: uw.Work.ArtistProfile.ArtistId,
+                DisplayName: uw.Work.ArtistProfile.Artist.DisplayName,
+                Handle: uw.Work.ArtistProfile.Handle,
+                ProfileUrl: uw.Work.ArtistProfile.ProfileUrl,
+                AvatarUrl: uw.Work.ArtistProfile.AvatarUrl,
+                Status: db.UserArtists
+                    .AsNoTracking()
+                    .Where(ua => ua.UserId == userId && ua.ArtistId == uw.Work.ArtistProfile.ArtistId)
+                    .Select(ua => (ArtistStatus?)ua.Status)
+                    .FirstOrDefault())));
 }

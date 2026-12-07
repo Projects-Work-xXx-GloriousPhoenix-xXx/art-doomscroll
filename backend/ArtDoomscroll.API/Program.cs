@@ -116,12 +116,14 @@ AddArtist.Map(app);
 UpdateArtistStatus.Map(app);
 UpdateArtistNote.Map(app);
 ListArtists.Map(app);
+SimilarArtists.Map(app);
 GetArtist.Map(app);
 DeleteArtist.Map(app);
 
 AddWork.Map(app);
 UpdateWorkStatus.Map(app);
 ListWorks.Map(app);
+SimilarWorks.Map(app);
 GetWork.Map(app);
 LookupWork.Map(app);
 DeleteWork.Map(app);
