@@ -64,11 +64,11 @@ public static class ListWorks
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var pattern = $"%{q.Search.Trim()}%";
+            var pattern = SqlLike.ContainsPattern(q.Search);
             query = query.Where(uw =>
-                EF.Functions.ILike(uw.Work.Title!, pattern) ||
-                EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, pattern) ||
-                EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, pattern));
+                EF.Functions.ILike(uw.Work.Title!, pattern, SqlLike.EscapeCharacter) ||
+                EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, pattern, SqlLike.EscapeCharacter) ||
+                EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, pattern, SqlLike.EscapeCharacter));
         }
 
         var totalCount = await query.CountAsync(ct);

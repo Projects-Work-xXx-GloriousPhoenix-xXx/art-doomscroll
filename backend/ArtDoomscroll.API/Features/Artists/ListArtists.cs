@@ -48,12 +48,12 @@ public static class ListArtists
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var pattern = $"%{q.Search.Trim()}%";
+            var pattern = SqlLike.ContainsPattern(q.Search);
             query = query.Where(ua =>
-                EF.Functions.ILike(ua.Artist.DisplayName, pattern) ||
+                EF.Functions.ILike(ua.Artist.DisplayName, pattern, SqlLike.EscapeCharacter) ||
                 ua.Artist.Profiles.Any(p =>
-                    EF.Functions.ILike(p.Handle!, pattern) ||
-                    EF.Functions.ILike(p.DisplayName!, pattern)));
+                    EF.Functions.ILike(p.Handle!, pattern, SqlLike.EscapeCharacter) ||
+                    EF.Functions.ILike(p.DisplayName!, pattern, SqlLike.EscapeCharacter)));
         }
 
         var totalCount = await query.CountAsync(ct);
