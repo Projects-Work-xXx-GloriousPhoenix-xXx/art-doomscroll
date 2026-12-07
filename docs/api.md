@@ -65,6 +65,8 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - `GET /works?sort=` orders by the date added to my library: `Newest` (default) or `Oldest` (the extension's queue
   mode uses `Oldest`, first in, first out). Values are case-sensitive; anything else returns `400`.
   `?search=` is case-insensitive (works: title, artist name, handle; artists: name, any profile's handle or display name).
+  It matches a substring literally (`%` and `_` are not wildcards) and may repeat: `?search=mi&search=み&search=ミ`
+  matches entries containing any of the terms (`ILIKE ANY`). Blanks and duplicates are dropped, at most 5 terms.
   Paging: `?page=` (1-based) and `?pageSize=` (1..100, default 10); responses are wrapped in `Page<T>`.
 - Validation errors return `400` ProblemDetails with camelCase keys; nested fields use dot notation (`artist.externalId`).
 

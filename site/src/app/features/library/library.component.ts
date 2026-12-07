@@ -4,7 +4,8 @@ import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
-import { debounceTime, distinctUntilChanged, map, Subject } from 'rxjs';
+import { searchVariants } from '../../shared/search-variants';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { linkedSignal } from '@angular/core';
 
@@ -47,15 +48,16 @@ export default class LibraryComponent {
         computation: (current, previous) => current ?? previous?.value,
     });
 
+    // The query and its kana spellings go as repeated ?search= ("mi" → mi, み, ミ); the API matches any of them.
     protected readonly works = httpResource<Page<Work>>(() => {
-        const search = this.q().trim();
+        const search = searchVariants(this.q());
         return {
             url: `${environment.apiUrl}/works`,
             params: {
                 page: this.page(),
                 pageSize: PAGE_SIZE,
                 ...(this.status() ? { status: this.status()! } : {}),
-                ...(search ? { search } : {}),
+                ...(search.length > 0 ? { search } : {}),
             },
         };
     });

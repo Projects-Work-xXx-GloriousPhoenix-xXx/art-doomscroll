@@ -23,7 +23,7 @@ public static class ListArtists
         int PageSize = 10,
         ArtistStatus? Status = null,
         Platform? Platform = null,
-        string? Search = null);
+        string[]? Search = null);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/artists", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q,
@@ -46,14 +46,15 @@ public static class ListArtists
             query = query.Where(ua => ua.Artist.Profiles.Any(p => p.Platform == q.Platform));
         }
 
-        if (!string.IsNullOrWhiteSpace(q.Search))
+        // ?search= may repeat (e.g. romaji and its kana): an artist matches if any name contains any of the terms.
+        var patterns = SqlLike.ContainsPatterns(q.Search);
+        if (patterns.Length > 0)
         {
-            var pattern = SqlLike.ContainsPattern(q.Search);
             query = query.Where(ua =>
-                EF.Functions.ILike(ua.Artist.DisplayName, pattern, SqlLike.EscapeCharacter) ||
+                patterns.Any(t => EF.Functions.ILike(ua.Artist.DisplayName, t)) ||
                 ua.Artist.Profiles.Any(p =>
-                    EF.Functions.ILike(p.Handle!, pattern, SqlLike.EscapeCharacter) ||
-                    EF.Functions.ILike(p.DisplayName!, pattern, SqlLike.EscapeCharacter)));
+                    patterns.Any(t => EF.Functions.ILike(p.Handle!, t)) ||
+                    patterns.Any(t => EF.Functions.ILike(p.DisplayName!, t))));
         }
 
         var totalCount = await query.CountAsync(ct);
