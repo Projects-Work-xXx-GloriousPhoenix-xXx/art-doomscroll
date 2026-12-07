@@ -21,6 +21,9 @@ export const bindings: Binding[] = [
     { code: 'KeyS', shift: true,  target: 'artist', status: 'Seen' },
     { code: 'KeyN', shift: false, target: 'queue',  step: 1 },
     { code: 'KeyN', shift: true,  target: 'queue',  step: -1 },
+    // Like N / Shift+N: work on any Pixiv page, so Shift+→ starts the queue too.
+    { code: 'ArrowRight', shift: true, target: 'queue', step: 1 },
+    { code: 'ArrowLeft',  shift: true, target: 'queue', step: -1 },
     { code: 'ArrowRight', shift: false, target: 'queue', step: 1,  inQueueOnly: true },
     { code: 'ArrowLeft',  shift: false, target: 'queue', step: -1, inQueueOnly: true },
 ];
