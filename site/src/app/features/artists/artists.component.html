@@ -1,1 +1,74 @@
-<p>artists works!</p>
+<div class="toolbar">
+    <div class="tabs">
+        @for (tab of tabs; track tab.label) {
+            @let n = count(tab.status);
+            <button type="button" [class.active]="tab.status === status()" (click)="setStatus(tab.status)">
+                {{ tab.label }}
+                @if (n !== null) {
+                    <span class="count">{{ n }}</span>
+                }
+            </button>
+        }
+    </div>
+    <app-search-box placeholder="Search name or handle" [value]="q()" (queryChange)="onSearch($event)" />
+</div>
+
+@if (artists.error()) {
+    <p class="state">Couldn't load your artists. Reload the page to try again.</p>
+} @else if (shown(); as result) {
+    @if (result.items.length === 0) {
+        <p class="state">{{ q() ? 'No artists match your search.' : 'No artists here yet.' }}</p>
+    } @else {
+        <ul class="list" [class.loading]="artists.isLoading()">
+            @for (artist of result.items; track artist.id) {
+                @let profile = artist.profiles[0];
+                <li class="row">
+                    <a class="avatar" [href]="profile?.profileUrl" target="_blank" rel="noopener" tabindex="-1">
+                        @if (profile?.avatarUrl | proxiedImage; as src) {
+                            <img [src]="src" alt="" loading="lazy" />
+                        } @else {
+                            <span>{{ artist.displayName.charAt(0) }}</span>
+                        }
+                    </a>
+
+                    <div class="who">
+                        <a class="name" [href]="profile?.profileUrl" target="_blank" rel="noopener" [appFitMiddle]="artist.displayName"></a>
+                        @if (profile?.handle) {
+                            <div class="handle">&#64;{{ profile!.handle }}</div>
+                        }
+                    </div>
+
+                    <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
+
+                    <div class="previews">
+                        @for (work of artist.recentWorks; track work.id) {
+                            <a class="preview" [href]="work.url" target="_blank" rel="noopener">
+                                @if (work.thumbnailUrl | proxiedImage; as src) {
+                                    <img [src]="src" alt="" loading="lazy" />
+                                }
+                            </a>
+                        }
+                    </div>
+
+                    @if (artist.workCount > 0) {
+                        <a class="works" routerLink="/library" [queryParams]="{ artist: artist.id }">
+                            {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} ›
+                        </a>
+                    } @else {
+                        <span class="works none">No works</span>
+                    }
+                </li>
+            }
+        </ul>
+
+        @if (result.totalPages > 1) {
+            <nav class="pager">
+                <button type="button" [disabled]="!result.hasPrevious" (click)="goTo(result.pageNumber - 1)">Previous</button>
+                <span>{{ result.pageNumber }} / {{ result.totalPages }}</span>
+                <button type="button" [disabled]="!result.hasNext" (click)="goTo(result.pageNumber + 1)">Next</button>
+            </nav>
+        }
+    }
+} @else {
+    <p class="state">Loading…</p>
+}

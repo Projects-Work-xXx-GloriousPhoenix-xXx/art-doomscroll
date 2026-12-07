@@ -10,24 +10,19 @@
             </button>
         }
     </div>
-    <div class="search">
-        <input
-            #searchBox
-            type="search"
-            placeholder="Search title or artist"
-            [value]="searchText()"
-            (input)="onSearch($any($event.target).value)"
-            (keydown.escape)="clearSearch(searchBox)"
-        />
-        @if (searchText()) {
-            <button type="button" class="clear" aria-label="Clear search" title="Clear (Esc)" (click)="clearSearch(searchBox)">
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                    <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                </svg>
-            </button>
-        }
-    </div>
+    <app-search-box placeholder="Search title or artist" [value]="q()" (queryChange)="onSearch($event)" />
 </div>
+
+@if (artist()) {
+    <div class="filter">
+        <span>Works by {{ artistName() ?? 'one artist' }}</span>
+        <button type="button" aria-label="Show all artists" title="Show all artists" (click)="clearArtist()">
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+        </button>
+    </div>
+}
 
 @if (works.error()) {
     <p class="state">Couldn't load your library. Reload the page to try again.</p>
@@ -42,7 +37,7 @@
                         @if (work.thumbnailUrl | proxiedImage; as src) {
                             <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
                         }
-                        <span class="badge" [attr.data-status]="work.status">{{ work.status }}</span>
+                        <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
                     </a>
                     <div class="title" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
                     <a class="artist" [href]="work.artist.profileUrl" target="_blank" rel="noopener">

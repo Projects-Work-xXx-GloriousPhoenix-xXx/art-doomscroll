@@ -1,0 +1,74 @@
+// Toolbar, tabs, pager, states and status badges are global (styles.scss), shared with the Library page.
+:host { display: block; }
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: opacity 0.15s;
+}
+.list.loading { opacity: 0.5; }
+
+// Fixed column widths: each row is its own grid, so auto widths would not line up between rows.
+// Previews: 4 × 48px + 3 × 6px gaps.
+.row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 84px 210px 90px;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+}
+.row + .row { border-top: 1px solid #262626; }
+.row:hover { background: #1a1a1a; }
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #2a2a2a;
+    color: #aaa;
+    font-weight: 600;
+    text-decoration: none;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.who { min-width: 0; }
+.name {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    color: #eee;
+    font-weight: 500;
+    text-decoration: none;
+}
+.name:hover { text-decoration: underline; }
+.handle { font-size: 12px; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.row > .status-badge { justify-self: start; }
+.previews { display: flex; gap: 6px; }
+.preview {
+    display: block;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #222;
+}
+.preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.works { justify-self: end; color: #aaa; text-decoration: none; white-space: nowrap; }
+.works:hover { color: #fff; }
+.works.none { color: #666; }
+
+@media (max-width: 700px) {
+    .row { grid-template-columns: 44px minmax(0, 1fr) 84px; }
+    .previews, .works { display: none; }
+}

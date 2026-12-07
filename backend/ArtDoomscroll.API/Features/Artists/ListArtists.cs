@@ -8,7 +8,11 @@ namespace ArtDoomscroll.API.Features.Artists;
 
 public static class ListArtists
 {
+    public const int RecentWorksCount = 4;
+
     public record ArtistProfileDto(Platform Platform, string? Handle, string ProfileUrl, string? AvatarUrl);
+
+    public record ArtistWorkDto(Guid Id, string Url, string? ThumbnailUrl, WorkStatus Status);
 
     public record ArtistDto(
         Guid Id,
@@ -16,7 +20,9 @@ public static class ListArtists
         ArtistStatus Status,
         string? Note,
         DateTime AddedAt,
-        List<ArtistProfileDto> Profiles);
+        List<ArtistProfileDto> Profiles,
+        int WorkCount,
+        List<ArtistWorkDto> RecentWorks);
 
     public record Query(
         int Page = 1,
@@ -58,7 +64,12 @@ public static class ListArtists
         }
 
         var totalCount = await query.CountAsync(ct);
-        
+
+        // My works by each artist (through any of their profiles): a count and the latest few, for previews.
+        // Subqueries in the projection: EF sends one SQL query for the page, not one per artist.
+        var userId = currentUser.UserId;
+        var myWorks = db.UserWorks.Where(uw => uw.UserId == userId);
+
         var items = await query
             .OrderByDescending(ua => ua.AddedAt)
             .ThenBy(ua => ua.ArtistId)
@@ -75,7 +86,15 @@ public static class ListArtists
                     Handle: p.Handle,
                     ProfileUrl: p.ProfileUrl,
                     AvatarUrl: p.AvatarUrl
-                )).ToList()
+                )).ToList(),
+                WorkCount: myWorks.Count(uw => uw.Work.ArtistProfile.ArtistId == ua.ArtistId),
+                RecentWorks: myWorks
+                    .Where(uw => uw.Work.ArtistProfile.ArtistId == ua.ArtistId)
+                    .OrderByDescending(uw => uw.AddedAt)
+                    .ThenBy(uw => uw.WorkId)
+                    .Take(RecentWorksCount)
+                    .Select(uw => new ArtistWorkDto(uw.Work.Id, uw.Work.Url, uw.Work.ThumbnailUrl, uw.Status))
+                    .ToList()
             ))
             .ToListAsync(ct);
 

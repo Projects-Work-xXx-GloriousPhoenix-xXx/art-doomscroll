@@ -1,16 +1,14 @@
 import { httpResource } from '@angular/common/http';
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
+import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
 import { searchVariants } from '../../shared/search-variants';
-import { debounceTime, filter, Subject } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { linkedSignal } from '@angular/core';
 
 const PAGE_SIZE = 40;
-const SEARCH_DELAY = 300;
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Tab {
     status: WorkStatus | null;
@@ -19,39 +17,21 @@ interface Tab {
 
 @Component({
     selector: 'app-library',
-    imports: [ProxiedImagePipe],
+    imports: [ProxiedImagePipe, SearchBoxComponent],
     templateUrl: './library.component.html',
     styleUrl: './library.component.scss',
 })
 export default class LibraryComponent {
     private readonly router = inject(Router);
 
+    // Bound from the URL (?status=&q=&page=&artist=) by withComponentInputBinding.
     readonly status = input(null, { transform: toStatus });
     readonly q = input('', { transform: (v: string | undefined) => v ?? '' });
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
-    private readonly searchInput = new Subject<string>();
-
-    // What the search field shows: follows the URL (?q=), and the user's typing before the debounce sends it.
-    protected readonly searchText = linkedSignal(() => this.q());
-
-    constructor() {
-        // Compared with the URL, not with the previous value: clearing navigates directly, bypassing this stream,
-        // and distinctUntilChanged would then block typing the same text again.
-        this.searchInput
-            .pipe(
-                debounceTime(SEARCH_DELAY),
-                filter((q) => q !== this.q()),
-                takeUntilDestroyed(),
-            )
-            .subscribe((q) => this.navigate({ q: q || null, page: null }));
-    }
+    // Artist id from the Artists page ("N works ›"); anything that is not a GUID is ignored.
+    readonly artist = input(null, { transform: (v: string | undefined) => (v && GUID.test(v) ? v : null) });
 
     protected readonly tabs: Tab[] = [{ status: null, label: 'All' }, ...WORK_STATUSES.map((s) => ({ status: s, label: s }))];
-
-    protected readonly shown = linkedSignal<Page<Work> | undefined, Page<Work> | undefined>({
-        source: () => (this.works.hasValue() ? this.works.value() : undefined),
-        computation: (current, previous) => current ?? previous?.value,
-    });
 
     // The query and its kana spellings go as repeated ?search= ("mi" → mi, み, ミ); the API matches any of them.
     protected readonly works = httpResource<Page<Work>>(() => {
@@ -63,9 +43,21 @@ export default class LibraryComponent {
                 pageSize: PAGE_SIZE,
                 ...(this.status() ? { status: this.status()! } : {}),
                 ...(search.length > 0 ? { search } : {}),
+                ...(this.artist() ? { artistId: this.artist()! } : {}),
             },
         };
     });
+
+    // The previous page stays on screen while the next one loads.
+    protected readonly shown = linkedSignal<Page<Work> | undefined, Page<Work> | undefined>({
+        source: () => (this.works.hasValue() ? this.works.value() : undefined),
+        computation: (current, previous) => current ?? previous?.value,
+    });
+
+    // Name for the artist filter chip: every work in the filtered list has the same artist.
+    protected readonly artistName = computed(() =>
+        this.artist() ? (this.shown()?.items[0]?.artist.displayName ?? null) : null,
+    );
 
     protected readonly stats = httpResource<Stats>(() => `${environment.apiUrl}/me/stats`);
 
@@ -83,17 +75,12 @@ export default class LibraryComponent {
         this.navigate({ page: page > 1 ? page : null });
     }
 
-    protected onSearch(value: string): void {
-        this.searchText.set(value);
-        this.searchInput.next(value);
+    protected onSearch(q: string): void {
+        this.navigate({ q: q || null, page: null });
     }
 
-    // Clears at once, without the debounce, and keeps the focus in the field.
-    protected clearSearch(box: HTMLInputElement): void {
-        this.searchText.set('');
-        this.searchInput.next(''); // replaces a value still waiting in the debounce, so it cannot come back
-        box.focus();
-        if (this.q()) this.navigate({ q: null, page: null });
+    protected clearArtist(): void {
+        this.navigate({ artist: null, page: null });
     }
 
     private navigate(params: Params): void {

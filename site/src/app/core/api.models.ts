@@ -2,6 +2,7 @@ export type WorkStatus = 'Queued' | 'Liked' | 'Disliked';
 export type ArtistStatus = 'Queued' | 'Watching' | 'Seen';
 
 export const WORK_STATUSES: readonly WorkStatus[] = ['Liked', 'Queued', 'Disliked'];
+export const ARTIST_STATUSES: readonly ArtistStatus[] = ['Watching', 'Queued', 'Seen'];
 
 export interface Page<T> {
     pageNumber: number;
@@ -30,6 +31,28 @@ export interface Work {
         avatarUrl: string | null;
         status: ArtistStatus | null;
     };
+}
+
+// An item of GET /artists: my library entry for the artist, their profiles, and a preview of my works by them.
+export interface Artist {
+    id: string;
+    displayName: string;
+    status: ArtistStatus;
+    note: string | null;
+    addedAt: string;
+    profiles: {
+        platform: string;
+        handle: string | null;
+        profileUrl: string;
+        avatarUrl: string | null;
+    }[];
+    workCount: number;
+    recentWorks: {
+        id: string;
+        url: string;
+        thumbnailUrl: string | null;
+        status: WorkStatus;
+    }[];
 }
 
 export interface Stats {
