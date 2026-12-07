@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -22,7 +23,7 @@ interface Tab {
 
 @Component({
     selector: 'app-library',
-    imports: [ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
     host: { '(document:keydown)': 'onKeydown($event)' },
     templateUrl: './library.component.html',
     styleUrl: './library.component.scss',
@@ -68,6 +69,21 @@ export default class LibraryComponent {
         this.artist() ? (this.shown()?.items[0]?.artist.displayName ?? null) : null,
     );
 
+    // Similar results (pg_trgm on the API: typos, other spellings), asked for only when a search found nothing
+    // exactly. Same filters as the list; undefined request = no request.
+    protected readonly similar = httpResource<Work[]>(() => {
+        const search = searchVariants(this.q());
+        if (search.length === 0 || !this.works.hasValue() || this.works.value().totalCount > 0) return undefined;
+        return {
+            url: `${environment.apiUrl}/works/similar`,
+            params: {
+                search,
+                ...(this.status() ? { status: this.status()! } : {}),
+                ...(this.artist() ? { artistId: this.artist()! } : {}),
+            },
+        };
+    });
+
     protected readonly stats = httpResource<Stats>(() => `${environment.apiUrl}/me/stats`);
 
     protected count(status: WorkStatus | null): number | null {
@@ -103,6 +119,7 @@ export default class LibraryComponent {
     // extension while this tab was open. Also retries after an error.
     protected refresh(): void {
         this.works.reload();
+        this.similar.reload();
         this.stats.reload();
     }
 

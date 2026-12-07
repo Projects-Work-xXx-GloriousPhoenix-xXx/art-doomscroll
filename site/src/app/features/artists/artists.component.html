@@ -26,47 +26,27 @@
     <p class="state">Couldn't load your artists. Try the refresh button.</p>
 } @else if (shown(); as result) {
     @if (result.items.length === 0) {
-        <p class="state">{{ q() ? 'No artists match your search.' : 'No artists here yet.' }}</p>
+        @if (!q()) {
+            <p class="state">No artists here yet.</p>
+        } @else if (similar.value()?.length) {
+            <div class="similar-head">
+                <h2>Similar results</h2>
+                <span>No exact matches for “{{ q().trim() }}”</span>
+            </div>
+            <ul class="list similar">
+                @for (artist of similar.value(); track artist.id) {
+                    <ng-container *ngTemplateOutlet="row; context: { $implicit: artist }" />
+                }
+            </ul>
+        } @else if (similar.isLoading()) {
+            <p class="state">No exact matches. Looking for similar…</p>
+        } @else {
+            <p class="state">No artists match your search.</p>
+        }
     } @else {
         <ul class="list" [class.loading]="artists.isLoading()">
             @for (artist of result.items; track artist.id) {
-                @let profile = artist.profiles[0];
-                <li class="row">
-                    <a class="avatar" [href]="profile?.profileUrl" target="_blank" rel="noopener" tabindex="-1">
-                        @if (profile?.avatarUrl | proxiedImage; as src) {
-                            <img [src]="src" alt="" loading="lazy" />
-                        } @else {
-                            <span>{{ artist.displayName.charAt(0) }}</span>
-                        }
-                    </a>
-
-                    <div class="who">
-                        <a class="name" [href]="profile?.profileUrl" target="_blank" rel="noopener" [appFitMiddle]="artist.displayName"></a>
-                        @if (profile?.handle) {
-                            <div class="handle">&#64;{{ profile!.handle }}</div>
-                        }
-                    </div>
-
-                    <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
-
-                    <div class="previews">
-                        @for (work of artist.recentWorks; track work.id) {
-                            <a class="preview" [href]="work.url" target="_blank" rel="noopener">
-                                @if (work.thumbnailUrl | proxiedImage; as src) {
-                                    <img [src]="src" alt="" loading="lazy" />
-                                }
-                            </a>
-                        }
-                    </div>
-
-                    @if (artist.workCount > 0) {
-                        <a class="works" routerLink="/library" [queryParams]="{ artist: artist.id }">
-                            {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} ›
-                        </a>
-                    } @else {
-                        <span class="works none">No works</span>
-                    }
-                </li>
+                <ng-container *ngTemplateOutlet="row; context: { $implicit: artist }" />
             }
         </ul>
 
@@ -75,3 +55,44 @@
 } @else {
     <p class="state">Loading…</p>
 }
+
+<!-- An artist row: the list and the similar results. -->
+<ng-template #row let-artist>
+    @let profile = artist.profiles[0];
+    <li class="row">
+        <a class="avatar" [href]="profile?.profileUrl" target="_blank" rel="noopener" tabindex="-1">
+            @if (profile?.avatarUrl | proxiedImage; as src) {
+                <img [src]="src" alt="" loading="lazy" />
+            } @else {
+                <span>{{ artist.displayName.charAt(0) }}</span>
+            }
+        </a>
+
+        <div class="who">
+            <a class="name" [href]="profile?.profileUrl" target="_blank" rel="noopener" [appFitMiddle]="artist.displayName"></a>
+            @if (profile?.handle) {
+                <div class="handle">&#64;{{ profile!.handle }}</div>
+            }
+        </div>
+
+        <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
+
+        <div class="previews">
+            @for (work of artist.recentWorks; track work.id) {
+                <a class="preview" [href]="work.url" target="_blank" rel="noopener">
+                    @if (work.thumbnailUrl | proxiedImage; as src) {
+                        <img [src]="src" alt="" loading="lazy" />
+                    }
+                </a>
+            }
+        </div>
+
+        @if (artist.workCount > 0) {
+            <a class="works" routerLink="/library" [queryParams]="{ artist: artist.id }">
+                {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} ›
+            </a>
+        } @else {
+            <span class="works none">No works</span>
+        }
+    </li>
+</ng-template>

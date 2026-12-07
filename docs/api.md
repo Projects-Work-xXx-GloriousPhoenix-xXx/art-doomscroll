@@ -5,6 +5,8 @@
 ├── POST   /artists                              [done]     add artist (find-or-create profile + UserArtist)
 ├── GET    /artists                              [done]     my artists (paging, ?status, ?platform, ?search);
 │                                                           each with workCount and recentWorks (my latest 4 works by the artist)
+├── GET    /artists/similar                      [done]     similar results for ?search (pg_trgm): typos, other spellings
+│                                                           same filters as GET /artists, best first, not paged (?limit, default 20)
 ├── GET    /artists/{id}                         [done]     artist card: profiles, my library entry (or null), my work counts
 ├── PATCH  /artists/{id}/status                  [done]     change status (Queued / Watching / Seen)
 ├── PATCH  /artists/{id}/note                    [done]     set or clear my note on artist (null or empty clears, max 1024 chars)
@@ -15,6 +17,7 @@
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
 ├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort)
+├── GET    /works/similar                        [done]     similar results for ?search (pg_trgm), as GET /artists/similar
 ├── GET    /works/{id}                           [done]     work card: my library entry (or null), artist
 ├── PATCH  /works/{id}/status                    [done]     change status (Queued / Liked / Disliked)
 ├── DELETE /works/{id}                           [done]     remove work from my library (deletes UserWork)
@@ -69,6 +72,13 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   It matches a substring literally (`%` and `_` are not wildcards) and may repeat: `?search=mi&search=み&search=ミ`
   matches entries containing any of the terms (`ILIKE ANY`). Blanks and duplicates are dropped, at most 5 terms.
   Paging: `?page=` (1-based) and `?pageSize=` (1..100, default 10); responses are wrapped in `Page<T>`.
+- `GET /works/similar` and `GET /artists/similar` return what the exact `?search=` missed: entries whose searched
+  fields are close to a term (pg_trgm `word_similarity(term, field) >= 0.5`, the best of all terms and fields) but
+  contain none of the terms. Same filters as the list (`status`, `platform`, `artistId` for works), sorted by
+  similarity, then newest; a plain array (`?limit=` 1..50, default 20), not `Page<T>`. Terms shorter than 3
+  characters are ignored (one or two trigrams match almost anything); no usable term returns `[]`.
+  `word_similarity` lives in the `extensions` schema (Supabase) and is mapped as `Trigram.WordSimilarity`
+  (`Shared/Trigram.cs`). No trigram index: the scan is limited to one user's library.
 - Validation errors return `400` ProblemDetails with camelCase keys; nested fields use dot notation (`artist.externalId`).
 
 ## Authentication

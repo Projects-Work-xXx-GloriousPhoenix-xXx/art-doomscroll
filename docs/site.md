@@ -179,6 +179,10 @@ the request fails.
   filter stay). Same rules as the other hotkeys: physical key, any layout, not while typing, no modifiers, no repeat.
   The tab's tooltip shows its key.
 - **Search:** the shared search box (below), then navigation.
+- **Similar results:** when a search finds nothing exactly, the page asks `GET /works/similar` with the same search
+  variants and filters and shows them under a "Similar results" header (`.similar-head` in `styles.scss`) (typos: `donovath` → donovanth).
+  No request when there are exact results or no search; the refresh button reloads it too. The tile is an
+  `ng-template` shared by the list and the similar block.
 - **Artist filter:** `?artist=<id>` (from "N works ›" on the Artists page) is sent as `artistId`; a chip above the grid
   ("Works by …", the name taken from the results) removes it. Values that are not a GUID are ignored.
 - **Romaji → kana** (`shared/search-variants.ts`, the `wanakana` package): a romaji query is also sent as hiragana and
@@ -194,7 +198,8 @@ the request fails.
 ## Artists page
 
 `features/artists/`: my artists as a list, built like the Library page (filters in the URL, `httpResource`,
-`linkedSignal`, search box, romaji → kana, paging, refresh button; 20 per page).
+`linkedSignal`, search box, romaji → kana, similar results (`GET /artists/similar`), paging, refresh button;
+20 per page).
 
 - **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`). Hotkeys A, W, Q, S, as on the Library page
   (the label's first letter).
@@ -269,8 +274,5 @@ warnings come from Google's pages in Firefox and are harmless.
 
 ## Roadmap
 
-- Similar results for searches with typos (`pg_trgm` is enabled in the database).
-- Artists: status tabs, each artist with their saved works.
-- "Open library" button in the extension's popup.
 - Deployment: site and API on one registrable domain (the refresh cookie is `SameSite=Strict`), production
   `apiUrl`, Google origins and `Cors:Origins`.
