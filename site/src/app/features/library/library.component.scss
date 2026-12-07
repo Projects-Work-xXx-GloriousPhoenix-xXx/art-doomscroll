@@ -1,0 +1,115 @@
+:host { display: block; }
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #333;
+    border-radius: 999px;
+    background: #1f1f1f;
+    color: #aaa;
+    font: inherit;
+    cursor: pointer;
+}
+.tabs button:hover { color: #fff; }
+.tabs button.active { border-color: #555; background: #2a2a2a; color: #fff; }
+.count { font-size: 12px; color: #777; }
+.active .count { color: #bbb; }
+
+.search { position: relative; }
+input[type='search'] {
+    box-sizing: border-box;
+    width: 260px;
+    padding: 7px 34px 7px 12px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: #eee;
+    font: inherit;
+}
+input[type='search']:focus { outline: none; border-color: #555; }
+// Chrome draws its own clear button for type="search"; ours replaces it (Firefox has none).
+input[type='search']::-webkit-search-cancel-button { appearance: none; }
+
+.clear {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #888;
+    cursor: pointer;
+}
+.clear:hover { background: #2a2a2a; color: #fff; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tile { min-width: 0; }
+.thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #222;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s; }
+.thumb:hover img { transform: scale(1.03); }
+
+.badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    font-size: 12px;
+    color: #fff;
+}
+.badge[data-status='Liked'] { background: rgba(255, 77, 109, 0.85); }
+.badge[data-status='Queued'] { background: rgba(59, 130, 246, 0.85); }
+.badge[data-status='Disliked'] { background: rgba(80, 80, 80, 0.85); }
+
+.title { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist { display: block; font-size: 12px; color: #999; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist:hover { color: #ddd; }
+
+.pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 24px; color: #aaa; }
+.pager button {
+    padding: 6px 14px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #2a2a2a;
+    color: #ddd;
+    font: inherit;
+    cursor: pointer;
+}
+.pager button:disabled { opacity: 0.4; cursor: default; }
+
+.state { color: #888; margin-top: 40px; text-align: center; }

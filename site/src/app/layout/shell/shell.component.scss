@@ -12,7 +12,10 @@ nav a.active, nav a:hover { color: #fff; }
 main { padding: 24px; }
 
 .account { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #aaa; }
-.account img { width: 28px; height: 28px; border-radius: 50%; }
+.account { min-width: 0; }
+.account img { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; }
+.account .name { max-width: 220px; overflow: hidden; white-space: nowrap; }
+.account button { flex-shrink: 0; }
 .account button {
     padding: 4px 10px;
     border: 1px solid #444;

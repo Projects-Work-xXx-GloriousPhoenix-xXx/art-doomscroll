@@ -1,1 +1,65 @@
-<p>library works!</p>
+<div class="toolbar">
+    <div class="tabs">
+        @for (tab of tabs; track tab.label) {
+            @let n = count(tab.status);
+            <button type="button" [class.active]="tab.status === status()" (click)="setStatus(tab.status)">
+                {{ tab.label }}
+                @if (n !== null) {
+                    <span class="count">{{ n }}</span>
+                }
+            </button>
+        }
+    </div>
+    <div class="search">
+        <input
+            #searchBox
+            type="search"
+            placeholder="Search title or artist"
+            [value]="searchText()"
+            (input)="onSearch($any($event.target).value)"
+            (keydown.escape)="clearSearch(searchBox)"
+        />
+        @if (searchText()) {
+            <button type="button" class="clear" aria-label="Clear search" title="Clear (Esc)" (click)="clearSearch(searchBox)">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+            </button>
+        }
+    </div>
+</div>
+
+@if (works.error()) {
+    <p class="state">Couldn't load your library. Reload the page to try again.</p>
+} @else if (shown(); as result) {
+    @if (result.items.length === 0) {
+        <p class="state">{{ q() ? 'No works match your search.' : 'No works here yet.' }}</p>
+    } @else {
+        <ul class="grid">
+            @for (work of result.items; track work.id) {
+                <li class="tile">
+                    <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
+                        @if (work.thumbnailUrl | proxiedImage; as src) {
+                            <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
+                        }
+                        <span class="badge" [attr.data-status]="work.status">{{ work.status }}</span>
+                    </a>
+                    <div class="title" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
+                    <a class="artist" [href]="work.artist.profileUrl" target="_blank" rel="noopener">
+                        {{ work.artist.displayName }}
+                    </a>
+                </li>
+            }
+        </ul>
+
+        @if (result.totalPages > 1) {
+            <nav class="pager">
+                <button type="button" [disabled]="!result.hasPrevious" (click)="goTo(result.pageNumber - 1)">Previous</button>
+                <span>{{ result.pageNumber }} / {{ result.totalPages }}</span>
+                <button type="button" [disabled]="!result.hasNext" (click)="goTo(result.pageNumber + 1)">Next</button>
+            </nav>
+        }
+    }
+} @else {
+    <p class="state">Loading…</p>
+}

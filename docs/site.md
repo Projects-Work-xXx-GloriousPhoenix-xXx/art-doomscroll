@@ -3,7 +3,7 @@
 Angular 22 web app for browsing my library: works and artists saved with the extension. Triage (going through the
 queue, liking, bookmarking on Pixiv) stays in the extension, on Pixiv itself; see [extension.md](extension.md).
 
-Status: scaffold and Google sign-in are done; the Library and Artists pages are placeholders.
+Status: scaffold, Google sign-in and the Library page are done; the Artists page is a placeholder.
 
 ## Setup
 
@@ -154,6 +154,26 @@ For requests to `environment.apiUrl` (others pass untouched, so the token never 
 The shell's Sign out button: clears the session, `POST /auth/logout` (revokes the token and clears the cookie),
 then `/sign-in`, even if the request fails.
 
+## Library page
+
+`features/library/`: my works as a grid, filtered by status tabs, searched, paged.
+
+- **Filters live in the URL** (`/library?status=Liked&q=night&page=2`) and reach the component as inputs
+  (`withComponentInputBinding()`), so reload and Back keep them. Changing a filter navigates; the inputs change and
+  the data reloads. Unknown `status` values fall back to All, `page` to 1.
+- **Data:** `GET /works` (40 per page) and `GET /me/stats` (tab counts) through `httpResource`, which refetches when
+  the inputs change and cancels the previous request. While the next page loads, the previous one stays on screen
+  (`linkedSignal`); "Loading…" shows only on the first load.
+- **Search:** RxJS `debounceTime(300)` + `distinctUntilChanged`, then navigation. The query goes to the URL as typed;
+  it is trimmed only when sent to the API (trimming the URL value would write it back into the field and eat a
+  space the user just typed).
+- **Romaji → kana** (`shared/search-variants.ts`, the `wanakana` package): a romaji query is also sent as hiragana and
+  katakana, as repeated `?search=` (`mi` → `mi`, `み`, `ミ`); the API matches any of them. Kana variants are added only
+  when the whole query converts (`rem` stays `rem`). Long vowels follow wanakana: `ra-men` → `ラーメン`,
+  `raamen` → `ラアメン`. Kanji cannot be found from romaji.
+- Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on Pixiv,
+  the artist name to their profile. Status badges use the extension panel's colors.
+
 ## Images
 
 Pixiv images need a `Referer`, so the site loads them through the API's image proxy:
@@ -175,7 +195,7 @@ warnings come from Google's pages in Firefox and are harmless.
 
 ## Roadmap
 
-- Library: grid of works through the image proxy, status tabs with counts from `/me/stats`, search, paging.
+- Similar results for searches with typos (`pg_trgm` is enabled in the database).
 - Artists: status tabs, each artist with their saved works.
 - "Open library" button in the extension's popup.
 - Deployment: site and API on one registrable domain (the refresh cookie is `SameSite=Strict`), production

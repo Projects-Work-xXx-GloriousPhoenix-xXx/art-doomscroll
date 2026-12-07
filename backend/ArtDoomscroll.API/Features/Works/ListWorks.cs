@@ -33,7 +33,7 @@ public static class ListWorks
         WorkStatus? Status = null,
         Platform? Platform = null,
         Guid? ArtistId = null,
-        string? Search = null,
+        string[]? Search = null,
         WorkSort Sort = WorkSort.Newest);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/works", Handle);
@@ -62,13 +62,14 @@ public static class ListWorks
             query = query.Where(uw => uw.Work.ArtistProfile.ArtistId == q.ArtistId);
         }
 
-        if (!string.IsNullOrWhiteSpace(q.Search))
+        // ?search= may repeat (e.g. romaji and its kana): a work matches if any field contains any of the terms.
+        var patterns = SqlLike.ContainsPatterns(q.Search);
+        if (patterns.Length > 0)
         {
-            var pattern = $"%{q.Search.Trim()}%";
             query = query.Where(uw =>
-                EF.Functions.ILike(uw.Work.Title!, pattern) ||
-                EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, pattern) ||
-                EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, pattern));
+                patterns.Any(p => EF.Functions.ILike(uw.Work.Title!, p)) ||
+                patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, p)) ||
+                patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, p)));
         }
 
         var totalCount = await query.CountAsync(ct);
