@@ -193,6 +193,7 @@ then `/sign-in`, even if the request fails.
 | File | What |
 |---|---|
 | `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
+| `shared/paginator/` | `<app-paginator [page] [totalPages] (pageChange)="…">`: `‹ 1 … 4 [5] 6 … 10 ›` and ← / → |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
@@ -209,6 +210,17 @@ Search box details:
   value still waiting in the debounce cannot come back.
 - The output is not named `search`: `<input type="search">` fires a native `search` event (on Esc or Enter in
   Chrome) that bubbles to the host, and a `(search)` listener would receive that `Event` as the query.
+
+Paginator details:
+
+- Which numbers show (`page-items.ts`): always the first and the last page and the current one with one neighbour on
+  each side; near an edge the strip keeps its length (`1 2 3 4 … 10`, `1 … 7 8 9 10`); a gap that would hide a single
+  page shows that page. Up to 6 pages every number shows; beyond that at most 7 items.
+- Arrows at the first / last page are disabled; the paginator is hidden with a single page.
+- ← / → (document `keydown`) go to the previous / next page, except while typing in a field (the arrows move the
+  caret there) and with Alt / Ctrl / Shift / Meta (Alt+← is the browser's Back). One paginator per page.
+- The page navigates (`?page=`) and scrolls back to the top. While the next list loads, the previous one is still
+  shown, so the arrows work on the page count of what is on screen.
 
 ## Images
 

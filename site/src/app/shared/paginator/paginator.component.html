@@ -1,0 +1,32 @@
+@if (totalPages() > 1) {
+    <nav aria-label="Pages">
+        <button type="button" class="arrow" [disabled]="!hasPrevious()" aria-label="Previous page" title="Previous page (←)" (click)="go(page() - 1)">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </button>
+
+        @for (item of items(); track $index) {
+            @if (item === null) {
+                <span class="gap" aria-hidden="true">…</span>
+            } @else {
+                <button
+                    type="button"
+                    class="number"
+                    [class.current]="item === page()"
+                    [attr.aria-current]="item === page() ? 'page' : null"
+                    [attr.aria-label]="'Page ' + item"
+                    (click)="go(item)"
+                >
+                    {{ item }}
+                </button>
+            }
+        }
+
+        <button type="button" class="arrow" [disabled]="!hasNext()" aria-label="Next page" title="Next page (→)" (click)="go(page() + 1)">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </button>
+    </nav>
+}

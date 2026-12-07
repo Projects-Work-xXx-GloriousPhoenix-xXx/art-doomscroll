@@ -6,7 +6,8 @@ body {
     font: 14px/1.5 system-ui, sans-serif;
 }
 
-// ---- List pages (Library, Artists): toolbar with status tabs and search, pager, status badges, states ----
+// ---- List pages (Library, Artists): toolbar with status tabs and search, status badges, states ----
+// (search box and paginator are components with their own styles)
 
 .toolbar {
     display: flex;
@@ -34,18 +35,6 @@ body {
 .tabs button.active { border-color: #555; background: #2a2a2a; color: #fff; }
 .tabs .count { font-size: 12px; color: #777; }
 .tabs .active .count { color: #bbb; }
-
-.pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 24px; color: #aaa; }
-.pager button {
-    padding: 6px 14px;
-    border: 1px solid #444;
-    border-radius: 6px;
-    background: #2a2a2a;
-    color: #ddd;
-    font: inherit;
-    cursor: pointer;
-}
-.pager button:disabled { opacity: 0.4; cursor: default; }
 
 .state { color: #888; margin-top: 40px; text-align: center; }
 
