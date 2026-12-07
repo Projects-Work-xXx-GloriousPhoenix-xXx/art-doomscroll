@@ -1,0 +1,8 @@
+<section class="sign-in">
+    <h1>art-doomscroll</h1>
+    <p>Sign in to see your library.</p>
+    <div #googleButton></div>
+    @if (error()) {
+        <p class="error">{{ error() }}</p>
+    }
+</section>

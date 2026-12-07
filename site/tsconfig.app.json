@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [ "google.accounts" ]
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}

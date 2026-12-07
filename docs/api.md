@@ -35,7 +35,7 @@
 ├── POST   /auth/google                          [done]     sign in with a Google ID token, issue tokens (creates the user on first sign-in)
 ├── POST   /auth/refresh                         [done]     exchange a refresh token for a new pair (rotation)
 ├── POST   /auth/logout                          [done]     revoke a refresh token, always 204
-└── POST   /auth/dev                             [done]     Development only: issue tokens for the dev user, no body
+└── POST   /auth/dev                             [done]     Development only: issue tokens for the dev user, no body (?cookie=true like the site)
 ```
 
 Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[backlog]` later.
@@ -76,6 +76,19 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   (one client per app: extension, site) and finds the user by Google `sub`, creating it on first sign-in.
   Name, email and avatar are refreshed from Google on every sign-in.
 - `/auth/google`, `/auth/refresh` and `/auth/dev` return `{ accessToken, accessTokenExpiresAt, refreshToken }`.
+- **Two ways to carry the refresh token:**
+  - body (the extension): sent and received in JSON;
+  - httpOnly cookie (the site): `POST /auth/google { idToken, cookie: true }` (or `/auth/dev?cookie=true`) sets the
+    cookie `ad_refresh` and returns `refreshToken: null`; `/auth/refresh` and `/auth/logout` read the cookie when
+    the body has no token, and refresh replaces the cookie. The site's JavaScript never sees the refresh token.
+  - Cookie: `HttpOnly; Secure; SameSite=Strict; Path=/auth`, expires with the token. `Secure` works on
+    `http://localhost` (browsers treat it as secure). `SameSite=Strict` requires the site and the API to be on the
+    same site (registrable domain; ports do not matter): fine for `localhost:4200` / `localhost:5256`, and in
+    production e.g. `app.example.com` / `api.example.com`.
+  - The site must send `/auth/*` requests with credentials (`withCredentials`); CORS allows credentials for the
+    origins in `Cors:Origins`.
+  - The cookie is shared by all tabs of the site: they must not refresh in parallel (reuse detection would revoke
+    everything); the site serializes refresh across tabs with the Web Locks API (client side: [site.md](site.md)).
 - **Access token:** JWT (HS256), 15 minutes, `sub` = user id. Stateless: it stays valid until it expires,
   even after logout.
 - **Refresh token:** random, 30 days, stored only as a SHA-256 hash. A user can have several (one per device).
@@ -84,9 +97,11 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
     Clients must therefore never send the same refresh token twice, including in parallel requests:
     run one refresh at a time and let other requests wait for its result.
   - Any refresh failure (unknown, revoked, expired) returns the same `401`: the client signs in again.
-- `POST /auth/logout { refreshToken }` revokes that token and always returns `204`, also for unknown or already
-  revoked tokens.
-- Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes) and `Google:ClientIds`, validated on startup.
+- `POST /auth/logout { refreshToken }` (or with the cookie) revokes that token, clears the cookie and always returns
+  `204`, also for unknown or already revoked tokens.
+- No refresh token in the body or the cookie: `/auth/refresh` returns `401`.
+- Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes), `Google:ClientIds` (validated on startup) and
+  `Cors:Origins` (site origins allowed to call the API with credentials).
   `Jwt:SigningKey` lives in User Secrets (production: env var `Jwt__SigningKey`), never in `appsettings.json`.
   Google client ids are public and live in `appsettings.json`.
 - Manual tests: run `POST /auth/dev` first in each `.http` file; `auth.http` covers rotation, reuse detection and logout.
@@ -109,4 +124,4 @@ with the right `Referer` and streams it back.
   upstream; `502` upstream error or not an image; `504` upstream timeout (10 s).
 - The image is streamed, not buffered: the upstream response is disposed after the client response is sent
   (`RegisterForDispose`).
-- Usage from the site: `${apiUrl}/images?url=${encodeURIComponent(work.thumbnailUrl)}`.
+- Usage from the site: `${apiUrl}/images?url=${encodeURIComponent(work.thumbnailUrl)}` (see [site.md](site.md)).

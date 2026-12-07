@@ -1,0 +1,19 @@
+<header class="topbar">
+    <a routerLink="/library" class="brand">art-doomscroll</a>
+    <nav>
+        <a routerLink="/library" routerLinkActive="active">Library</a>
+        <a routerLink="/artists" routerLinkActive="active">Artists</a>
+    </nav>
+    @if (auth.user(); as user) {
+        <div class="account">
+            @if (user.avatarUrl) {
+                <img [src]="user.avatarUrl" alt="" referrerpolicy="no-referrer" />
+            }
+            <span>{{ user.displayName }}</span>
+            <button type="button" (click)="auth.signOut()">Sign out</button>
+        </div>
+    }
+</header>
+<main>
+    <router-outlet />
+</main>

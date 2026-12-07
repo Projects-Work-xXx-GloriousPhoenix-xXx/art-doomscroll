@@ -46,6 +46,17 @@
             "icon": { "id": "server", "color": "terminal.ansiBlue" },
             "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false },
             "runOptions": { "runOn": "folderOpen" }
+        },
+        {
+            "label": "web",
+            "type": "shell",
+            "command": "npm start",
+            "options": { "cwd": "${workspaceFolder}/site" },
+            "isBackground": true,
+            "problemMatcher": [],
+            "icon": { "id": "globe", "color": "terminal.ansiCyan" },
+            "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false },
+            "runOptions": { "runOn": "folderOpen" }
         }
     ]
 }

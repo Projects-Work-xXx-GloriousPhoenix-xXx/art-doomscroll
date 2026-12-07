@@ -7,21 +7,17 @@ namespace ArtDoomscroll.API.Features.Authentication;
 public static class RefreshSession
 {
     public record Request(string? RefreshToken);
-    public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string RefreshToken);
+    public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string? RefreshToken);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/refresh", Handle).AllowAnonymous();
-    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, TokenService tokens, TimeProvider time, CancellationToken ct)
+    private static async Task<IResult> Handle(Request? req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, TimeProvider time, CancellationToken ct)
     {
-        var validationErrors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(req.RefreshToken))
+        var fromCookie = string.IsNullOrWhiteSpace(req?.RefreshToken);
+        var refreshToken = fromCookie ? RefreshCookie.Read(http.Request) : req!.RefreshToken;
+        if (string.IsNullOrWhiteSpace(refreshToken))
         {
-            validationErrors.Add("refreshToken", ["Required field"]);
-        }
-        if (validationErrors.Count != 0)
-        {
-            return Results.ValidationProblem(validationErrors);
+            return Results.Unauthorized();
         }
 
-        var refreshToken = req.RefreshToken!;
         var hash = TokenService.Hash(refreshToken);
         var stored = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (stored is null) return Results.Unauthorized();
@@ -41,6 +37,12 @@ public static class RefreshSession
         var issued = tokens.Issue(stored.UserId);
         await db.SaveChangesAsync(ct);
 
-        return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, issued.RefreshToken));
+        if (!fromCookie)
+        {
+            return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, issued.RefreshToken));
+        }
+
+        RefreshCookie.Set(http.Response, issued.RefreshToken, issued.RefreshTokenExpiresAt);
+        return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, null));
     }
 }
