@@ -1,6 +1,8 @@
 import './style.css';
+import { browser } from 'wxt/browser';
 import { sendMessage } from '@/utils/messaging';
 import type { AuthUser } from '@/utils/auth';
+import { libraryUrl } from '@/utils/site';
 
 type View =
     | { kind: 'loading' }
@@ -54,7 +56,9 @@ function render(view: View): void {
             info.append(name, email);
             profile.append(info);
 
-            app.replaceChildren(profile, button('Sign out', onSignOut));
+            const library = button('Open library', openLibrary);
+            library.className = 'primary';
+            app.replaceChildren(profile, library, button('Sign out', onSignOut));
 
             fitMiddle(name, user.name);
             fitEmail(email, user.email);
@@ -71,6 +75,12 @@ async function onSignIn(): Promise<void> {
     } catch (e) {
         render({ kind: 'signedOut', error: e instanceof Error ? e.message : String(e) });
     }
+}
+
+// Opens the site's library in a new tab and closes the popup. tabs.create needs no "tabs" permission.
+function openLibrary(): void {
+    browser.tabs.create({ url: libraryUrl() });
+    window.close();
 }
 
 async function onSignOut(): Promise<void> {

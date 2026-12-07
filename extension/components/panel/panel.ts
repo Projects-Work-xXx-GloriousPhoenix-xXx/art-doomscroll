@@ -5,6 +5,7 @@ import { bindings, describeBinding } from '@/utils/hotkeys';
 import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
 import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
+import { artistWorksUrl } from '@/utils/site';
 
 const CHEVRON_LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHEVRON_RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -25,7 +26,10 @@ export async function createPanel(ctx: ContentScriptContext) {
                 <div class="panel">
                     <span class="help">⌨<div class="help-popup"></div></span>
                     <div class="title"></div>
-                    <div class="artist"></div>
+                    <div class="artist-line">
+                        <span class="artist"></span>
+                        <a class="site-link" target="_blank" rel="noopener" title="The artist's works on the art-doomscroll site" hidden>In library ›</a>
+                    </div>
                     <div class="artist-actions">
                         <button data-artist-status="Queued" class="queue" title="Check later">⏱ Later</button>
                         <button data-artist-status="Watching" class="follow" title="Follow">★ Follow</button>
@@ -90,6 +94,12 @@ export async function createPanel(ctx: ContentScriptContext) {
             root.querySelector('.title')!.textContent = name;
             root.querySelector('.artist')!.textContent = target.artist.handle ? `@${target.artist.handle}` : '';
         }
+
+        // "In library ›": the artist's works on the site, once the artist is in my library (its id is known).
+        const siteLink = root.querySelector<HTMLAnchorElement>('.site-link')!;
+        const savedArtistId = s.artist.kind === 'saved' ? s.artist.artistId : null;
+        siteLink.hidden = s.signedOut || savedArtistId === null;
+        if (savedArtistId) siteLink.href = artistWorksUrl(savedArtistId);
 
         root.querySelector<HTMLElement>('.artist-actions')!.hidden = s.signedOut;
         root.querySelector<HTMLElement>('.actions')!.hidden = s.signedOut || !s.work;

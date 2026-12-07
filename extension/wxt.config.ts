@@ -10,6 +10,9 @@ export default defineConfig({
         if (!env.WXT_GOOGLE_CLIENT_ID) {
             throw new Error('WXT_GOOGLE_CLIENT_ID is not set — see .env.example');
         }
+        if (!env.WXT_SITE_URL) {
+            throw new Error('WXT_SITE_URL is not set — see .env.example');
+        }
 
         const apiOrigin = new URL(env.WXT_API_URL).origin;
 
