@@ -487,7 +487,8 @@ Background handlers, actions, state and components need no changes.
   can break the facade and cards. See [pixiv-dependencies.md](pixiv-dependencies.md) for every selector,
   internal endpoint and assumption, with a triage table.
 - While the Google app is in Testing mode, only its test users can sign in.
-- Pixiv images (`i.pximg.net`, thumbnails and avatars) require a `Referer` header; the site will need an image proxy.
+- Pixiv images (`i.pximg.net`, thumbnails and avatars) require a `Referer` header, so the site loads them through
+  the API's image proxy (see [api.md](api.md) and [site.md](site.md)).
 
 ## Roadmap
 

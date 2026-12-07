@@ -88,7 +88,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   - The site must send `/auth/*` requests with credentials (`withCredentials`); CORS allows credentials for the
     origins in `Cors:Origins`.
   - The cookie is shared by all tabs of the site: they must not refresh in parallel (reuse detection would revoke
-    everything); the site serializes refresh across tabs with the Web Locks API.
+    everything); the site serializes refresh across tabs with the Web Locks API (client side: [site.md](site.md)).
 - **Access token:** JWT (HS256), 15 minutes, `sub` = user id. Stateless: it stays valid until it expires,
   even after logout.
 - **Refresh token:** random, 30 days, stored only as a SHA-256 hash. A user can have several (one per device).
@@ -124,4 +124,4 @@ with the right `Referer` and streams it back.
   upstream; `502` upstream error or not an image; `504` upstream timeout (10 s).
 - The image is streamed, not buffered: the upstream response is disposed after the client response is sent
   (`RegisterForDispose`).
-- Usage from the site: `${apiUrl}/images?url=${encodeURIComponent(work.thumbnailUrl)}`.
+- Usage from the site: `${apiUrl}/images?url=${encodeURIComponent(work.thumbnailUrl)}` (see [site.md](site.md)).

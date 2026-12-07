@@ -1,0 +1,182 @@
+# Site
+
+Angular 22 web app for browsing my library: works and artists saved with the extension. Triage (going through the
+queue, liking, bookmarking on Pixiv) stays in the extension, on Pixiv itself; see [extension.md](extension.md).
+
+Status: scaffold and Google sign-in are done; the Library and Artists pages are placeholders.
+
+## Setup
+
+1. Run the backend with the `http` profile (`http://localhost:5256`). Its `Cors:Origins` must contain
+   `http://localhost:4200` and its `Google:ClientIds` the site's client id (see [api.md](api.md)).
+2. Install and run:
+
+   ```powershell
+   cd site
+   npm install
+   npm start
+   ```
+
+   `npm start` is `ng serve` on `http://localhost:4200`. In VS Code the `web` task runs it on folder open.
+3. Open `http://localhost:4200` and sign in with Google. While the Google app is in Testing mode, only its test
+   users can sign in.
+
+Production build: `npm run build` (output in `site/dist/site`).
+
+### Environments
+
+`src/environments/environment.ts` is what the code imports; `ng serve` and development builds replace it with
+`environment.development.ts` (`fileReplacements` in `angular.json`).
+
+| Field | Development | Meaning |
+|---|---|---|
+| `apiUrl` | `http://localhost:5256` | API base URL, no trailing slash. Empty in `environment.ts` until deployment |
+| `googleClientId` | the site's OAuth client | public, safe to commit |
+
+- Always import `environments/environment`, never `environment.development`: a direct import skips the
+  replacement and ships the development values to production.
+- Both files must have the same fields: the code is type-checked against `environment.ts`.
+
+### Google OAuth client
+
+The site has its own client (the extension has another one), type *Web application*:
+
+- **Authorized JavaScript origins:** `http://localhost:4200` and `http://localhost` (Google wants both for local
+  development). Production origins are added at deployment.
+- **Redirect URIs:** none. Google Identity Services returns the ID token to the page, without a redirect.
+- Client secret: not used.
+- Changes in the Google console can take several minutes to apply.
+
+## Dev workflow
+
+- Code changes are picked up by `ng serve` automatically.
+- **Restart `ng serve`** after changing `angular.json` or anything in `src/environments/`: the dev server reads its
+  configuration only on start. Symptom of a stale server: API requests go to `http://localhost:4200/...`.
+- **Restart the API** after changing `Program.cs` (services, CORS, middleware): `dotnet watch` hot reload cannot
+  apply them. Symptom: CORS errors in the browser console, `401` on an `OPTIONS` preflight.
+- Generators use dot-suffixed names and create no tests (`schematics` in `angular.json`):
+  `ng g component features/x` creates `x.component.ts` with class `XComponent`; services, pipes, guards,
+  interceptors and directives get `.service.ts`, `.pipe.ts`, `.guard.ts`, `.interceptor.ts`, `.directive.ts`.
+  There is no test setup.
+
+## Structure
+
+```text
+src/app/
+├── core/              auth: service, interceptor, guard, Google Identity Services loader
+├── layout/shell/      top bar (navigation, account, sign out) around the pages
+├── features/
+│   ├── sign-in/       Google sign-in button
+│   ├── library/       my works (placeholder)
+│   └── artists/       my artists (placeholder)
+├── app.routes.ts
+└── app.config.ts      router, HttpClient with the auth interceptor
+```
+
+### Routes
+
+| Path | Page | Guard |
+|---|---|---|
+| `/sign-in` | `SignInComponent`, no shell | none |
+| `/` | redirects to `/library` | `authGuard` |
+| `/library` | `LibraryComponent` in the shell | `authGuard` |
+| `/artists` | `ArtistsComponent` in the shell | `authGuard` |
+| anything else | redirects to `/` | |
+
+- Pages are lazy (`loadComponent`): each is its own chunk, downloaded on first navigation. Their components are
+  default exports, so `loadComponent: () => import('./features/x/x.component')` needs no `.then()`.
+  A new page created with `ng g component` needs `export class` changed to `export default class`.
+- The shell is on every page and is imported eagerly. A lazy page must not be imported eagerly anywhere, or it
+  ends up in the main bundle.
+
+## Authentication
+
+The backend side is in the Authentication section of [api.md](api.md). The site uses its cookie mode.
+
+```text
+sign-in page ── Google Identity Services ── ID token ──> POST /auth/google { idToken, cookie: true }
+                                                          │  access token in the body
+                                                          └─ refresh token in the httpOnly cookie ad_refresh
+every page load ── authGuard ── ensureSession ──> POST /auth/refresh (cookie) ──> GET /me
+API requests ───── authInterceptor ── Authorization: Bearer <access token>
+```
+
+| File | Role |
+|---|---|
+| `core/google-identity.ts` | `loadGoogleIdentity()`: loads `https://accounts.google.com/gsi/client` once, only on the sign-in page |
+| `core/auth.service.ts` | `AuthService`: sign in, restore the session, access token, refresh, sign out, `user` signal |
+| `core/auth.interceptor.ts` | adds the bearer token to API requests, one refresh and retry on `401` |
+| `core/auth.guard.ts` | `authGuard`: no session → `/sign-in` |
+
+### Tokens
+
+- **Access token:** in memory only (a field of `AuthService`), gone on reload. Refreshed in advance when it expires
+  in under 30 seconds.
+- **Refresh token:** in the httpOnly cookie `ad_refresh` (`Secure; SameSite=Strict; Path=/auth`), set and read by
+  the backend. The site's JavaScript never sees it: not in a response body, not in `document.cookie`.
+- Requests to `/auth/*` are sent with `withCredentials: true` (the cookie goes to another origin, port 5256) and
+  marked with the `SKIP_AUTH` context token, so the interceptor leaves them alone. Other requests need no
+  credentials: the cookie's path is `/auth`.
+
+### Sign in
+
+1. The sign-in page first calls `ensureSession()`: if the cookie still works, it goes straight to `/library`.
+2. Otherwise it loads Google Identity Services and renders Google's button (`renderButton`). Google draws it;
+   sign-in happens in Google's popup or FedCM dialog (Firefox has no FedCM and uses the popup).
+3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
+   is stored, `GET /me` fills `user` → `/library`.
+
+### Session restore
+
+Every navigation into the shell runs `authGuard` → `ensureSession()`: if `user` is set, it is signed in; otherwise
+it refreshes from the cookie and loads `/me`. Concurrent calls share one promise, so one request goes out.
+
+### Refresh across tabs
+
+The cookie is shared by all tabs. Two tabs refreshing at once with the same cookie would present a revoked token
+for the second one, and the backend's reuse detection would revoke every session. So:
+
+- `refresh()` runs under a Web Lock (`navigator.locks.request('art-doomscroll-refresh', ...)`), shared by all tabs
+  of the site. A tab that waited sends the cookie the previous tab has just replaced.
+- Within one tab, concurrent callers share one promise (`refreshing`), as in the extension.
+- A `401` from `/auth/refresh` clears the session; other errors (network, `5xx`) keep it.
+
+### Interceptor
+
+For requests to `environment.apiUrl` (others pass untouched, so the token never leaves for another host):
+
+1. add `Authorization: Bearer <token>` from `getAccessToken()`;
+2. on `401`, refresh once and retry once; a second `401` is a real error, not retried;
+3. if the refresh fails, `expire()`: clear the session and go to `/sign-in`.
+
+### Sign out
+
+The shell's Sign out button: clears the session, `POST /auth/logout` (revokes the token and clears the cookie),
+then `/sign-in`, even if the request fails.
+
+## Images
+
+Pixiv images need a `Referer`, so the site loads them through the API's image proxy:
+`${environment.apiUrl}/images?url=${encodeURIComponent(url)}` (see the Image proxy section of [api.md](api.md)).
+Google avatars (`lh3.googleusercontent.com`) load directly with `referrerpolicy="no-referrer"`.
+
+## Troubleshooting
+
+| Symptom (browser console) | Cause | Fix |
+|---|---|---|
+| `[GSI_LOGGER]: The given origin is not allowed for the given client ID`, `403` on `accounts.google.com/gsi/button` | the site's origin is missing in the Google client | add `http://localhost:4200` and `http://localhost` to Authorized JavaScript origins, wait a few minutes |
+| requests go to `http://localhost:4200/auth/...` and get `404` | `apiUrl` is empty: `ng serve` started before the environments were set up, or a direct `environment.development` import in production | restart `ng serve`; import `environments/environment` |
+| `CORS header 'Access-Control-Allow-Origin' missing`, `401` on `OPTIONS` | the running API predates the CORS setup | restart the API |
+| sign-in works, but a reload signs out | the cookie was not stored or sent: `/auth/*` request without `withCredentials`, or CORS without `AllowCredentials` | check the request in DevTools → Network (the `Set-Cookie` response header and the `Cookie` request header) |
+| `Opening multiple popups was blocked due to lack of user activation` | follows from a failed button load | fix the error above it |
+
+`Permissions Policy: Skipping unsupported feature name "identity-credentials-get"` and Content-Security-Policy
+warnings come from Google's pages in Firefox and are harmless.
+
+## Roadmap
+
+- Library: grid of works through the image proxy, status tabs with counts from `/me/stats`, search, paging.
+- Artists: status tabs, each artist with their saved works.
+- "Open library" button in the extension's popup.
+- Deployment: site and API on one registrable domain (the refresh cookie is `SameSite=Strict`), production
+  `apiUrl`, Google origins and `Cors:Origins`.
