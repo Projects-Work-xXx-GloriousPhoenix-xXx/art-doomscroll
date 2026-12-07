@@ -9,10 +9,10 @@ namespace ArtDoomscroll.API.Features.Authentication;
 
 public static class AuthGoogle
 {
-    public record Request(string IdToken);
-    public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string RefreshToken);
+    public record Request(string? IdToken, bool Cookie = false);
+    public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string? RefreshToken);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/google", Handle).AllowAnonymous();
-    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, TokenService tokens, IOptions<GoogleOptions> google, CancellationToken ct)
+    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, IOptions<GoogleOptions> google, CancellationToken ct)
     {
         var validationErrors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(req.IdToken))
@@ -72,6 +72,12 @@ public static class AuthGoogle
         var issued = tokens.Issue(user.Id);
         await db.SaveChangesAsync(ct);
 
-        return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, issued.RefreshToken));
+        if (!req.Cookie)
+        {
+            return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, issued.RefreshToken));
+        }
+
+        RefreshCookie.Set(http.Response, issued.RefreshToken, issued.RefreshTokenExpiresAt);
+        return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, null));
     }
 }

@@ -9,7 +9,7 @@ using System.Text;
 
 namespace ArtDoomscroll.API.Auth;
 
-public record AuthTokens(string AccessToken, DateTime AccessTokenExpiresAt, string RefreshToken);
+public record AuthTokens(string AccessToken, DateTime AccessTokenExpiresAt, string RefreshToken, DateTime RefreshTokenExpiresAt);
 
 public sealed class TokenService(IOptions<JwtOptions> options, AppDoomscrollDbContext db, TimeProvider time)
 {
@@ -18,16 +18,17 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDoomscrollDbCo
     {
         var now = time.GetUtcNow().UtcDateTime;
         var accessExpiresAt = now.Add(_jwt.AccessTokenLifetime);
+        var refreshExpiresAt = now.Add(_jwt.RefreshTokenLifetime);
 
         var refreshToken = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         db.RefreshTokens.Add(new RefreshToken
         {
             UserId = userId,
             TokenHash = Hash(refreshToken),
-            ExpiresAt = now.Add(_jwt.RefreshTokenLifetime),
+            ExpiresAt = refreshExpiresAt,
         });
 
-        return new AuthTokens(CreateAccessToken(userId, now, accessExpiresAt), accessExpiresAt, refreshToken);
+        return new AuthTokens(CreateAccessToken(userId, now, accessExpiresAt), accessExpiresAt, refreshToken, refreshExpiresAt);
     }
     public static string Hash(string refreshToken) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));

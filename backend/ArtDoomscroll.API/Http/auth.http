@@ -89,11 +89,28 @@ Content-Type: application/json
   "refreshToken": "unknown"
 }
 
-### Missing refreshToken — expect 400 with refreshToken
+### No refresh token in the body and no cookie — expect 401
 POST {{baseUrl}}/auth/refresh
 Content-Type: application/json
 
 {}
+
+### ============================================================
+### Cookie mode (the site). The refresh token is set as the httpOnly cookie ad_refresh
+### (path /auth) and is not in the body. Run in order; needs a client that keeps cookies.
+### ============================================================
+
+### Dev sign-in, cookie mode — expect 200, refreshToken: null, Set-Cookie: ad_refresh=…
+POST {{baseUrl}}/auth/dev?cookie=true
+
+### Refresh from the cookie, no body — expect 200, refreshToken: null, a new Set-Cookie
+POST {{baseUrl}}/auth/refresh
+
+### Logout from the cookie — expect 204 and Set-Cookie clearing ad_refresh
+POST {{baseUrl}}/auth/logout
+
+### Refresh after logout — expect 401
+POST {{baseUrl}}/auth/refresh
 
 ### Invalid Google ID token — expect 401
 POST {{baseUrl}}/auth/google

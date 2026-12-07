@@ -23,7 +23,8 @@ var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(corsOrigins)
     .WithHeaders("Authorization", "Content-Type")
-    .WithMethods("GET", "POST", "PATCH", "DELETE")));
+    .WithMethods("GET", "POST", "PATCH", "DELETE")
+    .AllowCredentials()));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
