@@ -17,6 +17,8 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.HasPostgresExtension("extensions", "pg_trgm");
+
         b.Entity<ArtistProfile>().HasIndex(p => new { p.Platform, p.ExternalId }).IsUnique();
         b.Entity<Work>().HasIndex(w => new { w.Platform, w.ExternalId }).IsUnique();
 
