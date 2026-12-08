@@ -1,6 +1,8 @@
 # Extension release: push a tag extension-vX.Y.Z (X.Y.Z = "version" in extension/package.json) and this builds
-# the production extension (extension/.env.production: Render API and site) and attaches the zip to a GitHub
-# Release. Install: unzip, chrome://extensions → Developer mode → Load unpacked. See docs/extension.md, Releases.
+# the production extension (extension/.env.production: Render API and site) for Chrome and Firefox, signs the
+# Firefox build at addons.mozilla.org (unlisted) and attaches both to a GitHub Release.
+# Firefox signing needs the repository secrets AMO_JWT_ISSUER and AMO_JWT_SECRET; without them it is skipped.
+# See docs/extension.md, Releases.
 name: Extension release
 
 on:
@@ -42,6 +44,32 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm run zip
+      - run: npm run zip:firefox
+
+      - name: Check for AMO credentials
+        id: amo
+        run: echo "enabled=${{ secrets.AMO_JWT_ISSUER != '' && secrets.AMO_JWT_SECRET != '' }}" >> "$GITHUB_OUTPUT"
+
+      # Firefox installs only add-ons signed by Mozilla. Unlisted: AMO validates and signs automatically (usually
+      # minutes), nothing appears in its catalogue, and the signed .xpi goes into this release. The sources archive
+      # is uploaded because the code is minified (extension/README.md has the build steps for reviewers).
+      # AMO accepts each version once: a failed run after a successful upload needs a new version.
+      - name: Sign the Firefox add-on (AMO, unlisted)
+        if: steps.amo.outputs.enabled == 'true'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          npx web-ext sign \
+            --source-dir .output/firefox-mv3 \
+            --channel unlisted \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET" \
+            --upload-source-code .output/*-sources.zip \
+            --artifacts-dir .output/signed \
+            --approval-timeout 1800000
+          version=$(node -p "require('./package.json').version")
+          mv .output/signed/*.xpi ".output/art-doomscroll-extension-$version-firefox.xpi"
 
       - name: Create the release
         env:
@@ -55,8 +83,14 @@ jobs:
           2. Open \`chrome://extensions\`, turn on **Developer mode**.
           3. **Load unpacked** → the unzipped folder. To update: unzip the new version over it and press **Reload**.
 
+          ## Install (Firefox)
+
+          Open \`art-doomscroll-extension-$version-firefox.xpi\` below in Firefox (140 or newer) and confirm.
+          It is signed by Mozilla. To update, open the newer .xpi the same way.
+
           EOF
-          gh release create "$GITHUB_REF_NAME" .output/*-chrome.zip \
+          shopt -s nullglob
+          gh release create "$GITHUB_REF_NAME" .output/*-chrome.zip .output/*-firefox.xpi \
             --title "Extension $version" \
             --notes-file notes.md \
             --generate-notes

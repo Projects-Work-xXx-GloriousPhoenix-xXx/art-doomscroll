@@ -97,23 +97,49 @@ Production builds are published as GitHub Releases by `.github/workflows/extensi
 2. Tag that commit and push the tag (the tag must be `extension-v` + exactly that version, or the workflow fails):
 
    ```powershell
-   git tag extension-v0.1.0
+   git tag extension-v0.2.0
    ```
 
    ```powershell
-   git push origin extension-v0.1.0
+   git push origin extension-v0.2.0
    ```
 
-3. The workflow builds with `npm run zip` (mode `production`: `.env.production`, Render API and site) and creates
-   the release "Extension 0.1.0" with `art-doomscroll-extension-0.1.0-chrome.zip` and install notes; the rest of the
-   notes is generated from the merged PRs.
+3. The workflow builds with `npm run zip` and `npm run zip:firefox` (mode `production`: `.env.production`, Render
+   API and site), signs the Firefox build at addons.mozilla.org (see [Firefox](#firefox)) and creates the release
+   "Extension 0.2.0" with `art-doomscroll-extension-0.2.0-chrome.zip`, `art-doomscroll-extension-0.2.0-firefox.xpi`
+   and install notes; the rest of the notes is generated from the merged PRs.
 
 CI has no `.env` (it is not committed): the workflow copies `.env.example`, and `.env.production` overrides every
 value, the Google client id included.
 
 Install from a release: unzip into a folder you keep, `chrome://extensions` → Developer mode → Load unpacked.
 Update: unzip the new version over the same folder and press Reload (the extension id stays the same, so the
-session and settings survive).
+session and settings survive). In Firefox: open the `.xpi` from the release and confirm; a newer `.xpi` updates it.
+
+### Firefox
+
+Firefox (desktop 140+, Android 142+) installs only add-ons signed by Mozilla. The extension is signed as
+**unlisted**: AMO (addons.mozilla.org) checks it automatically and signs it, usually within minutes, but it is not
+shown in the AMO catalogue; it is distributed only through the GitHub Release. Listed (a public AMO page with
+search and auto-updates) would need a manual review and store listing; it can be added later with the same id.
+
+- **Signing in CI.** The release workflow runs `web-ext sign --channel unlisted` with the repository secrets
+  `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` (AMO → Developer Hub → Tools → Manage API Keys). Without them the Firefox
+  step is skipped and the release has only the Chrome zip. AMO accepts each version once: if a run fails after
+  the upload, bump the version and tag again.
+- **Sources.** The bundle is minified, so AMO requires the source code: `npm run zip:firefox` also produces
+  `*-sources.zip` (`zip.includeSources` in `wxt.config.ts`: everything not gitignored plus `.env.example` and
+  `.env.production`), uploaded with `--upload-source-code`. `extension/README.md` has the build steps for reviewers.
+- **Manifest.** `manifestVersion: 3` for both browsers (WXT defaults Firefox to MV2). For Firefox the manifest
+  gets `browser_specific_settings.gecko` instead of `key`: the id `{6f4451d6-4c6c-4729-ab6d-60b127da2a7a}` (fixed;
+  changing it makes a different add-on at AMO and a different redirect URI) and `data_collection_permissions`,
+  which AMO requires. The background runs as an event page (`background.scripts`), not a service worker.
+- **Sign-in.** Firefox's `identity.getRedirectURL()` is `https://17631eb83db47090869b35524b8b53a0c2c421dd.extensions.allizom.org/`
+  (derived from the gecko id); it must be a redirect URI of the same Google OAuth client. Firefox does not support
+  Chrome's `abortOnLoadForNonInteractive` / `timeoutMsForNonInteractive`, so silent re-sign-in uses the defaults.
+- **Lint.** `npx web-ext lint --source-dir .output/firefox-mv3` (after `npm run build:firefox`) runs the same
+  checks as AMO. `innerHTML` with interpolated values is flagged, so components build those nodes with the DOM API.
+- **Dev.** `npm run dev:firefox` opens Firefox with the extension installed temporarily.
 
 ## Dev workflow
 
@@ -450,7 +476,8 @@ Google sign-in, then the backend's own JWT pair. Backend side: see the Authentic
   so `wxt.config.ts` sets the manifest `key` (a public RSA key); the id is derived from it and is the same everywhere.
   The private key is not needed and must not be committed.
 - **OAuth client** of type *Web application* in Google Auth Platform, redirect URI `https://<extension-id>.chromiumapp.org/`
-  (with the trailing slash; it must equal `browser.identity.getRedirectURL()`). The *Chrome Extension* client type
+  (with the trailing slash; it must equal `browser.identity.getRedirectURL()`). Firefox has its own redirect URI
+  on the same client, see [Firefox](#firefox). The *Chrome Extension* client type
   does not fit: it works with `getAuthToken`, which returns a Google access token, while the backend needs an ID token.
 - Manifest permissions: `identity` (`launchWebAuthFlow`, `getRedirectURL`) and `storage` (tokens).
 
