@@ -76,10 +76,12 @@ with "Sign in via the extension popup to save works and artists".
    ```powershell
    cd extension
    npm install
-   npm run dev
+   npm run dev:chrome
    ```
 
-   WXT opens a separate Chrome profile with the extension loaded.
+   WXT opens a separate Chrome profile with the extension loaded. `npm run dev` is the same (Chrome is WXT's
+   default); `npm run dev:firefox` opens Firefox instead. In VS Code: Terminal → Run Task → `chrome` or `firefox`
+   (`.vscode/tasks.json`; unlike the `api` and `web` tasks they do not start when the folder opens).
 4. Open the popup (toolbar icon) and sign in with Google. The account must be a test user of the Google app
    while it is in Testing mode.
 
@@ -144,10 +146,10 @@ search and auto-updates) would need a manual review and store listing; it can be
 ## Dev workflow
 
 - Changes to content scripts, background and components are rebuilt and reloaded automatically.
-- Changes to `wxt.config.ts` or anything that affects the manifest require restarting `npm run dev`.
+- Changes to `wxt.config.ts` or anything that affects the manifest require restarting `npm run dev:chrome` / `dev:firefox`.
 - F5 reloads the page, not the extension. To reload the extension press Alt+R (WXT dev shortcut).
 - `chrome-extension://invalid/` in the page console means an orphaned content script left after the extension
-  was reloaded. Reload the page; if it persists, restart `npm run dev`.
+  was reloaded. Reload the page; if it persists, restart the dev build.
 - Logs:
   - content script, panel, cards: DevTools of the Pixiv page;
   - background: `chrome://extensions` → art-doomscroll → "service worker" link (its Network tab shows API calls);
@@ -491,7 +493,15 @@ Google sign-in, then the backend's own JWT pair. Backend side: see the Authentic
    (taken from the ID token) as `local:session`.
 
 The popup closes as soon as the Google window takes focus, so its `await` never resolves; the background finishes
-sign-in anyway, and the popup shows the account the next time it opens.
+sign-in anyway. Progress is kept in `session:signInProgress` (`google` → `server`, removed on success), and the
+popup renders from storage (`getAuthState` / `watchAuthState` in `utils/auth.ts`), so a popup opened mid-sign-in
+shows "Signing in…" and switches to the account when the session appears. In the `server` step, after 3 s it says
+the server is starting, with the elapsed time: Render's free plan stops the API after 15 idle minutes and the next
+request waits about a minute. `POST /auth/google` is retried every 3 s on a network error or 502/503/504 for up
+to 2 minutes, and an extension API call every 20 s keeps Chrome's service worker alive meanwhile. If a button
+sign-in fails at the server step, the progress becomes `failed` with a message the popup shows until the next
+attempt; a cancelled Google window clears it without a message. A progress older than 5 minutes is ignored
+(the background was stopped mid-sign-in).
 
 ### Requests and refresh
 

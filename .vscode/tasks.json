@@ -26,15 +26,26 @@
             "runOptions": { "runOn": "folderOpen" }
         },
         {
-            "label": "run",
+            "label": "chrome",
+            "detail": "Extension dev build in a separate Chrome profile (npm run dev:chrome)",
             "type": "shell",
-            "command": "npm run dev",
+            "command": "npm run dev:chrome",
             "options": { "cwd": "${workspaceFolder}/extension" },
             "isBackground": true,
             "problemMatcher": [],
             "icon": { "id": "play", "color": "terminal.ansiGreen" },
-            "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false },
-            "runOptions": { "runOn": "folderOpen" }
+            "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false }
+        },
+        {
+            "label": "firefox",
+            "detail": "Extension dev build in a temporary Firefox profile (npm run dev:firefox)",
+            "type": "shell",
+            "command": "npm run dev:firefox",
+            "options": { "cwd": "${workspaceFolder}/extension" },
+            "isBackground": true,
+            "problemMatcher": [],
+            "icon": { "id": "play", "color": "terminal.ansiMagenta" },
+            "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false }
         },
         {
             "label": "api",
