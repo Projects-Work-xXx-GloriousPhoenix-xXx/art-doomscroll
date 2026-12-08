@@ -1,0 +1,14 @@
+# Only site/ and backend/ArtDoomscroll.API/ are copied; keep local builds, dependencies and secrets out.
+.git
+.vscode
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.angular
+**/.env
+**/.env.*
+extension
+docs
+backend/Sql
+**/*.user

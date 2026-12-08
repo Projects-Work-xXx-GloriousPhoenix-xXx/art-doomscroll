@@ -60,7 +60,11 @@ with "Sign in via the extension popup to save works and artists".
    | `WXT_GOOGLE_CLIENT_ID` | Google OAuth client id (see [Authentication](#authentication)); must also be in the backend `Google:ClientIds` |
    | `WXT_SITE_URL` | The site's base URL (`http://localhost:4200` with `ng serve`), for "Open library" and "In library ›" |
 
-   The build fails if any is not set.
+   The build fails if any is not set. `WXT_API_URL` includes the `/api` prefix (`http://localhost:5256/api`).
+
+   `npm run build` / `npm run zip` (mode `production`) also read `extension/.env.production` (committed, public
+   values only), which points `WXT_API_URL` and `WXT_SITE_URL` at Render; `npm run dev` uses `.env` alone.
+   See [deployment.md](deployment.md).
 3. Install and run:
 
    ```powershell

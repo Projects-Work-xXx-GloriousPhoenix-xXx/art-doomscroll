@@ -1,4 +1,4 @@
-@baseUrl = http://localhost:5256
+@baseUrl = http://localhost:5256/api
 
 ### ============================================================
 ### Refresh rotation and reuse detection — run top to bottom.
