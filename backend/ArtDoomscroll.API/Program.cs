@@ -16,6 +16,7 @@ using Scalar.AspNetCore;
 using System.Text;
 using System.Text.Json.Serialization;
 using ArtDoomscroll.API.Features.Images;
+using Microsoft.AspNetCore.StaticFiles;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -93,18 +94,40 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+// Every API endpoint is under /api: the same host also serves the site (wwwroot), whose routes (/library,
+// /artists) would otherwise collide with the API's (GET /artists).
+var api = app.MapGroup("/api");
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference().AllowAnonymous();
-    AuthDev.Map(app);
+    AuthDev.Map(api);
     await DevDataSeeder.SeedAsync(app.Services);
 }
 
-if (!app.Environment.IsDevelopment())
+// No UseHttpsRedirection: in production a proxy (Render) terminates TLS and redirects HTTP itself; the app sees the
+// original scheme through X-Forwarded-Proto (ASPNETCORE_FORWARDEDHEADERS_ENABLED in the Dockerfile).
+
+// The site: the Angular build copied into wwwroot by the Dockerfile (in development there is none, ng serve
+// serves the site). Before authentication: static files are public.
+// A GET that matched no endpoint and is not a file or under /api is a site route (/library, /artists?status=Liked):
+// it gets index.html and Angular's router shows the page. Done here rather than with MapFallbackToFile: a fallback
+// endpoint competes with real ones, and routing picks it for POST /api/auth/refresh without a Content-Type (the
+// site's refresh has no body), because the JSON endpoint is filtered out by its content type.
+app.Use((context, next) =>
 {
-    app.UseHttpsRedirection();
-}
+    var request = context.Request;
+    if (context.GetEndpoint() is null
+        && (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+        && !request.Path.StartsWithSegments("/api")
+        && !Path.HasExtension(request.Path.Value))
+    {
+        request.Path = "/index.html";
+    }
+    return next(context);
+});
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = SiteCache.Apply });
 
 app.UseCors();
 app.UseAuthentication();
@@ -112,31 +135,49 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-AddArtist.Map(app);
-UpdateArtistStatus.Map(app);
-UpdateArtistNote.Map(app);
-ListArtists.Map(app);
-SimilarArtists.Map(app);
-GetArtist.Map(app);
-DeleteArtist.Map(app);
+// Liveness for the host's health check: no database call, so a paused database does not fail a deploy.
+api.MapGet("/health", () => Results.Ok()).AllowAnonymous();
 
-AddWork.Map(app);
-UpdateWorkStatus.Map(app);
-ListWorks.Map(app);
-SimilarWorks.Map(app);
-GetWork.Map(app);
-LookupWork.Map(app);
-DeleteWork.Map(app);
+AddArtist.Map(api);
+UpdateArtistStatus.Map(api);
+UpdateArtistNote.Map(api);
+ListArtists.Map(api);
+SimilarArtists.Map(api);
+GetArtist.Map(api);
+DeleteArtist.Map(api);
 
-LookupLibrary.Map(app);
+AddWork.Map(api);
+UpdateWorkStatus.Map(api);
+ListWorks.Map(api);
+SimilarWorks.Map(api);
+GetWork.Map(api);
+LookupWork.Map(api);
+DeleteWork.Map(api);
 
-AuthGoogle.Map(app);
-RefreshSession.Map(app);
-Logout.Map(app);
+LookupLibrary.Map(api);
 
-GetMe.Map(app);
-GetMyStats.Map(app);
+AuthGoogle.Map(api);
+RefreshSession.Map(api);
+Logout.Map(api);
 
-GetImage.Map(app);
+GetMe.Map(api);
+GetMyStats.Map(api);
+
+GetImage.Map(api);
 
 app.Run();
+
+// Cache headers for the site: Angular's bundles carry a content hash in the name (main-NKUJHH3U.js), so they never
+// change and are cached for a year. Everything else (index.html, favicon.ico) is revalidated every time (a cheap
+// 304 with the ETag), or a new deploy would keep serving the old index.html and its old bundles.
+static partial class SiteCache
+{
+    private const string Immutable = "public, max-age=31536000, immutable";
+
+    public static void Apply(StaticFileResponseContext context) =>
+        context.Context.Response.Headers.CacheControl =
+            HashedBundle().IsMatch(context.File.Name) ? Immutable : "no-cache";
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"-[A-Za-z0-9]{8}\.(js|css)$")]
+    private static partial System.Text.RegularExpressions.Regex HashedBundle();
+}

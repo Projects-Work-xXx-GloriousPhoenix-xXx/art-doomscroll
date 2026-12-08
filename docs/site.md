@@ -21,7 +21,8 @@ Status: scaffold, Google sign-in, the Library and the Artists pages are done.
 3. Open `http://localhost:4200` and sign in with Google. While the Google app is in Testing mode, only its test
    users can sign in.
 
-Production build: `npm run build` (output in `site/dist/site`).
+Production build: `npm run build` (output in `site/dist/site/browser`). In production the API serves it from
+`wwwroot` on the same origin: see [deployment.md](deployment.md).
 
 ### Environments
 
@@ -30,7 +31,7 @@ Production build: `npm run build` (output in `site/dist/site`).
 
 | Field | Development | Meaning |
 |---|---|---|
-| `apiUrl` | `http://localhost:5256` | API base URL, no trailing slash. Empty in `environment.ts` until deployment |
+| `apiUrl` | `http://localhost:5256/api` | API base URL, no trailing slash. Production (`environment.ts`): `/api`, the same origin |
 | `googleClientId` | the site's OAuth client | public, safe to commit |
 
 - Always import `environments/environment`, never `environment.development`: a direct import skips the
@@ -42,7 +43,7 @@ Production build: `npm run build` (output in `site/dist/site`).
 The site has its own client (the extension has another one), type *Web application*:
 
 - **Authorized JavaScript origins:** `http://localhost:4200` and `http://localhost` (Google wants both for local
-  development). Production origins are added at deployment.
+  development), and the production `https://art-doomscroll.onrender.com`.
 - **Redirect URIs:** none. Google Identity Services returns the ID token to the page, without a redirect.
 - Client secret: not used.
 - Changes in the Google console can take several minutes to apply.
@@ -115,11 +116,12 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 
 - **Access token:** in memory only (a field of `AuthService`), gone on reload. Refreshed in advance when it expires
   in under 30 seconds.
-- **Refresh token:** in the httpOnly cookie `ad_refresh` (`Secure; SameSite=Strict; Path=/auth`), set and read by
+- **Refresh token:** in the httpOnly cookie `ad_refresh` (`Secure; SameSite=Strict; Path=/api/auth`), set and read by
   the backend. The site's JavaScript never sees it: not in a response body, not in `document.cookie`.
-- Requests to `/auth/*` are sent with `withCredentials: true` (the cookie goes to another origin, port 5256) and
-  marked with the `SKIP_AUTH` context token, so the interceptor leaves them alone. Other requests need no
-  credentials: the cookie's path is `/auth`.
+- Requests to `/auth/*` are sent with `withCredentials: true` (in development the cookie goes to another origin,
+  port 5256; in production it is the same origin and the flag changes nothing) and marked with the `SKIP_AUTH`
+  context token, so the interceptor leaves them alone. Other requests need no credentials: the cookie's path is
+  `/api/auth`.
 
 ### Sign in
 
@@ -274,5 +276,5 @@ warnings come from Google's pages in Firefox and are harmless.
 
 ## Roadmap
 
-- Deployment: site and API on one registrable domain (the refresh cookie is `SameSite=Strict`), production
-  `apiUrl`, Google origins and `Cors:Origins`.
+- Deployed on Render together with the API ([deployment.md](deployment.md)). A domain of our own would only change
+  the address.

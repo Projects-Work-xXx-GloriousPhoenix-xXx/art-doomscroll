@@ -1,0 +1,23 @@
+# Render Blueprint: New → Blueprint → this repository. One free web service from the Dockerfile:
+# the API under /api and the site at the root, https://<name>.onrender.com.
+services:
+  - type: web
+    name: art-doomscroll
+    runtime: docker
+    plan: free
+    # Closest Render region to the database (Supabase eu-west-1, Ireland). Set only when the service is created.
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      # Secrets: sync: false means Render asks for the value when the Blueprint is created and never stores it
+      # in the repository. Use Supabase's Session pooler connection string (IPv4); the direct one is IPv6 only.
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__SigningKey
+        sync: false

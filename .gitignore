@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local env file for docker run (docs/deployment.md): secrets
+deploy.env

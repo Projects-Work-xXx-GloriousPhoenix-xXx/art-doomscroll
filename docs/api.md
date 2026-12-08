@@ -1,5 +1,8 @@
 # API endpoints
 
+Every path below is under `/api` (`app.MapGroup("/api")`): `GET /api/works`, `POST /api/auth/google`.
+The same host serves the site at the root (see [deployment.md](deployment.md)). Locally: `http://localhost:5256/api`.
+
 ```text
 /artists
 ├── POST   /artists                              [done]     add artist (find-or-create profile + UserArtist)
@@ -30,6 +33,9 @@
 
 /images                                                     anonymous
 └── GET    /images?url=                          [done]     image proxy for hosts that need a Referer (i.pximg.net)
+
+/health                                                     anonymous
+└── GET    /health                               [done]     200 without touching the database (Render's health check)
 
 /me
 ├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt
@@ -83,8 +89,8 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 
 ## Authentication
 
-- Every endpoint requires `Authorization: Bearer <accessToken>` (fallback policy), except `/auth/*` and, in Development,
-  OpenAPI and Scalar. A missing, invalid or expired access token returns `401`.
+- Every endpoint requires `Authorization: Bearer <accessToken>` (fallback policy), except `/auth/*`, `/health`,
+  `/images`, the site's static files and, in Development, OpenAPI and Scalar. A missing, invalid or expired access token returns `401`.
 - Sign-in is Google only. `POST /auth/google { idToken }` validates the ID token against `Google:ClientIds`
   (one client per app: extension, site) and finds the user by Google `sub`, creating it on first sign-in.
   Name, email and avatar are refreshed from Google on every sign-in.
@@ -94,12 +100,13 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   - httpOnly cookie (the site): `POST /auth/google { idToken, cookie: true }` (or `/auth/dev?cookie=true`) sets the
     cookie `ad_refresh` and returns `refreshToken: null`; `/auth/refresh` and `/auth/logout` read the cookie when
     the body has no token, and refresh replaces the cookie. The site's JavaScript never sees the refresh token.
-  - Cookie: `HttpOnly; Secure; SameSite=Strict; Path=/auth`, expires with the token. `Secure` works on
+  - Cookie: `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, expires with the token. `Secure` works on
     `http://localhost` (browsers treat it as secure). `SameSite=Strict` requires the site and the API to be on the
-    same site (registrable domain; ports do not matter): fine for `localhost:4200` / `localhost:5256`, and in
-    production e.g. `app.example.com` / `api.example.com`.
-  - The site must send `/auth/*` requests with credentials (`withCredentials`); CORS allows credentials for the
-    origins in `Cors:Origins`.
+    same site (registrable domain; ports do not matter): fine for `localhost:4200` / `localhost:5256`; in
+    production they are one origin (the API serves the site).
+  - The site must send `/auth/*` requests with credentials (`withCredentials`; needed across ports in development).
+    CORS allows credentials for the origins in `Cors:Origins`, which is set only in `appsettings.Development.json`
+    (`http://localhost:4200`): production is same-origin and allows no other origins.
   - The cookie is shared by all tabs of the site: they must not refresh in parallel (reuse detection would revoke
     everything); the site serializes refresh across tabs with the Web Locks API (client side: [site.md](site.md)).
 - **Access token:** JWT (HS256), 15 minutes, `sub` = user id. Stateless: it stays valid until it expires,
@@ -114,7 +121,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   `204`, also for unknown or already revoked tokens.
 - No refresh token in the body or the cookie: `/auth/refresh` returns `401`.
 - Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes), `Google:ClientIds` (validated on startup) and
-  `Cors:Origins` (site origins allowed to call the API with credentials).
+  `Cors:Origins` (development only: site origins allowed to call the API with credentials).
   `Jwt:SigningKey` lives in User Secrets (production: env var `Jwt__SigningKey`), never in `appsettings.json`.
   Google client ids are public and live in `appsettings.json`.
 - Manual tests: run `POST /auth/dev` first in each `.http` file; `auth.http` covers rotation, reuse detection and logout.

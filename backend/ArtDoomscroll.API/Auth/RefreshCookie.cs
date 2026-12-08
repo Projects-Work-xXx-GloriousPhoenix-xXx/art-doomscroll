@@ -18,7 +18,7 @@
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Path = "/auth",
+            Path = "/api/auth",
             Expires = expiresAt,
             IsEssential = true,
         };
