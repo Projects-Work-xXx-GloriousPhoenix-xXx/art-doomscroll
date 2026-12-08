@@ -2,7 +2,15 @@ import { defineConfig } from 'wxt';
 import { loadEnv } from 'vite';
 
 export default defineConfig({
-    manifest: ({ mode }) => {
+    // Manifest V3 everywhere: WXT would build Firefox as MV2 by default.
+    manifestVersion: 3,
+    // The sources archive for addons.mozilla.org (wxt zip -b firefox): dotfiles are skipped by default, but the
+    // build needs the env files (public values only; .env itself is never committed or included). The list
+    // replaces WXT's default, hence the leading '**/*' (node_modules and .output stay excluded).
+    zip: {
+        includeSources: ['**/*', '.env.example', '.env.production'],
+    },
+    manifest: ({ mode, browser }) => {
         const env = loadEnv(mode, process.cwd(), 'WXT_');
         if (!env.WXT_API_URL) {
             throw new Error('WXT_API_URL is not set — see .env.example');
@@ -16,8 +24,12 @@ export default defineConfig({
 
         const apiOrigin = new URL(env.WXT_API_URL).origin;
 
+        // Per browser: Chrome keeps the extension id stable with the public key (the Google client's redirect URI
+        // https://<id>.chromiumapp.org/ depends on it); Firefox uses its own add-on id instead and rejects "key".
+        const perBrowser = browser === 'firefox' ? firefoxManifest() : { key: CHROME_KEY };
+
         return {
-            key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/jFsanchxIvPvsT5ymEF65FawOayYCPiVRS/l866efHa2CR00DJji6cGAZuwQAepZ85pKpV8o6j3qLWWu+KpDS0mjwfCL523T5hkLQAJ9fpEJwRBUo3UsTXFsoENqyPLGsSV0ik5848EJ40IKdedpqpNV3oCTmVy0N/+Gy18bPVxaA+Jb9EzxeYhzsIqj8j9WOmlNXpIVGqFWzy6rBb/iS1KEtpZykyR09lTKMmjsh/dfQgrcUeG+hJDU+Er9ajxSmEy7gs+TlqhF0ICTx8cOzqc0Qs8ogWnuPErwI/FqranQcKjMePFUInxxhxZpdiyJ4U80hwIDAQAB',
+            ...perBrowser,
             name: 'art-doomscroll',
             description: 'Save artists and works while scrolling',
             host_permissions: [`${apiOrigin}/*`],
@@ -25,3 +37,28 @@ export default defineConfig({
         };
     },
 });
+
+// Public key of the Chrome extension: fixes its id across machines and builds (not a secret).
+const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/jFsanchxIvPvsT5ymEF65FawOayYCPiVRS/l866efHa2CR00DJji6cGAZuwQAepZ85pKpV8o6j3qLWWu+KpDS0mjwfCL523T5hkLQAJ9fpEJwRBUo3UsTXFsoENqyPLGsSV0ik5848EJ40IKdedpqpNV3oCTmVy0N/+Gy18bPVxaA+Jb9EzxeYhzsIqj8j9WOmlNXpIVGqFWzy6rBb/iS1KEtpZykyR09lTKMmjsh/dfQgrcUeG+hJDU+Er9ajxSmEy7gs+TlqhF0ICTx8cOzqc0Qs8ogWnuPErwI/FqranQcKjMePFUInxxhxZpdiyJ4U80hwIDAQAB';
+
+// Firefox (addons.mozilla.org, unlisted: signed by Mozilla, distributed through GitHub Releases).
+// - The add-on id is permanent: AMO ties every version to it, and the Google redirect URI
+//   https://<sha1 of the id>.extensions.allizom.org/ is derived from it. Never change it.
+// - data_collection_permissions: what leaves the browser (required by AMO for new add-ons, Firefox 140+): the
+//   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv works and artists the
+//   user saves (titles, links, thumbnails).
+function firefoxManifest() {
+    return {
+        browser_specific_settings: {
+            gecko: {
+                id: '{6f4451d6-4c6c-4729-ab6d-60b127da2a7a}',
+                strict_min_version: '140.0',
+                data_collection_permissions: {
+                    required: ['personallyIdentifyingInfo', 'authenticationInfo', 'websiteContent'],
+                },
+            },
+            // Firefox for Android got data_collection_permissions in 142.
+            gecko_android: { strict_min_version: '142.0' },
+        },
+    };
+}

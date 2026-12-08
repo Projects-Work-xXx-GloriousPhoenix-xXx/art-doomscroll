@@ -80,7 +80,10 @@ async function googleSignIn(interactive: boolean): Promise<AuthUser> {
         url: url.toString(),
         interactive,
         // Non-interactive: a hidden flow; give Google's page time to redirect instead of failing on its first load.
-        ...(interactive ? {} : { abortOnLoadForNonInteractive: false, timeoutMsForNonInteractive: 5000 }),
+        // Chrome only: Firefox has no such options and rejects unknown properties (it waits for the redirect anyway).
+        ...(interactive || import.meta.env.FIREFOX
+            ? {}
+            : { abortOnLoadForNonInteractive: false, timeoutMsForNonInteractive: 5000 }),
     });
     if (!resultUrl) throw new Error('Sign-in cancelled');
 

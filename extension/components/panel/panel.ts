@@ -8,8 +8,6 @@ import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
 import { artistWorksUrl } from '@/utils/site';
 import { sendMessage } from '@/utils/messaging';
 
-const CHEVRON_LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const CHEVRON_RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export async function createPanel(ctx: ContentScriptContext) {
     const ui = await createShadowRootUi(ctx, {
@@ -17,12 +15,13 @@ export async function createPanel(ctx: ContentScriptContext) {
         position: 'overlay',
         anchor: 'body',
         onMount(container) {
+            // A constant template, no interpolated values: Firefox's add-on linter flags any value put into innerHTML.
             container.innerHTML = `
                 <div class="dock">
                 <div class="queue-bar">
-                    <button class="queue-nav" data-step="-1" title="Previous in queue (Shift+N, or ← on a queued work)" aria-label="Previous in queue">${CHEVRON_LEFT}</button>
+                    <button class="queue-nav" data-step="-1" title="Previous in queue (Shift+N, or ← on a queued work)" aria-label="Previous in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <span class="queue-label"></span>
-                    <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue">${CHEVRON_RIGHT}</button>
+                    <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </div>
                 <div class="panel">
                     <span class="help">⌨<div class="help-popup"></div></span>
@@ -79,7 +78,10 @@ export async function createPanel(ctx: ContentScriptContext) {
                 sendMessage('openSite', { url: (e.currentTarget as HTMLAnchorElement).href });
             });
 
-            container.querySelector('.help-popup')!.innerHTML = bindings.map(describeBinding).join('<br>');
+            // One line per hotkey, as text nodes separated by <br>.
+            container.querySelector('.help-popup')!.replaceChildren(
+                ...bindings.flatMap((b, i) => (i === 0 ? [describeBinding(b)] : [document.createElement('br'), describeBinding(b)])),
+            );
         },
     });
 

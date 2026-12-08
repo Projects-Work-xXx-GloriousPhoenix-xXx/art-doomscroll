@@ -15,10 +15,12 @@ export function createQuickButton(label: string, onClick: () => Promise<QuickRes
     const host = document.createElement('span');
     const shadow = host.attachShadow({ mode: 'open' });
 
-    shadow.innerHTML = `<style>${styles}</style><button type="button"></button>`;
-
-    const button = shadow.querySelector('button')!;
+    const style = document.createElement('style');
+    style.textContent = styles;
+    const button = document.createElement('button');
+    button.type = 'button';
     button.textContent = label;
+    shadow.append(style, button);
 
     let undo: (() => Promise<void>) | null = null;
     let busy = false;
