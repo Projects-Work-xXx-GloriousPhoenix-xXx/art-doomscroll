@@ -45,6 +45,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /auth/google                          [done]     sign in with a Google ID token, issue tokens (creates the user on first sign-in)
 ├── POST   /auth/refresh                         [done]     exchange a refresh token for a new pair (rotation)
 ├── POST   /auth/logout                          [done]     revoke a refresh token, always 204
+├── POST   /auth/handoff                         [done]     bearer token required: one-time code to sign the site in as me (extension → site)
+├── POST   /auth/handoff/redeem                  [done]     { code } → site session (access token + refresh cookie), 401 if invalid
 └── POST   /auth/dev                             [done]     Development only: issue tokens for the dev user, no body (?cookie=true like the site)
 ```
 
@@ -120,6 +122,16 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - `POST /auth/logout { refreshToken }` (or with the cookie) revokes that token, clears the cookie and always returns
   `204`, also for unknown or already revoked tokens.
 - No refresh token in the body or the cookie: `/auth/refresh` returns `401`.
+- **Session handoff (extension → site).** "Open library" / "In library ›" in the extension would otherwise land on the
+  site's sign-in page. The extension calls `POST /auth/handoff` with its bearer token and gets
+  `{ code, expiresAt }`; it opens the site with `#handoff=<code>`; the site calls `POST /auth/handoff/redeem { code }`
+  and gets the same as `POST /auth/google` with `cookie: true` (access token in the body, refresh token in the cookie).
+  - The code is 32 random bytes (base64url), valid for 60 seconds, single use (an atomic remove), kept only as a
+    SHA-256 hash, in memory (`Auth/HandoffCodes.cs`, a singleton): a restart drops pending codes, which costs nothing
+    at that lifetime. With several instances it would have to move to the database.
+  - Every failure (missing, unknown, used, expired code, deleted user) is the same `401`.
+  - The code travels in the URL fragment: browsers do not send it to servers or in `Referer`; the site removes it
+    from the address bar on load.
 - Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes), `Google:ClientIds` (validated on startup) and
   `Cors:Origins` (development only: site origins allowed to call the API with credentials).
   `Jwt:SigningKey` lives in User Secrets (production: env var `Jwt__SigningKey`), never in `appsettings.json`.

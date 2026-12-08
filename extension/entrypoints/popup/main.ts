@@ -1,5 +1,4 @@
 import './style.css';
-import { browser } from 'wxt/browser';
 import { sendMessage } from '@/utils/messaging';
 import type { AuthUser } from '@/utils/auth';
 import { libraryUrl } from '@/utils/site';
@@ -77,10 +76,14 @@ async function onSignIn(): Promise<void> {
     }
 }
 
-// Opens the site's library in a new tab and closes the popup. tabs.create needs no "tabs" permission.
-function openLibrary(): void {
-    browser.tabs.create({ url: libraryUrl() });
-    window.close();
+// Opens the site's library in a new tab, signed in as this user (the background adds a handoff code), and closes
+// the popup once the tab is there.
+async function openLibrary(): Promise<void> {
+    try {
+        await sendMessage('openSite', { url: libraryUrl() });
+    } finally {
+        window.close();
+    }
 }
 
 async function onSignOut(): Promise<void> {

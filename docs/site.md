@@ -152,7 +152,20 @@ does not set the flag, so the user is signed back in automatically.
 ### Session restore
 
 Every navigation into the shell runs `authGuard` → `ensureSession()`: if `user` is set, it is signed in; otherwise
-it refreshes from the cookie and loads `/me`. Concurrent calls share one promise, so one request goes out.
+it redeems a handoff code if the page was opened with one (below), else refreshes from the cookie, and loads
+`/me`. Concurrent calls share one promise, so one request goes out.
+
+### Session from the extension (handoff)
+
+The extension opens the site as `/library#handoff=<one-time code>` (see Session handoff in [api.md](api.md)), so
+the user is signed in as the extension's account without the sign-in page, whatever the site's own state (signed
+out, automatic sign-in off after Sign out).
+
+- `core/handoff.ts` reads the code when the module is first loaded, before bootstrap and before the router parses
+  the URL, and removes it from the address bar at once (`history.replaceState`). `takeHandoffCode()` hands it out once.
+- `ensureSession()` redeems it first: `POST /auth/handoff/redeem` under the same Web Lock as refresh (it replaces the
+  cookie). A failed code (expired, used) falls back to the cookie, then to the sign-in page.
+- A code reaches the site only on a fresh page load: the extension always opens a new tab.
 
 ### Refresh across tabs
 

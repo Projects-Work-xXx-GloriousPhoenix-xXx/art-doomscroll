@@ -56,6 +56,9 @@ interface ProtocolMap {
     getUser(): AuthUser | null;
     signIn(): AuthUser;
     signOut(): void;
+
+    // Opens a site page in a new tab, signed in as the extension's user when possible (background.ts).
+    openSite(data: { url: string }): void;
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();

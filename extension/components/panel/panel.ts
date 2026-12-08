@@ -6,6 +6,7 @@ import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
 import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
 import { artistWorksUrl } from '@/utils/site';
+import { sendMessage } from '@/utils/messaging';
 
 const CHEVRON_LEFT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHEVRON_RIGHT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -68,6 +69,14 @@ export async function createPanel(ctx: ContentScriptContext) {
                 const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-artist-status]');
                 if (!button) return;
                 toggleArtistStatus(button.dataset.artistStatus as ArtistStatus);
+            });
+
+            // "In library ›": a plain click opens the site through the background, signed in as this user (a handoff
+            // code). Ctrl / middle click keep the browser's default: the site then uses its own session.
+            container.querySelector<HTMLAnchorElement>('.site-link')!.addEventListener('click', (e) => {
+                if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                sendMessage('openSite', { url: (e.currentTarget as HTMLAnchorElement).href });
             });
 
             container.querySelector('.help-popup')!.innerHTML = bindings.map(describeBinding).join('<br>');
