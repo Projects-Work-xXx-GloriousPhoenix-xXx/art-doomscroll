@@ -32,6 +32,12 @@ export default class SignInComponent implements AfterViewInit {
         google.accounts.id.initialize({
             client_id: environment.googleClientId,
             callback: ({ credential }) => this.onCredential(credential),
+            // Automatic sign-in: a returning user (one Google account in the browser that has already signed in
+            // here) gets the ID token without a click, through the browser's FedCM dialog. Otherwise the prompt
+            // offers the account (One Tap) or does nothing, and the button below stays.
+            auto_select: true,
+            use_fedcm_for_prompt: true,
+            cancel_on_tap_outside: false,
         });
         google.accounts.id.renderButton(this.button().nativeElement, {
             theme: 'filled_black',
@@ -44,6 +50,14 @@ export default class SignInComponent implements AfterViewInit {
             width: 300,
             logo_alignment: 'left',
         });
+
+        // After an explicit Sign out, signing straight back in would undo it: disableAutoSelect turns automatic
+        // sign-in off (Google keeps that in its g_state cookie) until the user signs in with the button again.
+        if (history.state?.signedOut) {
+            google.accounts.id.disableAutoSelect();
+        } else {
+            google.accounts.id.prompt();
+        }
     }
 
     private async onCredential(idToken: string): Promise<void> {

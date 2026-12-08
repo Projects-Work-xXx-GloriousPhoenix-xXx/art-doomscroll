@@ -24,22 +24,70 @@ interface Session {
 
 const sessionItem = storage.defineItem<Session>('local:session');
 
+// For silent sign-in (below). Kept across sessions: the last account's email, sent as login_hint so prompt=none
+// works with several Google accounts in the browser, and whether the user signed out on purpose.
+const lastAccountItem = storage.defineItem<string>('local:lastAccount');
+const signedOutByUserItem = storage.defineItem<boolean>('local:signedOutByUser', { fallback: false });
+// When the last silent attempt failed; session storage, so a browser restart allows a new attempt at once.
+const silentFailedAtItem = storage.defineItem<number>('session:silentSignInFailedAt');
+const SILENT_RETRY_MS = 10 * 60_000;
+
+// Sign-in from the popup's button: Google's account chooser.
 export async function signIn(): Promise<AuthUser> {
+    return googleSignIn(true);
+}
+
+let silentSignIn: Promise<AuthUser | null> | null = null;
+
+// Automatic sign-in without any window: works when the browser is signed in to Google with an account that has
+// signed in to the extension before (the consent is per OAuth client, so the very first sign-in is interactive).
+// Not after an explicit Sign out (it would undo it), and after a failure not again for 10 minutes: every Pixiv
+// page load asks for the user. Concurrent callers share one attempt. Null when it did not work.
+export function trySilentSignIn(): Promise<AuthUser | null> {
+    silentSignIn ??= (async () => {
+        if (await signedOutByUserItem.getValue()) return null;
+        const failedAt = await silentFailedAtItem.getValue();
+        if (failedAt && Date.now() - failedAt < SILENT_RETRY_MS) return null;
+
+        try {
+            return await googleSignIn(false);
+        } catch {
+            await silentFailedAtItem.setValue(Date.now());
+            return null;
+        }
+    })().finally(() => { silentSignIn = null; });
+    return silentSignIn;
+}
+
+async function googleSignIn(interactive: boolean): Promise<AuthUser> {
     const nonce = crypto.randomUUID();
-    const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    url.search = new URLSearchParams({
+    const params = new URLSearchParams({
         client_id: GOOGLE_CLIENT_ID,
         response_type: 'id_token',
         redirect_uri: browser.identity.getRedirectURL(),
         scope: 'openid email profile',
         nonce,
-        prompt: 'select_account',
-    }).toString();
+        // none: answer without showing anything, or return an error (no Google session, several accounts and no
+        // hint, consent needed).
+        prompt: interactive ? 'select_account' : 'none',
+    });
+    const lastAccount = await lastAccountItem.getValue();
+    if (!interactive && lastAccount) params.set('login_hint', lastAccount);
+    const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    url.search = params.toString();
 
-    const resultUrl = await browser.identity.launchWebAuthFlow({ url: url.toString(), interactive: true });
+    const resultUrl = await browser.identity.launchWebAuthFlow({
+        url: url.toString(),
+        interactive,
+        // Non-interactive: a hidden flow; give Google's page time to redirect instead of failing on its first load.
+        ...(interactive ? {} : { abortOnLoadForNonInteractive: false, timeoutMsForNonInteractive: 5000 }),
+    });
     if (!resultUrl) throw new Error('Sign-in cancelled');
 
-    const idToken = new URLSearchParams(new URL(resultUrl).hash.slice(1)).get('id_token');
+    const result = new URLSearchParams(new URL(resultUrl).hash.slice(1));
+    const error = result.get('error');
+    if (error) throw new Error(`Google sign-in failed: ${error}`);
+    const idToken = result.get('id_token');
     if (!idToken) throw new Error('No id_token in response');
 
     const claims = decodeJwtPayload(idToken);
@@ -54,6 +102,9 @@ export async function signIn(): Promise<AuthUser> {
 
     const user: AuthUser = { name: claims.name ?? claims.email, email: claims.email, picture: claims.picture };
     await sessionItem.setValue({ tokens: await res.json(), user });
+    await lastAccountItem.setValue(user.email);
+    await signedOutByUserItem.removeValue();
+    await silentFailedAtItem.removeValue();
     return user;
 }
 
@@ -125,8 +176,11 @@ function send(path: string, init: RequestInit, token: string): Promise<Response>
     return fetch(`${API_URL}${path}`, { ...init, headers });
 }
 
+// Sign out from the popup: also turns silent sign-in off until the next sign-in with the button.
+// (A session that ends by itself, a failed refresh, leaves silent sign-in on.)
 export async function signOut(): Promise<void> {
     const session = await sessionItem.getValue();
+    await signedOutByUserItem.setValue(true);
     await sessionItem.removeValue();
     if (!session) return;
 

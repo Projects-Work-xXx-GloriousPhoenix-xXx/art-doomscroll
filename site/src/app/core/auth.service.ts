@@ -69,7 +69,8 @@ export class AuthService {
         try {
             await firstValueFrom(this.http.post(`${environment.apiUrl}/auth/logout`, null, this.authOptions()));
         } finally {
-            await this.router.navigateByUrl('/sign-in');
+            // The sign-in page turns Google's automatic sign-in off for this case (see SignInComponent).
+            await this.router.navigateByUrl('/sign-in', { state: { signedOut: true } });
         }
     }
 

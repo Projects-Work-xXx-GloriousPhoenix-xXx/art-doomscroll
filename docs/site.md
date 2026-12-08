@@ -135,6 +135,20 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
    is stored, `GET /me` fills `user` → `/library`.
 
+**Automatic sign-in.** Besides the button the page calls `google.accounts.id.prompt()` with `auto_select: true`
+(through FedCM, `use_fedcm_for_prompt`):
+
+- a returning user (signed in here before, one Google account in the browser) is signed in without a click: the
+  browser shows a short "Signing in as …" notice and the same callback runs;
+- otherwise Google offers the account in its One Tap dialog, or shows nothing; the button always stays;
+- Chrome allows one automatic sign-in per 10 minutes, and the user can dismiss or turn off the prompt (Google then
+  holds it back for a while: its own cooldown, kept in the `g_state` cookie).
+
+After **Sign out** `signOut()` navigates to `/sign-in` with `state: { signedOut: true }`, and the page calls
+`google.accounts.id.disableAutoSelect()` instead of `prompt()`: otherwise the user would be signed straight back in.
+Automatic sign-in comes back after the next sign-in with the button. A session that merely expired (`expire()`)
+does not set the flag, so the user is signed back in automatically.
+
 ### Session restore
 
 Every navigation into the shell runs `authGuard` → `ensureSession()`: if `user` is set, it is signed in; otherwise
