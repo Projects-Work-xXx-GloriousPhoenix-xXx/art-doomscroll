@@ -88,6 +88,33 @@ Never put secrets there. The Google client id is public; the client secret is no
 
 Type check: `npm run compile` (`tsc --noEmit`).
 
+## Releases
+
+Production builds are published as GitHub Releases by `.github/workflows/extension-release.yml`:
+
+1. Bump `"version"` in `extension/package.json` (it becomes the manifest version) and update the lock file:
+   `npm install --package-lock-only` in `extension`. Merge to `main`.
+2. Tag that commit and push the tag (the tag must be `extension-v` + exactly that version, or the workflow fails):
+
+   ```powershell
+   git tag extension-v0.1.0
+   ```
+
+   ```powershell
+   git push origin extension-v0.1.0
+   ```
+
+3. The workflow builds with `npm run zip` (mode `production`: `.env.production`, Render API and site) and creates
+   the release "Extension 0.1.0" with `art-doomscroll-extension-0.1.0-chrome.zip` and install notes; the rest of the
+   notes is generated from the merged PRs.
+
+CI has no `.env` (it is not committed): the workflow copies `.env.example`, and `.env.production` overrides every
+value, the Google client id included.
+
+Install from a release: unzip into a folder you keep, `chrome://extensions` → Developer mode → Load unpacked.
+Update: unzip the new version over the same folder and press Reload (the extension id stays the same, so the
+session and settings survive).
+
 ## Dev workflow
 
 - Changes to content scripts, background and components are rebuilt and reloaded automatically.

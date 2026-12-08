@@ -1,0 +1,62 @@
+# Extension release: push a tag extension-vX.Y.Z (X.Y.Z = "version" in extension/package.json) and this builds
+# the production extension (extension/.env.production: Render API and site) and attaches the zip to a GitHub
+# Release. Install: unzip, chrome://extensions → Developer mode → Load unpacked. See docs/extension.md, Releases.
+name: Extension release
+
+on:
+  push:
+    tags: ['extension-v*']
+
+permissions:
+  contents: write # create the release and upload the zip
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      # The manifest version comes from package.json: a tag that does not match would publish a misnamed build.
+      - name: Check the tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "extension-v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version (expected extension-v$version)"
+            exit 1
+          fi
+
+      # wxt prepare (postinstall) and the build read .env, which is not committed. The template is enough:
+      # .env.production overrides every value for the production build.
+      - name: Create .env from the template
+        run: cp .env.example .env
+
+      - run: npm ci
+      - run: npm run compile
+      - run: npm run zip
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#extension-v}"
+          cat > notes.md <<EOF
+          ## Install (Chrome)
+
+          1. Download \`art-doomscroll-extension-$version-chrome.zip\` below and unzip it into a folder you keep.
+          2. Open \`chrome://extensions\`, turn on **Developer mode**.
+          3. **Load unpacked** → the unzipped folder. To update: unzip the new version over it and press **Reload**.
+
+          EOF
+          gh release create "$GITHUB_REF_NAME" .output/*-chrome.zip \
+            --title "Extension $version" \
+            --notes-file notes.md \
+            --generate-notes
