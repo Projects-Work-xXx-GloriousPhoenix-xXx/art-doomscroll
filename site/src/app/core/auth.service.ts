@@ -3,6 +3,7 @@ import { inject, Service, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { takeHandoffCode } from './handoff';
 
 export interface Me {
     id: string;
@@ -39,9 +40,11 @@ export class AuthService {
         await this.loadUser();
     }
 
+    // A session from the extension's handoff code if the page was opened with one, otherwise from the cookie.
     ensureSession(): Promise<boolean> {
         if (this.user()) return Promise.resolve(true);
-        this.restoring ??= this.refresh()
+        this.restoring ??= this.redeemHandoff()
+            .then((token) => token ?? this.refresh())
             .then(async (token) => {
                 if (!token) return false;
                 await this.loadUser();
@@ -69,13 +72,33 @@ export class AuthService {
         try {
             await firstValueFrom(this.http.post(`${environment.apiUrl}/auth/logout`, null, this.authOptions()));
         } finally {
-            await this.router.navigateByUrl('/sign-in');
+            // The sign-in page turns Google's automatic sign-in off for this case (see SignInComponent).
+            await this.router.navigateByUrl('/sign-in', { state: { signedOut: true } });
         }
     }
 
     expire(): void {
         this.clear();
         this.router.navigateByUrl('/sign-in');
+    }
+
+    // Exchanges the extension's one-time code for this site's own session (access token + refresh cookie), under
+    // the same cross-tab lock as refresh, since it replaces the cookie. A failed code (expired, already used) is
+    // not an error: the caller falls back to the cookie, then to the sign-in page.
+    private async redeemHandoff(): Promise<string | null> {
+        const code = takeHandoffCode();
+        if (!code) return null;
+        return navigator.locks.request(REFRESH_LOCK, async () => {
+            try {
+                const tokens = await firstValueFrom(
+                    this.http.post<TokenResponse>(`${environment.apiUrl}/auth/handoff/redeem`, { code }, this.authOptions()),
+                );
+                this.setAccess(tokens);
+                return tokens.accessToken;
+            } catch {
+                return null;
+            }
+        });
     }
 
     private async doRefresh(): Promise<string | null> {

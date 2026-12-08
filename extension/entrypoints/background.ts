@@ -2,6 +2,12 @@ import { apiFetch, getUser, signIn, signOut } from '@/utils/auth';
 import { onMessage } from '@/utils/messaging';
 import { QUEUE_CACHE_KEY } from '@/utils/queue';
 import { storage } from 'wxt/utils/storage';
+import { isSiteUrl } from '@/utils/site';
+
+// How long "Open library" waits for a handoff code. A sleeping server (Render's free plan) takes about a minute to
+// wake up: rather than a click that does nothing for that long, the site opens without the code and signs in as
+// usual (its cookie or Google).
+const HANDOFF_TIMEOUT_MS = 8_000;
 
 export default defineBackground(() => {
     onMessage('listWorks', async ({ data }) => {
@@ -80,8 +86,31 @@ export default defineBackground(() => {
     onMessage('signIn', () => signIn());
     onMessage('signOut', () => signOut());
 
+    // The tab opens next to the page it was asked from (the Pixiv tab for the panel; none for the popup).
+    onMessage('openSite', async ({ data, sender }) => {
+        if (!isSiteUrl(data.url)) throw new Error(`Not a site URL: ${data.url}`);
+        const opener = sender.tab;
+        await browser.tabs.create({
+            url: await withHandoff(data.url),
+            ...(opener ? { index: opener.index + 1, openerTabId: opener.id } : {}),
+        });
+    });
+
     // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account.
     storage.watch('local:session', (session) => {
         if (!session) storage.removeItem(QUEUE_CACHE_KEY);
     });
 });
+
+// The extension's session for the site: a one-time code from POST /auth/handoff in the URL fragment
+// (#handoff=..., never sent to a server or in a Referer); the site exchanges it for its own session and removes it
+// from the address bar. Signed out, API errors or the timeout: the plain URL.
+async function withHandoff(url: string): Promise<string> {
+    try {
+        const res = await apiFetch('/auth/handoff', { method: 'POST', signal: AbortSignal.timeout(HANDOFF_TIMEOUT_MS) });
+        const { code } = (await res.json()) as { code: string };
+        return `${url.split('#')[0]}#handoff=${code}`;
+    } catch {
+        return url;
+    }
+}

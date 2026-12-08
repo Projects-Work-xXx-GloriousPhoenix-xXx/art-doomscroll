@@ -12,7 +12,8 @@ Currently supports Pixiv:
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): sign in with Google, see the current account, open the site's library, sign out.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
-  (that artist's works on the site). The site has its own sign-in, see [site.md](site.md).
+  (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
+  handoff code from the API and adds it to the URL (`openSite` message, see [site.md](site.md)).
 - **Queue mode**: go through the works saved for later one by one, on Pixiv itself (`N` / `Shift+N` or the arrows
   above the panel). Liking from the panel also bookmarks the work on Pixiv.
 
@@ -40,7 +41,12 @@ On a profile page the title is the artist's name, the second line `@handle`, and
 ```
 
 When the artist is in my library, "In library ›" next to their name opens their works on the site
-(`/library?artist=<id>`, new tab).
+(`/library?artist=<id>`, new tab next to the Pixiv tab).
+
+Both site links go through the background (`openSite` message, `entrypoints/background.ts`): it checks the URL is a
+site page (`isSiteUrl`), asks `POST /auth/handoff` for a one-time code (8 s timeout: a sleeping Render server takes
+about a minute, and then the site opens without the code and uses its own session), and opens
+`<url>#handoff=<code>` with `tabs.create`. Ctrl / middle click on "In library ›" keeps the plain link (no code).
 
 Signed out, the panel still shows the title and artist (they come from Pixiv), but the button rows are replaced
 with "Sign in via the extension popup to save works and artists".

@@ -97,7 +97,7 @@ Content-Type: application/json
 
 ### ============================================================
 ### Cookie mode (the site). The refresh token is set as the httpOnly cookie ad_refresh
-### (path /auth) and is not in the body. Run in order; needs a client that keeps cookies.
+### (path /api/auth) and is not in the body. Run in order; needs a client that keeps cookies.
 ### ============================================================
 
 ### Dev sign-in, cookie mode — expect 200, refreshToken: null, Set-Cookie: ad_refresh=…
@@ -119,3 +119,37 @@ Content-Type: application/json
 {
   "idToken": "not-a-google-token"
 }
+
+### ============================================================
+### Session handoff (extension → site). Run in order; the code lives 60 seconds and works once.
+### ============================================================
+
+### Dev sign-in — expect 200
+# @name handoffDev
+POST {{baseUrl}}/auth/dev
+
+### Create a code without a token — expect 401
+POST {{baseUrl}}/auth/handoff
+
+### Create a code — expect 200 { code, expiresAt } (60 s from now)
+# @name handoff
+POST {{baseUrl}}/auth/handoff
+Authorization: Bearer {{handoffDev.response.body.$.accessToken}}
+
+### Redeem — expect 200 { accessToken, accessTokenExpiresAt } and Set-Cookie: ad_refresh=…
+POST {{baseUrl}}/auth/handoff/redeem
+Content-Type: application/json
+
+{ "code": "{{handoff.response.body.$.code}}" }
+
+### Redeem the same code again — expect 401 (single use)
+POST {{baseUrl}}/auth/handoff/redeem
+Content-Type: application/json
+
+{ "code": "{{handoff.response.body.$.code}}" }
+
+### Unknown code — expect 401
+POST {{baseUrl}}/auth/handoff/redeem
+Content-Type: application/json
+
+{ "code": "nope" }

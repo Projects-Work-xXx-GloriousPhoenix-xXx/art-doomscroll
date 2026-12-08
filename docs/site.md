@@ -135,10 +135,37 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
    is stored, `GET /me` fills `user` → `/library`.
 
+**Automatic sign-in.** Besides the button the page calls `google.accounts.id.prompt()` with `auto_select: true`
+(through FedCM, `use_fedcm_for_prompt`):
+
+- a returning user (signed in here before, one Google account in the browser) is signed in without a click: the
+  browser shows a short "Signing in as …" notice and the same callback runs;
+- otherwise Google offers the account in its One Tap dialog, or shows nothing; the button always stays;
+- Chrome allows one automatic sign-in per 10 minutes, and the user can dismiss or turn off the prompt (Google then
+  holds it back for a while: its own cooldown, kept in the `g_state` cookie).
+
+After **Sign out** `signOut()` navigates to `/sign-in` with `state: { signedOut: true }`, and the page calls
+`google.accounts.id.disableAutoSelect()` instead of `prompt()`: otherwise the user would be signed straight back in.
+Automatic sign-in comes back after the next sign-in with the button. A session that merely expired (`expire()`)
+does not set the flag, so the user is signed back in automatically.
+
 ### Session restore
 
 Every navigation into the shell runs `authGuard` → `ensureSession()`: if `user` is set, it is signed in; otherwise
-it refreshes from the cookie and loads `/me`. Concurrent calls share one promise, so one request goes out.
+it redeems a handoff code if the page was opened with one (below), else refreshes from the cookie, and loads
+`/me`. Concurrent calls share one promise, so one request goes out.
+
+### Session from the extension (handoff)
+
+The extension opens the site as `/library#handoff=<one-time code>` (see Session handoff in [api.md](api.md)), so
+the user is signed in as the extension's account without the sign-in page, whatever the site's own state (signed
+out, automatic sign-in off after Sign out).
+
+- `core/handoff.ts` reads the code when the module is first loaded, before bootstrap and before the router parses
+  the URL, and removes it from the address bar at once (`history.replaceState`). `takeHandoffCode()` hands it out once.
+- `ensureSession()` redeems it first: `POST /auth/handoff/redeem` under the same Web Lock as refresh (it replaces the
+  cookie). A failed code (expired, used) falls back to the cookie, then to the sign-in page.
+- A code reaches the site only on a fresh page load: the extension always opens a new tab.
 
 ### Refresh across tabs
 

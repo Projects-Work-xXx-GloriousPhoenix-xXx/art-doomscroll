@@ -89,6 +89,7 @@ builder.Services.AddOptions<GoogleOptions>()
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddSingleton<HandoffCodes>();
 
 var app = builder.Build();
 
@@ -159,6 +160,7 @@ LookupLibrary.Map(api);
 AuthGoogle.Map(api);
 RefreshSession.Map(api);
 Logout.Map(api);
+AuthHandoff.Map(api);
 
 GetMe.Map(api);
 GetMyStats.Map(api);
