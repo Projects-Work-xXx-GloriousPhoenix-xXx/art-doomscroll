@@ -48,6 +48,17 @@
             "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false }
         },
         {
+            "label": "opera",
+            "detail": "Extension dev build in a temporary Opera profile (npm run dev:opera)",
+            "type": "shell",
+            "command": "npm run dev:opera",
+            "options": { "cwd": "${workspaceFolder}/extension" },
+            "isBackground": true,
+            "problemMatcher": [],
+            "icon": { "id": "play", "color": "terminal.ansiRed" },
+            "presentation": { "panel": "dedicated", "reveal": "always", "focus": false, "showReuseMessage": false }
+        },
+        {
             "label": "api",
             "type": "shell",
             "command": "dotnet watch run --launch-profile http",

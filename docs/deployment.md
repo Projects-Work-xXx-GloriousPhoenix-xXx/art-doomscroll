@@ -22,7 +22,7 @@ The database stays on Supabase. Development and production currently share the s
 |---|---|
 | `Dockerfile` | node stage builds the site (`ng build`, production `environment.ts` with `apiUrl: '/api'`); sdk stage publishes the API; runtime image copies both, site into `wwwroot`. Listens on 8080, non-root |
 | `.dockerignore` | keeps `node_modules`, `bin`/`obj`, `dist`, `.env` files, the extension and docs out of the build context |
-| `render.yaml` | Render Blueprint: free web service, Docker, `main` branch, auto-deploy, health check `/api/health`, env vars |
+| `render.yaml` | Render Blueprint: free web service, Docker, `main` branch, auto-deploy (only for changes in `site/`, `backend/ArtDoomscroll.API/`, `Dockerfile`, `.dockerignore`, `render.yaml`: `buildFilter`), health check `/api/health`, env vars |
 | `extension/.env.production` | the extension's production `WXT_API_URL` / `WXT_SITE_URL` for `npm run build` |
 
 How the API serves the site (`Program.cs`):
