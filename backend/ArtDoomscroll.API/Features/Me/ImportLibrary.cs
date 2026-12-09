@@ -1,0 +1,236 @@
+using ArtDoomscroll.API.Auth;
+using ArtDoomscroll.API.Data;
+using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace ArtDoomscroll.API.Features.Me;
+
+// Settings → Import: reads a file made by ExportLibrary back into the user's library. A merge, never a replace:
+// works and artists missing from the library are added (with their statuses, notes and dates from the file);
+// ones already there keep the user's status, unless preferNewer is set and the file's entry was updated later.
+// Works and artists missing from the shared catalog are created from the file's public platform data; existing
+// catalog rows are not changed. dryRun: the same import, rolled back (the preview before confirming).
+// One transaction: the whole file or nothing. Entries without the required fields are skipped and counted.
+public static class ImportLibrary
+{
+    public const int MaxItems = 20_000;
+
+    // Lenient mirror of ExportLibrary.Response: everything nullable, validated per entry.
+    public record Request(int? Version, List<FileWork?>? Works, List<FileArtist?>? Artists);
+    public record FileWork(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl,
+        WorkStatus? Status, DateTime? AddedAt, DateTime? UpdatedAt, FileWorkArtist? Artist);
+    public record FileWorkArtist(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName);
+    public record FileArtist(string? DisplayName, ArtistStatus? Status, string? Note, DateTime? AddedAt,
+        DateTime? UpdatedAt, List<FileProfile?>? Profiles);
+    public record FileProfile(Platform? Platform, string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName);
+
+    public record Counts(int Added, int Updated, int Unchanged, int Skipped);
+    public record Response(bool DryRun, Counts Works, Counts Artists);
+
+    public static void Map(IEndpointRouteBuilder app) => app.MapPost("/me/import", Handle);
+
+    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser,
+        TimeProvider time, CancellationToken ct, bool preferNewer = false, bool dryRun = false)
+    {
+        if (req.Version != ExportLibrary.FormatVersion)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["version"] = [$"Not an art-doomscroll export (version {ExportLibrary.FormatVersion} expected)"],
+            });
+        }
+        var fileWorks = req.Works ?? [];
+        var fileArtists = req.Artists ?? [];
+        if (fileWorks.Count + fileArtists.Count > MaxItems)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["works"] = [$"Too many entries: at most {MaxItems} works and artists together"],
+            });
+        }
+
+        var userId = currentUser.UserId;
+        var now = time.GetUtcNow().UtcDateTime;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Valid entries, one per key (the last one wins if the file repeats a work or a profile).
+        var works = fileWorks
+            .Where(w => w is { Platform: not null, Artist: not null }
+                && !string.IsNullOrWhiteSpace(w.ExternalId) && !string.IsNullOrWhiteSpace(w.Url)
+                && !string.IsNullOrWhiteSpace(w.Artist.ExternalId) && !string.IsNullOrWhiteSpace(w.Artist.ProfileUrl))
+            .Select(w => w!)
+            .GroupBy(w => (w.Platform!.Value, w.ExternalId!))
+            .Select(g => g.Last())
+            .ToList();
+        var artists = fileArtists
+            .Select(a => a is null ? null : a with { Profiles = ValidProfiles(a.Profiles) })
+            .Where(a => a is not null && a.Profiles!.Count > 0)
+            .Select(a => a!)
+            .ToList();
+
+        // The catalog profiles the file refers to, loaded in one query per platform; missing ones are created.
+        var profileKeys = works.Select(w => (w.Platform!.Value, w.Artist!.ExternalId!))
+            .Concat(artists.SelectMany(a => a.Profiles!.Select(p => (p!.Platform!.Value, p.ExternalId!))))
+            .ToHashSet();
+        var profiles = new Dictionary<(Platform, string), ArtistProfile>();
+        foreach (var group in profileKeys.GroupBy(k => k.Item1))
+        {
+            var ids = group.Select(k => k.Item2).ToList();
+            var found = await db.ArtistProfiles
+                .Where(p => p.Platform == group.Key && ids.Contains(p.ExternalId))
+                .ToListAsync(ct);
+            foreach (var p in found) profiles[(p.Platform, p.ExternalId)] = p;
+        }
+
+        // Artists first: an exported artist with several profiles stays one artist. Its missing profiles join the
+        // artist of a profile that exists, or a new artist.
+        var artistCounts = new Tally();
+        var userArtists = await db.UserArtists.Where(ua => ua.UserId == userId).ToDictionaryAsync(ua => ua.ArtistId, ct);
+        artistCounts.Skipped = fileArtists.Count - artists.Count;
+        var seenArtists = new HashSet<Guid>();
+        foreach (var fileArtist in artists)
+        {
+            var fileProfiles = fileArtist.Profiles!.Select(p => p!).ToList();
+            var existing = fileProfiles
+                .Select(p => profiles.GetValueOrDefault((p.Platform!.Value, p.ExternalId!)))
+                .FirstOrDefault(p => p is not null);
+            var artistId = existing?.ArtistId;
+            Artist? newArtist = null;
+            if (artistId is null)
+            {
+                newArtist = new Artist { DisplayName = Name(fileArtist.DisplayName, fileProfiles[0]) };
+                db.Artists.Add(newArtist);
+                artistId = newArtist.Id;
+            }
+            foreach (var fp in fileProfiles.Where(p => !profiles.ContainsKey((p.Platform!.Value, p.ExternalId!))))
+            {
+                var profile = NewProfile(fp.Platform!.Value, fp.ExternalId!, fp.ProfileUrl!, fp.Handle, fp.DisplayName);
+                profile.ArtistId = artistId.Value;
+                db.ArtistProfiles.Add(profile);
+                profiles[(profile.Platform, profile.ExternalId)] = profile;
+            }
+
+            if (!seenArtists.Add(artistId.Value))
+            {
+                artistCounts.Unchanged++; // two entries of the file are one artist here
+                continue;
+            }
+            if (userArtists.TryGetValue(artistId.Value, out var userArtist))
+            {
+                if (preferNewer && fileArtist.UpdatedAt > userArtist.UpdatedAt)
+                {
+                    userArtist.Status = fileArtist.Status ?? userArtist.Status;
+                    userArtist.Note = fileArtist.Note ?? userArtist.Note;
+                    userArtist.UpdatedAt = fileArtist.UpdatedAt.Value;
+                    artistCounts.Updated++;
+                }
+                else artistCounts.Unchanged++;
+                continue;
+            }
+            var added = new UserArtist
+            {
+                UserId = userId,
+                ArtistId = artistId.Value,
+                Status = fileArtist.Status ?? ArtistStatus.Queued,
+                Note = fileArtist.Note,
+                AddedAt = fileArtist.AddedAt ?? now,
+                UpdatedAt = fileArtist.UpdatedAt ?? fileArtist.AddedAt ?? now,
+            };
+            db.UserArtists.Add(added);
+            userArtists[artistId.Value] = added;
+            artistCounts.Added++;
+        }
+
+        // Works: the profile of each (created above or here with a new artist of its own), then the catalog work.
+        var catalog = new Dictionary<(Platform, string), Work>();
+        foreach (var group in works.GroupBy(w => w.Platform!.Value))
+        {
+            var ids = group.Select(w => w.ExternalId!).ToList();
+            var found = await db.Works.Where(w => w.Platform == group.Key && ids.Contains(w.ExternalId)).ToListAsync(ct);
+            foreach (var w in found) catalog[(w.Platform, w.ExternalId)] = w;
+        }
+        var userWorks = await db.UserWorks.Where(uw => uw.UserId == userId).ToDictionaryAsync(uw => uw.WorkId, ct);
+
+        var workCounts = new Tally { Skipped = fileWorks.Count - works.Count };
+        foreach (var fileWork in works)
+        {
+            var platform = fileWork.Platform!.Value;
+            if (!catalog.TryGetValue((platform, fileWork.ExternalId!), out var work))
+            {
+                var a = fileWork.Artist!;
+                if (!profiles.TryGetValue((platform, a.ExternalId!), out var profile))
+                {
+                    profile = NewProfile(platform, a.ExternalId!, a.ProfileUrl!, a.Handle, a.DisplayName);
+                    var artist = new Artist { DisplayName = a.DisplayName ?? a.Handle ?? a.ExternalId!, Profiles = [profile] };
+                    db.Artists.Add(artist);
+                    profiles[(platform, profile.ExternalId)] = profile;
+                }
+                work = new Work
+                {
+                    Platform = platform,
+                    ExternalId = fileWork.ExternalId!,
+                    Url = fileWork.Url!,
+                    Title = fileWork.Title,
+                    ThumbnailUrl = fileWork.ThumbnailUrl,
+                    ArtistProfile = profile,
+                };
+                db.Works.Add(work);
+                catalog[(platform, work.ExternalId)] = work;
+            }
+
+            if (userWorks.TryGetValue(work.Id, out var userWork))
+            {
+                if (preferNewer && fileWork.UpdatedAt > userWork.UpdatedAt && fileWork.Status is not null)
+                {
+                    userWork.Status = fileWork.Status.Value;
+                    userWork.UpdatedAt = fileWork.UpdatedAt.Value;
+                    workCounts.Updated++;
+                }
+                else workCounts.Unchanged++;
+                continue;
+            }
+            db.UserWorks.Add(new UserWork
+            {
+                UserId = userId,
+                Work = work,
+                Status = fileWork.Status ?? WorkStatus.Queued,
+                AddedAt = fileWork.AddedAt ?? now,
+                UpdatedAt = fileWork.UpdatedAt ?? fileWork.AddedAt ?? now,
+            });
+            workCounts.Added++;
+        }
+
+        // A dry run saves too, inside the transaction, and then rolls back (the transaction is disposed without a
+        // commit): the preview goes through the same database checks as the real import.
+        await db.SaveChangesAsync(ct);
+        if (!dryRun) await transaction.CommitAsync(ct);
+        return Results.Ok(new Response(dryRun, workCounts.ToCounts(), artistCounts.ToCounts()));
+    }
+
+    private static List<FileProfile?> ValidProfiles(List<FileProfile?>? profiles) =>
+        (profiles ?? [])
+            .Where(p => p is { Platform: not null }
+                && !string.IsNullOrWhiteSpace(p.ExternalId) && !string.IsNullOrWhiteSpace(p.ProfileUrl))
+            .DistinctBy(p => (p!.Platform, p.ExternalId))
+            .ToList();
+
+    private static string Name(string? displayName, FileProfile profile) =>
+        !string.IsNullOrWhiteSpace(displayName) ? displayName : profile.DisplayName ?? profile.Handle ?? profile.ExternalId!;
+
+    private static ArtistProfile NewProfile(Platform platform, string externalId, string profileUrl, string? handle,
+        string? displayName) => new()
+    {
+        Platform = platform,
+        ExternalId = externalId,
+        ProfileUrl = profileUrl,
+        Handle = handle,
+        DisplayName = displayName,
+    };
+
+    private sealed class Tally
+    {
+        public int Added, Updated, Unchanged, Skipped;
+        public Counts ToCounts() => new(Added, Updated, Unchanged, Skipped);
+    }
+}

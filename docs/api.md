@@ -39,7 +39,11 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 
 /me
 ├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt
-└── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none)
+├── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none)
+├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
+├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
+├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
+└── DELETE /me                                   [done]     delete the account and everything of it; body { email } confirms
 
 /auth                                                       anonymous; all other endpoints require a token
 ├── POST   /auth/google                          [done]     sign in with a Google ID token, issue tokens (creates the user on first sign-in)
@@ -71,6 +75,30 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   so a new, unsaved work by an artist I follow still reports the artist's status.
 - Manual test requests live in `backend/ArtDoomscroll.API/Http/` (`artists.http`, `works.http`, `library.http`, `auth.http`, `me.http`, `images.http`).
 - `GET /me` returns `401` (not `404`) if the token is valid but the user no longer exists: the client should sign in again.
+- **Account data (Settings on the site).**
+  - `GET /me/export`: `{ version: 1, exportedAt, user { displayName, email, createdAt }, works [...], artists [...] }` with
+    `Content-Disposition: attachment; filename="art-doomscroll-<date>.json"`. A work has its platform, external id,
+    url, title, thumbnail, status, added/updated dates and its artist profile (external id, url, handle, name);
+    an artist has its name, status, note, dates and profiles. Oldest first. `version` is the file format
+    (`ExportLibrary.FormatVersion`): raise it on an incompatible change, import checks it.
+  - `POST /me/import?preferNewer=false&dryRun=false`, body: an export file →
+    `{ dryRun, works { added, updated, unchanged, skipped }, artists { ... } }`. A merge, never a replace:
+    - entries missing from the library are added with the file's status, note and added/updated dates;
+    - entries already there keep the user's status and note, unless `preferNewer` and the file's `updatedAt` is later;
+    - works and artist profiles missing from the shared catalog are created from the file (an exported artist with
+      several profiles stays one artist); existing catalog rows are not changed;
+    - entries without the required fields (platform, external id, url; a work's artist id and url; at least one
+      valid profile for an artist) are skipped and counted; repeated entries count once;
+    - one transaction. `dryRun` runs the same import and rolls it back: the preview the site shows before
+      confirming, with the same database checks;
+    - `version` other than 1 → `400`; more than 20 000 works and artists together → `400`.
+  - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[] }` →
+    `{ worksDeleted, artistsDeleted }`, in one transaction. Both lists empty or missing → `400`. Removes only the
+    user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay.
+  - `DELETE /me { email }`: the email must equal the account's (trimmed, case-insensitive), else `400`. Deletes the
+    user row; the database cascades to library entries, sign-in links and refresh tokens, so every session fails at
+    its next refresh. Clears the refresh cookie, `204`. Access tokens already issued live up to 15 minutes and find
+    nothing (`GET /me` → `401`). The shared works and artists (public platform data) stay.
 - Re-saving an existing artist or work never resets its status; status changes only when `status` is passed explicitly.
 - `POST` returns `201 Created` for a new entry in the user's library, `200 OK` if it was already there.
 - List filters are optional and combined with AND; no filter means no restriction.
@@ -95,6 +123,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   `/images`, the site's static files and, in Development, OpenAPI and Scalar. A missing, invalid or expired access token returns `401`.
 - Sign-in is Google only. `POST /auth/google { idToken }` validates the ID token against `Google:ClientIds`
   (one client per app: extension, site) and finds the user by Google `sub`, creating it on first sign-in.
+  With `createAccount: false` it does not create one and returns `401` ("No account") instead: the automatic
+  sign-ins (the extension's silent one, the site's auto-select) send it, so a deleted account is created again only
+  by a click on a sign-in button.
   Name, email and avatar are refreshed from Google on every sign-in.
 - `/auth/google`, `/auth/refresh` and `/auth/dev` return `{ accessToken, accessTokenExpiresAt, refreshToken }`.
 - **Two ways to carry the refresh token:**

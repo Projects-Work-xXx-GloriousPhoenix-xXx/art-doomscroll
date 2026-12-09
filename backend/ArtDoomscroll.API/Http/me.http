@@ -29,3 +29,104 @@ Authorization: Bearer {{dev.response.body.$.accessToken}}
 
 ### No token — expect 401
 GET {{baseUrl}}/me/stats
+
+### ============================================================
+### ExportLibrary
+### ============================================================
+
+### Export — expect 200, Content-Disposition: attachment; filename="art-doomscroll-<date>.json",
+### { exportedAt, user, works, artists }
+GET {{baseUrl}}/me/export
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### No token — expect 401
+GET {{baseUrl}}/me/export
+
+### ============================================================
+### ImportLibrary — a merge into the dev user's library. dryRun=true rolls back: safe to repeat.
+### ============================================================
+
+### Dry run with a tiny file — expect 200 { dryRun: true, works { added: 1, ... }, artists { added: 1, ... } },
+### nothing saved
+POST {{baseUrl}}/me/import?dryRun=true
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "version": 1,
+  "works": [
+    {
+      "platform": "Pixiv", "externalId": "import-test-1", "url": "https://www.pixiv.net/artworks/import-test-1",
+      "title": "Import test", "status": "Queued",
+      "artist": { "externalId": "import-test-artist", "profileUrl": "https://www.pixiv.net/users/import-test-artist", "displayName": "Import Test" }
+    },
+    { "platform": "Pixiv" }
+  ],
+  "artists": [
+    {
+      "displayName": "Import Test 2", "status": "Watching",
+      "profiles": [ { "platform": "Pixiv", "externalId": "import-test-artist-2", "profileUrl": "https://www.pixiv.net/users/import-test-artist-2" } ]
+    }
+  ]
+}
+
+### Not an export (no version) — expect 400 (version)
+POST {{baseUrl}}/me/import?dryRun=true
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "works": [] }
+
+### No token — expect 401
+POST {{baseUrl}}/me/import
+Content-Type: application/json
+
+{ "version": 1 }
+
+### ============================================================
+### ClearLibrary — removes data of the dev user! Pick statuses you can lose (check /me/stats first).
+### ============================================================
+
+### Nothing chosen — expect 400 (workStatuses: "Choose at least one work or artist status")
+POST {{baseUrl}}/me/library/clear
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{}
+
+### Unknown status — expect 400 (workStatuses[0]: "Invalid value")
+POST {{baseUrl}}/me/library/clear
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "workStatuses": ["Nope"] }
+
+### Clear Disliked works — expect 200 { worksDeleted, artistsDeleted: 0 }
+POST {{baseUrl}}/me/library/clear
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "workStatuses": ["Disliked"] }
+
+### ============================================================
+### DeleteAccount
+### ============================================================
+
+### Wrong email — expect 400 (email: "Type the account's email to confirm"), nothing deleted
+DELETE {{baseUrl}}/me
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "email": "someone@else" }
+
+### No body — expect 400
+DELETE {{baseUrl}}/me
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### Delete the dev user — expect 204; then GET /me → 401. Deletes the dev user's whole library!
+### The dev seeder recreates the dev user (with the seed data only) on the next API start. Uncomment to run.
+# DELETE {{baseUrl}}/me
+# Authorization: Bearer {{dev.response.body.$.accessToken}}
+# Content-Type: application/json
+#
+# { "email": "dev@localhost" }

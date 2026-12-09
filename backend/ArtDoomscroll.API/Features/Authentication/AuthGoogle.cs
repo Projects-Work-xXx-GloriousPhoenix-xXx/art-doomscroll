@@ -9,7 +9,9 @@ namespace ArtDoomscroll.API.Features.Authentication;
 
 public static class AuthGoogle
 {
-    public record Request(string? IdToken, bool Cookie = false);
+    // CreateAccount: false for automatic sign-ins (the extension's silent one, the site's auto-select): they only
+    // sign in to an existing account, so an account deleted in Settings is not recreated behind the user's back.
+    public record Request(string? IdToken, bool Cookie = false, bool CreateAccount = true);
     public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string? RefreshToken);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/google", Handle).AllowAnonymous();
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, IOptions<GoogleOptions> google, CancellationToken ct)
@@ -43,6 +45,11 @@ public static class AuthGoogle
             .FirstOrDefaultAsync(ct);
 
         User user;
+        if (userLogin is null && !req.CreateAccount)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "No account",
+                detail: "There is no account for this Google account yet; sign in with the button to create one.");
+        }
         if (userLogin is null)
         {
             var login = new UserLogin

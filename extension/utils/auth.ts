@@ -144,7 +144,8 @@ async function googleSignInSteps(interactive: boolean, onServerStep: () => Promi
     const res = await whileWaking(() => fetch(`${API_URL}/auth/google`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
+        // Silent sign-in never creates an account: after "Delete account" on the site it must not come back.
+        body: JSON.stringify({ idToken, createAccount: interactive }),
     }));
     if (!res.ok) throw new ApiError(res.status, await res.text());
 

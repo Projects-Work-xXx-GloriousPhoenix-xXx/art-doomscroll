@@ -1,0 +1,127 @@
+<div class="settings">
+    <h1>Settings</h1>
+
+    <section class="card">
+        <h2>Account</h2>
+        @if (user(); as user) {
+            <dl>
+                <dt>Name</dt><dd>{{ user.displayName }}</dd>
+                <dt>Email</dt><dd>{{ user.email }}</dd>
+                <dt>Since</dt><dd>{{ user.createdAt | date: 'longDate' }}</dd>
+            </dl>
+        }
+        <p class="muted">Signed in with Google. <a routerLink="/privacy">Privacy policy</a></p>
+    </section>
+
+    <section class="card">
+        <h2>Export and import</h2>
+        <p class="muted">
+            Download your library as a JSON file (works and artists with their statuses, notes and links), or import
+            such a file: what is missing is added, what you already have keeps your status.
+        </p>
+        <div class="actions">
+            <button type="button" (click)="exportLibrary()" [disabled]="exporting()">
+                {{ exporting() ? 'Preparing…' : 'Download JSON' }}
+            </button>
+            <button type="button" (click)="importInput.click()" [disabled]="importing()">Import JSON…</button>
+            <input #importInput type="file" accept=".json,application/json" hidden (change)="pickImport(importInput)" />
+        </div>
+        @if (exportError()) { <p class="error">{{ exportError() }}</p> }
+
+        @if (importFile(); as file) {
+            <div class="import-preview">
+                <p class="file">{{ file.name }}</p>
+                @if (importPreview(); as p) {
+                    <ul>
+                        <li>Works: <strong>{{ p.works.added }} new</strong>@if (p.works.updated) {, {{ p.works.updated }} updated},
+                            {{ p.works.unchanged }} already in your library@if (p.works.skipped) {, {{ p.works.skipped }} skipped (incomplete)}</li>
+                        <li>Artists: <strong>{{ p.artists.added }} new</strong>@if (p.artists.updated) {, {{ p.artists.updated }} updated},
+                            {{ p.artists.unchanged }} already in your library@if (p.artists.skipped) {, {{ p.artists.skipped }} skipped (incomplete)}</li>
+                    </ul>
+                } @else {
+                    <p class="muted">Checking the file…</p>
+                }
+                <label class="check">
+                    <input type="checkbox" [checked]="preferNewer()" [disabled]="importing()"
+                        (change)="setPreferNewer($any($event.target).checked)" />
+                    Update statuses and notes that are newer in the file
+                </label>
+                <div class="actions">
+                    <button type="button" (click)="cancelImport()" [disabled]="importing()">Cancel</button>
+                    <button type="button" class="primary" (click)="runImport(false)" [disabled]="importing() || !importPreview()">
+                        {{ importing() && importPreview() ? 'Importing…' : 'Import' }}
+                    </button>
+                </div>
+            </div>
+        }
+        @if (importResult()) { <p class="ok">{{ importResult() }}</p> }
+        @if (importError()) { <p class="error">{{ importError() }}</p> }
+    </section>
+
+    <section class="card">
+        <h2>Clear library</h2>
+        <p class="muted">Remove saved works and artists by status. Pixiv itself is not touched (bookmarks stay).</p>
+
+        <div class="groups">
+            <fieldset>
+                <legend>Works</legend>
+                @for (status of workStatuses; track status) {
+                    <label>
+                        <input type="checkbox" [checked]="clearWorks().has(status)" (change)="toggleWork(status)" />
+                        <span class="status-badge" [attr.data-status]="status">{{ status }}</span>
+                        <span class="count">{{ stats.value()?.works?.[status] ?? '…' }}</span>
+                    </label>
+                }
+            </fieldset>
+            <fieldset>
+                <legend>Artists</legend>
+                @for (status of artistStatuses; track status) {
+                    <label>
+                        <input type="checkbox" [checked]="clearArtists().has(status)" (change)="toggleArtist(status)" />
+                        <span class="status-badge" [attr.data-status]="status">{{ status }}</span>
+                        <span class="count">{{ stats.value()?.artists?.[status] ?? '…' }}</span>
+                    </label>
+                }
+            </fieldset>
+        </div>
+
+        <div class="actions">
+            @if (!confirmingClear()) {
+                <button type="button" class="danger" [disabled]="!canClear()" (click)="confirmingClear.set(true)">
+                    Clear selected…
+                </button>
+            } @else {
+                <span class="confirm">
+                    Remove {{ plural(clearCounts().works, 'work') }} and {{ plural(clearCounts().artists, 'artist') }}?
+                    This can't be undone.
+                </span>
+                <button type="button" (click)="confirmingClear.set(false)" [disabled]="clearing()">Cancel</button>
+                <button type="button" class="danger solid" (click)="clear()" [disabled]="clearing()">
+                    {{ clearing() ? 'Removing…' : 'Remove' }}
+                </button>
+            }
+        </div>
+        @if (clearResult()) { <p class="ok">{{ clearResult() }}</p> }
+        @if (clearError()) { <p class="error">{{ clearError() }}</p> }
+    </section>
+
+    <section class="card danger-zone">
+        <h2>Delete account</h2>
+        <p class="muted">
+            Deletes your account and your whole library. Every session ends, in the site and the extension.
+            This can't be undone; signing in with Google again starts a new, empty account.
+            Export first if you want a copy.
+        </p>
+        <label class="email-confirm">
+            <span>Type <strong>{{ user()?.email }}</strong> to confirm</span>
+            <input type="email" autocomplete="off" spellcheck="false" [value]="deleteEmail()"
+                (input)="deleteEmail.set($any($event.target).value)" />
+        </label>
+        <div class="actions">
+            <button type="button" class="danger solid" [disabled]="!emailMatches() || deleting()" (click)="deleteAccount()">
+                {{ deleting() ? 'Deleting…' : 'Delete account' }}
+            </button>
+        </div>
+        @if (deleteError()) { <p class="error">{{ deleteError() }}</p> }
+    </section>
+</div>

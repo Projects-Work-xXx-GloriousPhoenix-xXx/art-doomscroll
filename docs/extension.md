@@ -493,7 +493,8 @@ Google sign-in, then the backend's own JWT pair. Backend side: see the Authentic
    `response_type=id_token`, `scope=openid email profile`, a random `nonce` and `prompt=select_account`.
 2. Google redirects to `https://<id>.chromiumapp.org/#id_token=...`; Chrome hands that URL back.
 3. The background decodes the ID token payload (no signature check: the backend does that) and checks `nonce`.
-4. `POST /auth/google { idToken }` returns the token pair; it is stored with the user's name, email and picture
+4. `POST /auth/google { idToken, createAccount }` returns the token pair (`createAccount` is true for the button,
+   false for the silent sign-in, which therefore never recreates an account deleted on the site); it is stored with the user's name, email and picture
    (taken from the ID token) as `local:session`.
 
 The popup closes as soon as the Google window takes focus, so its `await` never resolves; the background finishes

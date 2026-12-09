@@ -66,10 +66,11 @@ src/app/
 ├── core/              auth: service, interceptor, guard, Google Identity Services loader
 ├── layout/
 │   ├── shell/         top bar (navigation, account menu) around the pages
-│   └── account-menu/  avatar button with the account panel and Sign out
+│   └── account-menu/  avatar button with the account panel: Settings, Privacy policy, Sign out
 ├── features/
 │   ├── sign-in/       Google sign-in button
 │   ├── privacy/       privacy policy (public)
+│   ├── settings/      account, export and import, clear library, delete account
 │   ├── library/       my works
 │   └── artists/       my artists
 ├── shared/            search box, paginator, refresh button, keyboard helpers, middle truncation, image proxy pipe, romaji → kana variants
@@ -83,6 +84,7 @@ src/app/
 |---|---|---|
 | `/sign-in` | `SignInComponent`, no shell; links to the privacy policy | none |
 | `/privacy` | `PrivacyComponent`, no shell: the privacy policy Google's consent screen links to | none |
+| `/settings` | `SettingsComponent` in the shell (from the account menu) | `authGuard` |
 | `/` | redirects to `/library` | `authGuard` |
 | `/library` | `LibraryComponent` in the shell | `authGuard` |
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
@@ -189,11 +191,36 @@ For requests to `environment.apiUrl` (others pass untouched, so the token never 
 ### Sign out
 
 In the account menu (top right, `layout/account-menu/`): the avatar (the name's first letter if there is none or it
-fails to load) opens a panel with the name, the email (both middle-truncated) and Sign out. The panel closes on a
-click outside it, on Esc (focus goes back to the avatar) and on Sign out.
+fails to load) opens a panel with the name, the email (both middle-truncated), links to Settings and the privacy
+policy, and Sign out. The panel closes on a click outside it, on Esc (focus goes back to the avatar), on a link and
+on Sign out.
 
 Sign out clears the session, `POST /auth/logout` (revokes the token and clears the cookie), then `/sign-in`, even if
 the request fails.
+
+## Settings page
+
+`/settings` (account menu → Settings), API side in [api.md](api.md) (Account data):
+
+- **Account:** name, email, member since, a link to the privacy policy.
+- **Export:** "Download JSON" fetches `GET /me/export` as a blob (with the bearer token, so not a plain link) and
+  saves it as `art-doomscroll-<date>.json`.
+- **Import:** "Import JSON…" opens a file picker; the file is parsed in the browser and sent to
+  `POST /me/import?dryRun=true`, and the preview lists new, updated, already present and skipped works and artists.
+  "Update statuses and notes that are newer in the file" (`preferNewer`) re-runs the preview. Import sends the same
+  file without `dryRun`, then shows the result and reloads the counts. Not JSON, or not an export (`400`), shows an
+  error instead of a preview.
+- **Clear library:** checkboxes per work status and artist status with their counts (`/me/stats`); "Clear
+  selected…" asks in place ("Remove 7 works and 3 artists? This can't be undone.") before
+  `POST /me/library/clear`, then shows how many were removed and reloads the counts. Disabled while the selection
+  has nothing to remove. Pixiv bookmarks are not touched.
+- **Delete account:** enabled once the account's email is typed (any case). `DELETE /me { email }`, then
+  `AuthService.accountDeleted()`: clears the session and goes to `/sign-in` with `state: { signedOut: true }`, so
+  Google's automatic sign-in is off, as after Sign out.
+
+**No account recreated by itself.** The sign-in page passes `createAccount: false` to `POST /auth/google` when
+Google signed in without a click (`select_by` is `auto` or `fedcm_auto`); a failed automatic sign-in shows no error.
+Only the button creates an account.
 
 ## Library page
 
