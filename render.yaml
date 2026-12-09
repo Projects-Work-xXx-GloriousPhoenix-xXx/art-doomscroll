@@ -11,6 +11,16 @@ services:
     dockerContext: .
     branch: main
     autoDeploy: true
+    # Auto-deploy only when a commit changes what goes into the image (see Dockerfile and .dockerignore): the
+    # extension, docs, .vscode, .github and backend/Sql do not, so merging them does not rebuild and restart the
+    # service. A manual deploy from the dashboard always builds.
+    buildFilter:
+      paths:
+        - site/**
+        - backend/ArtDoomscroll.API/**
+        - Dockerfile
+        - .dockerignore
+        - render.yaml
     healthCheckPath: /api/health
     envVars:
       - key: PORT
