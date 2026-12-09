@@ -1,17 +1,23 @@
 import './style.css';
 import { sendMessage } from '@/utils/messaging';
-import type { AuthUser } from '@/utils/auth';
+import { getAuthState, watchAuthState, type AuthState } from '@/utils/auth';
 import { libraryUrl } from '@/utils/site';
 
-type View =
-    | { kind: 'loading' }
-    | { kind: 'signedOut'; error?: string }
-    | { kind: 'signingIn' }
-    | { kind: 'signedIn'; user: AuthUser };
+type View = { kind: 'loading' } | AuthState;
 
 const app = document.querySelector<HTMLElement>('#app')!;
 
+// Ticks once a second while a sign-in is under way, for the elapsed time.
+let ticker: ReturnType<typeof setInterval> | undefined;
+// A failure this popup saw itself (its signIn message rejected): shown even if storage has no message for it.
+let localError: string | undefined;
+
+// The view follows storage (watchAuthState): the popup that starts a sign-in is usually closed when Google's window
+// takes focus, and the one opened later must still show that the sign-in is going on.
 function render(view: View): void {
+    clearInterval(ticker);
+    ticker = undefined;
+
     switch (view.kind) {
         case 'loading':
             app.replaceChildren(text('p', 'Loading…', 'muted'));
@@ -19,7 +25,7 @@ function render(view: View): void {
 
         case 'signedOut':
             app.replaceChildren(
-                ...(view.error ? [text('p', view.error, 'error')] : []),
+                ...(view.error ?? localError ? [text('p', (view.error ?? localError)!, 'error')] : []),
                 button('Sign in with Google', onSignIn),
             );
             break;
@@ -27,7 +33,11 @@ function render(view: View): void {
         case 'signingIn': {
             const b = button('Signing in…', () => {});
             b.disabled = true;
-            app.replaceChildren(b);
+            const hint = text('p', '', 'muted');
+            const update = () => { hint.textContent = signingInHint(view.phase, view.startedAt); };
+            update();
+            ticker = setInterval(update, 1000);
+            app.replaceChildren(b, hint);
             break;
         }
 
@@ -66,14 +76,31 @@ function render(view: View): void {
     }
 }
 
+function signingInHint(phase: 'google' | 'server', startedAt: number): string {
+    if (phase === 'google') return 'Continue in the Google window.';
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    // The API answers in a second or two when it is running; longer means Render is starting it.
+    return seconds < 3
+        ? 'Signing in to art-doomscroll…'
+        : `Starting the server, this can take up to a minute after a pause (${formatElapsed(seconds)})…`;
+}
+
+// 42 s, 1 m 40 s.
+function formatElapsed(seconds: number): string {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return m === 0 ? `${s} s` : `${m} m ${s} s`;
+}
+
 async function onSignIn(): Promise<void> {
-    render({ kind: 'signingIn' });
+    localError = undefined;
+    render({ kind: 'signingIn', phase: 'google', startedAt: Date.now() });
     try {
-        const user = await sendMessage('signIn');
-        render({ kind: 'signedIn', user });
+        await sendMessage('signIn');
     } catch (e) {
-        render({ kind: 'signedOut', error: e instanceof Error ? e.message : String(e) });
+        localError = e instanceof Error ? e.message : String(e);
     }
+    render(await getAuthState());
 }
 
 // Opens the site's library in a new tab, signed in as this user (the background adds a handoff code), and closes
@@ -88,7 +115,6 @@ async function openLibrary(): Promise<void> {
 
 async function onSignOut(): Promise<void> {
     await sendMessage('signOut');
-    render({ kind: 'signedOut' });
 }
 
 function text(tag: string, content: string, className?: string): HTMLElement {
@@ -132,7 +158,5 @@ function fitEmail(el: HTMLElement, email: string): void {
 }
 
 render({ kind: 'loading' });
-sendMessage('getUser').then(
-    user => render(user ? { kind: 'signedIn', user } : { kind: 'signedOut' }),
-    e => render({ kind: 'signedOut', error: e instanceof Error ? e.message : String(e) }),
-);
+watchAuthState(render);
+getAuthState().then(render, e => render({ kind: 'signedOut', error: e instanceof Error ? e.message : String(e) }));

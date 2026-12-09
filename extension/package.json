@@ -1,11 +1,12 @@
 {
   "name": "art-doomscroll-extension",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Save artists and works while scrolling",
   "type": "module",
   "scripts": {
     "dev": "wxt",
+    "dev:chrome": "wxt -b chrome",
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",

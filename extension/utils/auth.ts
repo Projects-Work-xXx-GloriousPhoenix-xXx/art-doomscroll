@@ -32,6 +32,25 @@ const signedOutByUserItem = storage.defineItem<boolean>('local:signedOutByUser',
 const silentFailedAtItem = storage.defineItem<number>('session:silentSignInFailedAt');
 const SILENT_RETRY_MS = 10 * 60_000;
 
+// A sign-in in progress, for the popup: it closes as soon as Google's window opens, so it cannot wait for signIn()
+// and reads this instead (watchAuthState). google: Google's page is open (or the hidden flow is running);
+// server: Google answered, POST /auth/google is under way (up to a minute while Render starts the API);
+// failed: a button sign-in failed at the server step, `error` is shown in the popup until the next attempt.
+// Session storage: nothing survives a browser restart.
+export interface SignInProgress {
+    phase: 'google' | 'server' | 'failed';
+    startedAt: number;
+    error?: string;
+}
+const signInProgressItem = storage.defineItem<SignInProgress>('session:signInProgress');
+// A progress older than this is left over from a background that was stopped mid-sign-in.
+const PROGRESS_STALE_MS = 5 * 60_000;
+
+export type AuthState =
+    | { kind: 'signedIn'; user: AuthUser }
+    | { kind: 'signingIn'; phase: 'google' | 'server'; startedAt: number }
+    | { kind: 'signedOut'; error?: string };
+
 // Sign-in from the popup's button: Google's account chooser.
 export async function signIn(): Promise<AuthUser> {
     return googleSignIn(true);
@@ -60,6 +79,31 @@ export function trySilentSignIn(): Promise<AuthUser | null> {
 }
 
 async function googleSignIn(interactive: boolean): Promise<AuthUser> {
+    // Widened on purpose: setPhase changes it from a callback, which TypeScript's narrowing does not see.
+    let phase = 'google' as SignInProgress['phase'];
+    const startedAt = Date.now();
+    const setPhase = (next: SignInProgress['phase']) => {
+        phase = next;
+        return signInProgressItem.setValue({ phase, startedAt });
+    };
+
+    await setPhase('google');
+    try {
+        const user = await googleSignInSteps(interactive, () => setPhase('server'));
+        await signInProgressItem.removeValue();
+        return user;
+    } catch (e) {
+        // A failure in Google's window (closed, cancelled) needs no message; one at the server step does,
+        // and the popup that started it is usually closed by now.
+        if (interactive && phase === 'server')
+            await signInProgressItem.setValue({ phase: 'failed', startedAt, error: errorMessage(e) });
+        else
+            await signInProgressItem.removeValue();
+        throw e;
+    }
+}
+
+async function googleSignInSteps(interactive: boolean, onServerStep: () => Promise<void>): Promise<AuthUser> {
     const nonce = crypto.randomUUID();
     const params = new URLSearchParams({
         client_id: GOOGLE_CLIENT_ID,
@@ -96,11 +140,12 @@ async function googleSignIn(interactive: boolean): Promise<AuthUser> {
     const claims = decodeJwtPayload(idToken);
     if (claims.nonce !== nonce) throw new Error('Nonce mismatch');
 
-    const res = await fetch(`${API_URL}/auth/google`, {
+    await onServerStep();
+    const res = await whileWaking(() => fetch(`${API_URL}/auth/google`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
-    });
+    }));
     if (!res.ok) throw new ApiError(res.status, await res.text());
 
     const user: AuthUser = { name: claims.name ?? claims.email, email: claims.email, picture: claims.picture };
@@ -109,6 +154,34 @@ async function googleSignIn(interactive: boolean): Promise<AuthUser> {
     await signedOutByUserItem.removeValue();
     await silentFailedAtItem.removeValue();
     return user;
+}
+
+// Render's free plan stops the API after 15 idle minutes, and the next request waits about a minute while it starts.
+// Meanwhile the request may hang or fail (network error, 502/503/504): retried every 3 s for up to 2 minutes.
+// A browser extension API call every 20 s keeps Chrome's service worker alive: it is stopped after 30 s without
+// extension events, and a pending fetch alone does not count.
+async function whileWaking(request: () => Promise<Response>): Promise<Response> {
+    const deadline = Date.now() + 120_000;
+    const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), 20_000);
+    try {
+        for (;;) {
+            try {
+                const res = await request();
+                if (![502, 503, 504].includes(res.status) || Date.now() > deadline) return res;
+            } catch (e) {
+                if (Date.now() > deadline) throw e;
+            }
+            await new Promise(resolve => setTimeout(resolve, 3000));
+        }
+    } finally {
+        clearInterval(keepAlive);
+    }
+}
+
+function errorMessage(e: unknown): string {
+    if (e instanceof ApiError) return `Sign-in failed: the server answered ${e.status}`;
+    if (e instanceof TypeError) return 'Sign-in failed: the server did not respond. Try again in a minute.';
+    return e instanceof Error ? e.message : String(e);
 }
 
 function decodeJwtPayload(jwt: string): Record<string, any> {
@@ -196,4 +269,23 @@ export async function signOut(): Promise<void> {
 
 export async function getUser(): Promise<AuthUser | null> {
     return (await sessionItem.getValue())?.user ?? null;
+}
+
+// For the popup (an extension page reads storage directly): signed in, a sign-in under way, or signed out
+// with the last failed sign-in's message.
+export async function getAuthState(): Promise<AuthState> {
+    const [session, progress] = await Promise.all([sessionItem.getValue(), signInProgressItem.getValue()]);
+    if (session) return { kind: 'signedIn', user: session.user };
+    if (progress?.phase === 'failed') return { kind: 'signedOut', error: progress.error };
+    if (progress && Date.now() - progress.startedAt < PROGRESS_STALE_MS)
+        return { kind: 'signingIn', phase: progress.phase, startedAt: progress.startedAt };
+    return { kind: 'signedOut' };
+}
+
+// Calls onChange with the new state whenever the session or the sign-in progress changes; returns unwatch.
+export function watchAuthState(onChange: (state: AuthState) => void): () => void {
+    const update = () => void getAuthState().then(onChange);
+    const unwatchSession = sessionItem.watch(update);
+    const unwatchProgress = signInProgressItem.watch(update);
+    return () => { unwatchSession(); unwatchProgress(); };
 }
