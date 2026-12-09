@@ -80,8 +80,13 @@ with "Sign in via the extension popup to save works and artists".
    ```
 
    WXT opens a separate Chrome profile with the extension loaded. `npm run dev` is the same (Chrome is WXT's
-   default); `npm run dev:firefox` opens Firefox instead. In VS Code: Terminal → Run Task → `chrome` or `firefox`
-   (`.vscode/tasks.json`; unlike the `api` and `web` tasks they do not start when the folder opens).
+   default); `npm run dev:firefox` opens Firefox and `npm run dev:opera` opens Opera instead. In VS Code:
+   Terminal → Run Task → `chrome`, `firefox` or `opera` (`.vscode/tasks.json`; unlike the `api` and `web` tasks
+   they do not start when the folder opens).
+
+   Opera gets the same Chromium build as Chrome (with the same `key`, so the same extension id and Google redirect
+   URI). WXT does not find Opera by itself: `webExt.binaries.opera` in `wxt.config.ts` points at the `OPERA_BINARY`
+   environment variable or, without it, Opera's default install `%LOCALAPPDATA%\Programs\Opera\opera.exe`.
 4. Open the popup (toolbar icon) and sign in with Google. The account must be a test user of the Google app
    while it is in Testing mode.
 

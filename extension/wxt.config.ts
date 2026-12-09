@@ -1,5 +1,6 @@
 import { defineConfig } from 'wxt';
 import { loadEnv } from 'vite';
+import { join } from 'node:path';
 
 export default defineConfig({
     // Manifest V3 everywhere: WXT would build Firefox as MV2 by default.
@@ -9,6 +10,14 @@ export default defineConfig({
     // replaces WXT's default, hence the leading '**/*' (node_modules and .output stay excluded).
     zip: {
         includeSources: ['**/*', '.env.example', '.env.production'],
+    },
+    // `wxt -b opera` (npm run dev:opera): a Chromium build like Chrome's, opened in Opera. WXT finds Chrome by
+    // itself, other Chromium browsers need the executable: OPERA_BINARY, or Opera's default per-user install on
+    // Windows.
+    webExt: {
+        binaries: {
+            opera: process.env.OPERA_BINARY ?? join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Opera', 'opera.exe'),
+        },
     },
     manifest: ({ mode, browser }) => {
         const env = loadEnv(mode, process.cwd(), 'WXT_');
