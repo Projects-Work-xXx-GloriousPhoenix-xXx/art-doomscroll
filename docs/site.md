@@ -18,8 +18,7 @@ Status: scaffold, Google sign-in, the Library and the Artists pages are done.
    ```
 
    `npm start` is `ng serve` on `http://localhost:4200`. In VS Code the `web` task runs it on folder open.
-3. Open `http://localhost:4200` and sign in with Google. While the Google app is in Testing mode, only its test
-   users can sign in.
+3. Open `http://localhost:4200` and sign in with Google (the Google app is in Production, so any account can).
 
 Production build: `npm run build` (output in `site/dist/site/browser`). In production the API serves it from
 `wwwroot` on the same origin: see [deployment.md](deployment.md).
@@ -70,6 +69,7 @@ src/app/
 │   └── account-menu/  avatar button with the account panel and Sign out
 ├── features/
 │   ├── sign-in/       Google sign-in button
+│   ├── privacy/       privacy policy (public)
 │   ├── library/       my works
 │   └── artists/       my artists
 ├── shared/            search box, paginator, refresh button, keyboard helpers, middle truncation, image proxy pipe, romaji → kana variants
@@ -81,7 +81,8 @@ src/app/
 
 | Path | Page | Guard |
 |---|---|---|
-| `/sign-in` | `SignInComponent`, no shell | none |
+| `/sign-in` | `SignInComponent`, no shell; links to the privacy policy | none |
+| `/privacy` | `PrivacyComponent`, no shell: the privacy policy Google's consent screen links to | none |
 | `/` | redirects to `/library` | `authGuard` |
 | `/library` | `LibraryComponent` in the shell | `authGuard` |
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |

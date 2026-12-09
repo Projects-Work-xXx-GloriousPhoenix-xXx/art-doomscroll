@@ -1,11 +1,12 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth.service';
 import { loadGoogleIdentity } from '../../core/google-identity';
 
 @Component({
     selector: 'app-sign-in',
+    imports: [RouterLink],
     templateUrl: './sign-in.component.html',
     styleUrl: './sign-in.component.scss',
 })

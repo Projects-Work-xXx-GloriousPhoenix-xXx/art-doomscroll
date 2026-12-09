@@ -4,6 +4,8 @@ import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
     { path: 'sign-in', loadComponent: () => import('./features/sign-in/sign-in.component') },
+    // Public: Google's OAuth consent screen links to it.
+    { path: 'privacy', loadComponent: () => import('./features/privacy/privacy.component') },
     {
         path: '',
         component: ShellComponent,

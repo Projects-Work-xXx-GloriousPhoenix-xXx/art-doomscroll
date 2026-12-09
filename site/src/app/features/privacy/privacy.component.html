@@ -1,0 +1,61 @@
+<article class="privacy">
+    <a routerLink="/sign-in" class="back">‹ art-doomscroll</a>
+    <h1>Privacy policy</h1>
+    <p class="muted">Last updated: {{ updated }}</p>
+
+    <p>
+        art-doomscroll is a personal library for artworks: a browser extension saves works and artists while you
+        browse Pixiv, and this site shows what you saved. This page explains what data it keeps and why.
+    </p>
+
+    <h2>What is collected</h2>
+    <ul>
+        <li>
+            <strong>Your Google account:</strong> name, email address, profile picture and Google account ID, received
+            when you sign in with Google. They identify your account and are shown in the site and the extension.
+            Nothing else from your Google account is requested.
+        </li>
+        <li>
+            <strong>Your library:</strong> the works and artists you save, with their public Pixiv data (links, IDs,
+            titles, thumbnail and avatar links, artist names) and the status you give them (Liked, Queued, Disliked).
+        </li>
+        <li>
+            <strong>Sessions:</strong> sign-in tokens, so you stay signed in. The server stores only their hashes; the
+            extension keeps its tokens in the browser's extension storage, the site keeps a sign-in cookie.
+        </li>
+    </ul>
+    <p>
+        On Pixiv pages the extension sends the IDs of the works and artists on the page to the server to show whether
+        they are already in your library. These checks are not stored. The extension does not read or send anything
+        from other websites.
+    </p>
+
+    <h2>How it is used</h2>
+    <p>
+        Only to run the service: sign you in and show and update your library. There are no ads, no analytics or
+        tracking, and the data is not sold or shared with anyone.
+    </p>
+
+    <h2>Where it is stored</h2>
+    <p>
+        The server runs on <a href="https://render.com" target="_blank" rel="noopener">Render</a> (Frankfurt, EU) and
+        the database on <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> (Ireland, EU).
+        Pixiv images are loaded through the server, which passes them on without storing them.
+    </p>
+
+    <h2>Keeping and deleting your data</h2>
+    <p>
+        Your data is kept while your account exists. You can delete any saved work or artist in your library at any
+        time. Signing out ends the session on that device. To delete your account and everything in it, contact us
+        (below); it is done within 30 days.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+        Email <a [href]="'mailto:' + email">{{ email }}</a> or open an issue on
+        <a [href]="issuesUrl" target="_blank" rel="noopener">GitHub</a>.
+    </p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, the new version is published on this page with a new date.</p>
+</article>

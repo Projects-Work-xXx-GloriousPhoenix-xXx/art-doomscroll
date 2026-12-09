@@ -84,7 +84,15 @@ Keep it only in Render (and a password manager); never in the repository or `app
 
 Google Cloud Console → Credentials → the **site's** OAuth client → Authorized JavaScript origins: add
 `https://art-doomscroll.onrender.com`. The extension's client needs nothing (its redirect is `*.chromiumapp.org`).
-Changes take a few minutes. While the OAuth app is in Testing mode, only its test users can sign in.
+Changes take a few minutes.
+
+**Publishing (Production).** In Testing mode only the app's test users can sign in. Production needs, on the
+Branding page: app name, support email, home page `https://art-doomscroll.onrender.com/`, privacy policy
+`https://art-doomscroll.onrender.com/privacy` (the site's public `/privacy` page, see [site.md](site.md)) and
+`art-doomscroll.onrender.com` in Authorized domains (`onrender.com` itself is a shared hosting domain and cannot be
+added). No logo: a logo requires brand verification. Then Audience → Publish app. The app asks only for
+`openid email profile` (Data Access stays empty), so no Google verification is needed. Keep the policy in line with
+what the app stores, and change the address everywhere if the service is renamed.
 
 ### 6. Extension
 
