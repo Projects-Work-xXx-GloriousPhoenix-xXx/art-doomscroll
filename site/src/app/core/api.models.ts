@@ -55,6 +55,16 @@ export interface Artist {
     }[];
 }
 
+// An item of GET /me/sessions: where the user is signed in.
+export interface Session {
+    id: string;
+    client: 'Site' | 'Extension' | 'Dev' | null;
+    userAgent: string | null;
+    startedAt: string;
+    lastActiveAt: string;
+    current: boolean;
+}
+
 export interface Stats {
     works: Record<WorkStatus, number>;
     artists: Record<ArtistStatus, number>;

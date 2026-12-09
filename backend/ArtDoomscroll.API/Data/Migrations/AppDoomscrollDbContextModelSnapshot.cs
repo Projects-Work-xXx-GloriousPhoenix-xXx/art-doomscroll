@@ -16,7 +16,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207150037_AddTrigramExtension";
+    public override string LastMigrationId => "20261209191119_AddSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -96,6 +96,10 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<string>("Client")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -105,9 +109,27 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("RevokedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("RevokedReason")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("SessionId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasDefaultValueSql("gen_random_uuid()");
+
+                b.Property<DateTime>("SessionStartedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<string>("TokenHash")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
@@ -117,7 +139,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TokenHash")
                     .IsUnique();
 
-                b.HasIndex("UserId");
+                b.HasIndex("UserId", "SessionId");
 
                 b.ToTable("RefreshTokens");
             });

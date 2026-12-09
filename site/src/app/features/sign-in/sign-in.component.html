@@ -1,6 +1,9 @@
 <section class="sign-in">
     <h1>art-doomscroll</h1>
     <p>Your library of works and artists saved from Pixiv.<br>Sign in to see it.</p>
+    @if (endedRemotely()) {
+        <p class="notice">You were signed out from another device.</p>
+    }
     <div #googleButton class="google-button"></div>
     @if (error()) {
         <p class="error">{{ error() }}</p>

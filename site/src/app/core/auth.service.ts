@@ -32,10 +32,14 @@ export class AuthService {
     private restoring: Promise<boolean> | null = null;
 
     readonly user = signal<Me | null>(null);
+    // The session was ended from another device (Settings → Sessions there): the refresh said so. The sign-in page
+    // then keeps Google's automatic sign-in off and says why, instead of signing straight back in.
+    readonly endedRemotely = signal(false);
 
     // createAccount: false for Google's automatic sign-in, which only signs in to an existing account (a deleted
     // account must not be recreated without a click).
     async signInWithGoogle(idToken: string, createAccount = true): Promise<void> {
+        this.endedRemotely.set(false);
         const tokens = await firstValueFrom(
             this.http.post<TokenResponse>(
                 `${environment.apiUrl}/auth/google`, { idToken, cookie: true, createAccount }, this.authOptions()),
@@ -121,6 +125,7 @@ export class AuthService {
             return tokens.accessToken;
         } catch (e) {
             if (e instanceof HttpErrorResponse && e.status === 401) {
+                if (e.error?.reason === 'signedOutRemotely') this.endedRemotely.set(true);
                 this.clear();
                 return null;
             }

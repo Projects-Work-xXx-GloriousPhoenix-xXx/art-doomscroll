@@ -21,7 +21,10 @@
         </li>
         <li>
             <strong>Sessions:</strong> sign-in tokens, so you stay signed in. The server stores only their hashes; the
-            extension keeps its tokens in the browser's extension storage, the site keeps a sign-in cookie.
+            extension keeps its tokens in the browser's extension storage, the site keeps a sign-in cookie. For each
+            session the server also keeps when it started and was last used, whether it is the site or the extension,
+            and the browser's user agent string (browser and operating system), so you can see where you are signed
+            in and sign out of other devices in Settings. IP addresses are not stored.
         </li>
     </ul>
     <p>

@@ -76,7 +76,8 @@ public static class AuthGoogle
             user.AvatarUrl = picture;
         }
 
-        var issued = tokens.Issue(user.Id);
+        var issued = tokens.Issue(user.Id,
+            tokens.NewSession(req.Cookie ? SessionClient.Site : SessionClient.Extension, http.Request));
         await db.SaveChangesAsync(ct);
 
         if (!req.Cookie)

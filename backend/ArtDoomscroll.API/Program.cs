@@ -168,6 +168,9 @@ ExportLibrary.Map(api);
 ImportLibrary.Map(api);
 ClearLibrary.Map(api);
 DeleteAccount.Map(api);
+ListSessions.Map(api);
+EndSession.Map(api);
+EndOtherSessions.Map(api);
 
 GetImage.Map(api);
 

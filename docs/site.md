@@ -70,7 +70,7 @@ src/app/
 ├── features/
 │   ├── sign-in/       Google sign-in button
 │   ├── privacy/       privacy policy (public)
-│   ├── settings/      account, export and import, clear library, delete account
+│   ├── settings/      account, sessions, export and import, clear library, delete account
 │   ├── library/       my works
 │   └── artists/       my artists
 ├── shared/            search box, paginator, refresh button, keyboard helpers, middle truncation, image proxy pipe, romaji → kana variants
@@ -203,9 +203,18 @@ the request fails.
 `/settings` (account menu → Settings), API side in [api.md](api.md) (Account data):
 
 - **Account:** name, email, member since, a link to the privacy policy.
+- **Sessions:** `GET /me/sessions` as rows "Site · Chrome on Windows" (client and `describeUserAgent` from
+  `shared/user-agent.ts`), signed-in date and last activity (`timeAgo`; "now" for this device, marked "This device").
+  Sign out on another row → `DELETE /me/sessions/{id}`; on this device it is the normal Sign out. "Sign out of all
+  other devices" (shown when there are others) asks in place, then `POST /me/sessions/end-others`; if the server
+  could not keep the current session (`currentKept: false`), the site signs out too.
+- **Ended from another device:** when `/auth/refresh` answers `401` with `reason: "signedOutRemotely"`,
+  `AuthService.endedRemotely` is set; the sign-in page then says "You were signed out from another device." and keeps
+  Google's automatic sign-in off, as after Sign out. A sign-in clears the flag.
 - **Export:** "Download JSON" fetches `GET /me/export` as a blob (with the bearer token, so not a plain link) and
   saves it as `art-doomscroll-<date>.json`.
-- **Import:** "Import JSON…" opens a file picker; the file is parsed in the browser and sent to
+- **Import:** drop a file anywhere on the Export and import card (it is highlighted while a file is dragged
+  over it), or click the drop zone to open a file picker; the file is parsed in the browser and sent to
   `POST /me/import?dryRun=true`, and the preview lists new, updated, already present and skipped works and artists.
   "Update statuses and notes that are newer in the file" (`preferNewer`) re-runs the preview. Import sends the same
   file without `dryRun`, then shows the result and reloads the counts. Not JSON, or not an export (`400`), shows an

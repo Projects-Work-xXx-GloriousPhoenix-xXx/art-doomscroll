@@ -1,11 +1,15 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
+using ArtDoomscroll.API.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Authentication;
 
 public static class RefreshSession
 {
+    // In the 401 problem body as "reason" when the session was ended from another device.
+    public const string SignedOutRemotelyCode = "signedOutRemotely";
+
     public record Request(string? RefreshToken);
     public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string? RefreshToken);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/refresh", Handle).AllowAnonymous();
@@ -25,16 +29,32 @@ public static class RefreshSession
         var now = time.GetUtcNow().UtcDateTime;
         if (stored.RevokedAt is not null)
         {
-            await db.RefreshTokens
-                .Where(t => t.UserId == stored.UserId && t.RevokedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+            // Ended from another device (Settings → Sessions): tell the client, so it does not sign straight back in.
+            if (stored.RevokedReason == RevokeReason.SignedOutRemotely)
+            {
+                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Signed out",
+                    detail: "This session was ended from another device.",
+                    extensions: new Dictionary<string, object?> { ["reason"] = SignedOutRemotelyCode });
+            }
+            // A token that was already replaced is presented again: it may have been stolen. Revoke everything.
+            // (Signed out or already revoked for reuse: just 401.)
+            if (stored.RevokedReason is null or RevokeReason.Rotated)
+            {
+                await db.RefreshTokens
+                    .Where(t => t.UserId == stored.UserId && t.RevokedAt == null)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(t => t.RevokedAt, now)
+                        .SetProperty(t => t.RevokedReason, RevokeReason.ReuseDetected), ct);
+            }
             return Results.Unauthorized();
         }
 
         if (stored.ExpiresAt <= now) return Results.Unauthorized();
 
         stored.RevokedAt = now;
-        var issued = tokens.Issue(stored.UserId);
+        stored.RevokedReason = RevokeReason.Rotated;
+        var issued = tokens.Issue(stored.UserId,
+            TokenService.Continue(stored, fromCookie ? SessionClient.Site : SessionClient.Extension, http.Request));
         await db.SaveChangesAsync(ct);
 
         if (!fromCookie)

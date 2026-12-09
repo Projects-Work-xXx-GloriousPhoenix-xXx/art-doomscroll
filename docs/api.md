@@ -43,7 +43,10 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
 ├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
-└── DELETE /me                                   [done]     delete the account and everything of it; body { email } confirms
+├── DELETE /me                                   [done]     delete the account and everything of it; body { email } confirms
+├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
+├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
+└── POST   /me/sessions/end-others               [done]     end every session but the current one → { ended, currentKept }
 
 /auth                                                       anonymous; all other endpoints require a token
 ├── POST   /auth/google                          [done]     sign in with a Google ID token, issue tokens (creates the user on first sign-in)
@@ -91,7 +94,8 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
       valid profile for an artist) are skipped and counted; repeated entries count once;
     - one transaction. `dryRun` runs the same import and rolls it back: the preview the site shows before
       confirming, with the same database checks;
-    - `version` other than 1 → `400`; more than 20 000 works and artists together → `400`.
+    - `version` other than 1 → `400`. No `version` (files exported before it was added) counts as 1 if the file
+      has `works` or `artists`; more than 20 000 works and artists together → `400`.
   - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[] }` →
     `{ worksDeleted, artistsDeleted }`, in one transaction. Both lists empty or missing → `400`. Removes only the
     user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay.
@@ -142,15 +146,32 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
     (`http://localhost:4200`): production is same-origin and allows no other origins.
   - The cookie is shared by all tabs of the site: they must not refresh in parallel (reuse detection would revoke
     everything); the site serializes refresh across tabs with the Web Locks API (client side: [site.md](site.md)).
-- **Access token:** JWT (HS256), 15 minutes, `sub` = user id. Stateless: it stays valid until it expires,
-  even after logout.
+- **Access token:** JWT (HS256), 15 minutes, `sub` = user id, `sid` = session id. Stateless: it stays valid until it
+  expires, even after logout or after its session is ended.
 - **Refresh token:** random, 30 days, stored only as a SHA-256 hash. A user can have several (one per device).
   - Rotation: every successful `/auth/refresh` revokes the token it was given and issues a new pair.
-  - Reuse detection: presenting an already revoked token revokes **all** of the user's refresh tokens and returns `401`.
-    Clients must therefore never send the same refresh token twice, including in parallel requests:
+  - Reuse detection: presenting a token that was already **rotated** revokes **all** of the user's refresh tokens and
+    returns `401`. Clients must therefore never send the same refresh token twice, including in parallel requests:
     run one refresh at a time and let other requests wait for its result.
-  - Any refresh failure (unknown, revoked, expired) returns the same `401`: the client signs in again.
-- `POST /auth/logout { refreshToken }` (or with the cookie) revokes that token, clears the cookie and always returns
+  - Every revocation records why (`RevokedReason`: `Rotated`, `SignedOut`, `SignedOutRemotely`, `ReuseDetected`;
+    `null` on rows older than the column counts as `Rotated`). Only `Rotated` triggers reuse detection: a token that
+    was signed out or ended from another device just gets `401`, so a device that refreshes after its session was
+    ended does not sign out every other session.
+  - A token ended from another device gets `401` with a problem body `{ title: "Signed out", reason: "signedOutRemotely" }`:
+    the site and the extension then keep their automatic sign-in off instead of signing straight back in.
+  - Any other refresh failure (unknown, revoked, expired) returns a plain `401`: the client signs in again.
+- **Sessions.** Every sign-in (`/auth/google`, `/auth/handoff/redeem`, `/auth/dev`) starts a session; every refresh
+  carries it over to the new token: `SessionId`, `SessionStartedAt`, `Client` (`Site` with the cookie, `Extension`
+  with the body, `Dev`) and `UserAgent` (the request's, updated on every refresh, up to 512 characters). A session is
+  alive while it has an unrevoked, unexpired token; its last activity is that token's `CreatedAt`.
+  - `GET /me/sessions` → `[{ id, client, userAgent, startedAt, lastActiveAt, current }]`, the current session (the
+    access token's `sid`) first, then the most recently active.
+  - `DELETE /me/sessions/{id}` revokes the session's token (`SignedOutRemotely`), `204`; `404` if it has none.
+  - `POST /me/sessions/end-others` does that for every other session → `{ ended, currentKept }`. `currentKept` is
+    false only for an access token without `sid` (issued before sessions existed): then every session is ended.
+  - Rows written by code that does not know these columns get database defaults (`gen_random_uuid()`, `now()`): each
+    such token is a session of its own (migration `AddSessions`).
+- `POST /auth/logout { refreshToken }` (or with the cookie) revokes that token (`SignedOut`), clears the cookie and always returns
   `204`, also for unknown or already revoked tokens.
 - No refresh token in the body or the cookie: `/auth/refresh` returns `401`.
 - **Session handoff (extension → site).** "Open library" / "In library ›" in the extension would otherwise land on the

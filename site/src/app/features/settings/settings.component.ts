@@ -4,8 +4,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ARTIST_STATUSES, ArtistStatus, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { ARTIST_STATUSES, ArtistStatus, Session, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { AuthService } from '../../core/auth.service';
+import { describeUserAgent, timeAgo } from '../../shared/user-agent';
 
 interface ClearResult {
     worksDeleted: number;
@@ -25,8 +26,8 @@ interface ImportResult {
     artists: ImportCounts;
 }
 
-// Account and data: export the library as JSON and import it back, clear works/artists by status, delete the
-// account. Import previews first (a dry run on the server); the destructive actions ask for a confirmation in
+// Account and data: sessions (where you are signed in, sign out of other devices), export the library as JSON and
+// import it back, clear works/artists by status, delete the account. Import previews first (a dry run on the server); the destructive actions ask for a confirmation in
 // place (clear) or the account's email (delete).
 @Component({
     selector: 'app-settings',
@@ -43,6 +44,16 @@ export default class SettingsComponent {
     protected readonly workStatuses = WORK_STATUSES;
     protected readonly artistStatuses = ARTIST_STATUSES;
 
+    // Sessions
+    protected readonly sessions = httpResource<Session[]>(() => `${environment.apiUrl}/me/sessions`);
+    protected readonly confirmingEndOthers = signal(false);
+    protected readonly endingSession = signal<string | null>(null); // a session id, or 'others'
+    protected readonly sessionsResult = signal<string | null>(null);
+    protected readonly sessionsError = signal<string | null>(null);
+    protected readonly otherSessions = computed(() => (this.sessions.value() ?? []).filter(s => !s.current).length);
+    protected readonly describeUserAgent = describeUserAgent;
+    protected readonly timeAgo = timeAgo;
+
     // Export
     protected readonly exporting = signal(false);
     protected readonly exportError = signal<string | null>(null);
@@ -54,6 +65,9 @@ export default class SettingsComponent {
     protected readonly importing = signal(false);
     protected readonly importResult = signal<string | null>(null);
     protected readonly importError = signal<string | null>(null);
+    // Drag and drop onto the Export and import card. dragenter/dragleave also fire for its children, so count them.
+    protected readonly dragging = signal(false);
+    private dragDepth = 0;
 
     // Clear library
     protected readonly clearWorks = signal<ReadonlySet<WorkStatus>>(new Set());
@@ -77,6 +91,49 @@ export default class SettingsComponent {
     protected readonly emailMatches = computed(() =>
         this.deleteEmail().trim().toLowerCase() === this.user()?.email.toLowerCase());
 
+    protected clientLabel(session: Session): string {
+        return session.client === 'Extension' ? 'Extension' : session.client === 'Site' ? 'Site' : session.client ?? 'Unknown';
+    }
+
+    // The current session's own Sign out is the normal one (it also clears the cookie here).
+    protected async endSession(session: Session): Promise<void> {
+        if (session.current) {
+            await this.auth.signOut();
+            return;
+        }
+        await this.runSessions(session.id, async () => {
+            await firstValueFrom(this.http.delete(`${environment.apiUrl}/me/sessions/${session.id}`));
+            this.sessionsResult.set(`Signed out of ${this.clientLabel(session)} · ${describeUserAgent(session.userAgent)}.`);
+        });
+    }
+
+    protected async endOtherSessions(): Promise<void> {
+        await this.runSessions('others', async () => {
+            const result = await firstValueFrom(this.http.post<{ ended: number; currentKept: boolean }>(
+                `${environment.apiUrl}/me/sessions/end-others`, null));
+            if (!result.currentKept) {
+                await this.auth.signOut(); // an access token from before sessions: everything was ended
+                return;
+            }
+            this.sessionsResult.set(`Signed out of ${plural(result.ended, 'other session')}.`);
+        });
+    }
+
+    private async runSessions(key: string, action: () => Promise<void>): Promise<void> {
+        this.endingSession.set(key);
+        this.sessionsResult.set(null);
+        this.sessionsError.set(null);
+        try {
+            await action();
+        } catch {
+            this.sessionsError.set("Couldn't sign out. Try again.");
+        } finally {
+            this.endingSession.set(null);
+            this.confirmingEndOthers.set(false);
+            this.sessions.reload();
+        }
+    }
+
     protected async exportLibrary(): Promise<void> {
         this.exporting.set(true);
         this.exportError.set(null);
@@ -95,11 +152,45 @@ export default class SettingsComponent {
         }
     }
 
+    private static hasFiles(e: DragEvent): boolean {
+        return e.dataTransfer?.types.includes('Files') ?? false;
+    }
+
+    protected onDragEnter(e: DragEvent): void {
+        if (!SettingsComponent.hasFiles(e)) return;
+        e.preventDefault();
+        this.dragDepth++;
+        this.dragging.set(true);
+    }
+
+    protected onDragOver(e: DragEvent): void {
+        if (!SettingsComponent.hasFiles(e)) return;
+        e.preventDefault(); // allows the drop
+        e.dataTransfer!.dropEffect = this.importing() ? 'none' : 'copy';
+    }
+
+    protected onDragLeave(): void {
+        if (this.dragDepth === 0) return;
+        if (--this.dragDepth === 0) this.dragging.set(false);
+    }
+
+    protected async onDrop(e: DragEvent): Promise<void> {
+        if (!SettingsComponent.hasFiles(e)) return;
+        e.preventDefault(); // otherwise the browser opens the file
+        this.dragDepth = 0;
+        this.dragging.set(false);
+        const file = e.dataTransfer!.files[0];
+        if (file && !this.importing()) await this.loadImport(file);
+    }
+
     // A file was picked: parse it and ask the server what importing it would do.
     protected async pickImport(input: HTMLInputElement): Promise<void> {
         const file = input.files?.[0];
         input.value = ''; // picking the same file again fires change again
-        if (!file) return;
+        if (file) await this.loadImport(file);
+    }
+
+    private async loadImport(file: File): Promise<void> {
         this.importResult.set(null);
         this.importError.set(null);
         this.importPreview.set(null);

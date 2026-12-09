@@ -212,6 +212,9 @@ async function doRefresh(): Promise<Tokens | null> {
     });
 
     if (res.status === 401) {
+        // Ended from the site (Settings → Sessions): like Sign out here, so silent sign-in does not undo it.
+        const body = await res.json().catch(() => null);
+        if (body?.reason === 'signedOutRemotely') await signedOutByUserItem.setValue(true);
         await sessionItem.removeValue();
         return null;
     }
