@@ -87,8 +87,7 @@ with "Sign in via the extension popup to save works and artists".
    Opera gets the same Chromium build as Chrome (with the same `key`, so the same extension id and Google redirect
    URI). WXT does not find Opera by itself: `webExt.binaries.opera` in `wxt.config.ts` points at the `OPERA_BINARY`
    environment variable or, without it, Opera's default install `%LOCALAPPDATA%\Programs\Opera\opera.exe`.
-4. Open the popup (toolbar icon) and sign in with Google. The account must be a test user of the Google app
-   while it is in Testing mode.
+4. Open the popup (toolbar icon) and sign in with Google (the Google app is in Production, so any account can).
 
 `WXT_*` variables are inlined into the extension bundle and readable by anyone who installs it.
 Never put secrets there. The Google client id is public; the client secret is not used and must not be added.
@@ -572,7 +571,6 @@ Background handlers, actions, state and components need no changes.
 - Pixiv selectors rely on analytics attributes (`gtm-*`, `data-click-label`, `data-ga4-label`); a Pixiv redesign
   can break the facade and cards. See [pixiv-dependencies.md](pixiv-dependencies.md) for every selector,
   internal endpoint and assumption, with a triage table.
-- While the Google app is in Testing mode, only its test users can sign in.
 - Pixiv images (`i.pximg.net`, thumbnails and avatars) require a `Referer` header, so the site loads them through
   the API's image proxy (see [api.md](api.md) and [site.md](site.md)).
 

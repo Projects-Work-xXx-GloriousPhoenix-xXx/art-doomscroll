@@ -1,8 +1,9 @@
 <section class="sign-in">
     <h1>art-doomscroll</h1>
-    <p>Sign in to see your library.</p>
+    <p>Your library of works and artists saved from Pixiv.<br>Sign in to see it.</p>
     <div #googleButton class="google-button"></div>
     @if (error()) {
         <p class="error">{{ error() }}</p>
     }
+    <a routerLink="/privacy" class="privacy-link">Privacy policy</a>
 </section>
