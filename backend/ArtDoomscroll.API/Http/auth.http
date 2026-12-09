@@ -120,6 +120,16 @@ Content-Type: application/json
   "idToken": "not-a-google-token"
 }
 
+### Automatic sign-in that must not create an account (createAccount: false) — still 401 for an invalid token;
+### with a real ID token of a Google account that has no account here: 401 "No account"
+POST {{baseUrl}}/auth/google
+Content-Type: application/json
+
+{
+  "idToken": "not-a-google-token",
+  "createAccount": false
+}
+
 ### ============================================================
 ### Session handoff (extension → site). Run in order; the code lives 60 seconds and works once.
 ### ============================================================

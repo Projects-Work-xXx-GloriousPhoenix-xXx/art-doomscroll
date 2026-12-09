@@ -32,7 +32,8 @@ export default class SignInComponent implements AfterViewInit {
 
         google.accounts.id.initialize({
             client_id: environment.googleClientId,
-            callback: ({ credential }) => this.onCredential(credential),
+            // select_by is 'auto' or 'fedcm_auto' when Google signed in without a click.
+            callback: ({ credential, select_by }) => this.onCredential(credential, !select_by.includes('auto')),
             // Automatic sign-in: a returning user (one Google account in the browser that has already signed in
             // here) gets the ID token without a click, through the browser's FedCM dialog. Otherwise the prompt
             // offers the account (One Tap) or does nothing, and the button below stays.
@@ -61,13 +62,14 @@ export default class SignInComponent implements AfterViewInit {
         }
     }
 
-    private async onCredential(idToken: string): Promise<void> {
+    private async onCredential(idToken: string, createAccount: boolean): Promise<void> {
         this.error.set(null);
         try {
-            await this.auth.signInWithGoogle(idToken);
+            await this.auth.signInWithGoogle(idToken, createAccount);
             await this.router.navigateByUrl('/library');
         } catch {
-            this.error.set("Couldn't sign in. Try again.");
+            // A failed automatic sign-in (no account any more) is silent: the button is there.
+            if (createAccount) this.error.set("Couldn't sign in. Try again.");
         }
     }
 }

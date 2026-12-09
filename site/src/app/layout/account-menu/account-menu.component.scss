@@ -34,6 +34,15 @@
 .name { color: #eee; font-weight: 600; }
 .email { color: #999; font-size: 13px; }
 
+.links { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid #2a2a2a; }
+.links a {
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: #ccc;
+    text-decoration: none;
+}
+.links a:hover { background: #2a2a2a; color: #fff; }
+
 .sign-out {
     width: 100%;
     margin-top: 12px;

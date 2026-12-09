@@ -1,13 +1,15 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
+import { RouterLink } from '@angular/router';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
 
-// Avatar button in the top bar; opens a small panel with the account (name, email) and Sign out.
+// Avatar button in the top bar; opens a small panel with the account (name, email), links to Settings and the
+// privacy policy, and Sign out.
 // Closes on a click outside, on Esc (focus goes back to the avatar) and after Sign out.
 // Shown only for a signed-in user (the shell renders it inside @if (auth.user())).
 @Component({
     selector: 'app-account-menu',
-    imports: [FitMiddleDirective],
+    imports: [FitMiddleDirective, RouterLink],
     host: {
         '(document:click)': 'onDocumentClick($event)',
         '(document:keydown.escape)': 'onEscape()',

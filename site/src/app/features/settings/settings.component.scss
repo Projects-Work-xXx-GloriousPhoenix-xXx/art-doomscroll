@@ -1,0 +1,90 @@
+.settings {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+h1 { margin: 0 0 20px; font-size: 24px; }
+h2 { margin: 0 0 8px; font-size: 16px; }
+p { margin: 0 0 12px; }
+
+.card {
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    background: #1b1b1b;
+}
+
+.muted { color: #999; }
+.muted a, .muted a:visited { color: #8ab4f8; }
+.error { margin: 12px 0 0; color: #f87171; }
+.ok { margin: 12px 0 0; color: #4ade80; }
+
+dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 0 0 12px;
+}
+dt { color: #888; }
+dd { margin: 0; color: #eee; overflow-wrap: anywhere; }
+
+.groups { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 4px; }
+fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 180px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+}
+legend { padding: 0 6px; color: #aaa; }
+fieldset label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.count { color: #888; font-size: 13px; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.confirm { color: #eee; }
+
+button {
+    padding: 6px 14px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #2a2a2a;
+    color: #ddd;
+    font: inherit;
+    cursor: pointer;
+}
+button:hover:not(:disabled) { background: #353535; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.primary:hover:not(:disabled) { background: #1d4ed8; }
+button.danger { border-color: #7f1d1d; color: #fca5a5; }
+button.danger.solid { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+button.danger.solid:hover:not(:disabled) { background: #dc2626; }
+
+.import-preview {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    background: #171717;
+}
+.import-preview .file { margin-bottom: 8px; color: #eee; font-weight: 600; overflow-wrap: anywhere; }
+.import-preview ul { margin: 0 0 12px; padding-left: 18px; color: #ccc; }
+.import-preview li { margin-bottom: 4px; }
+.check { display: flex; align-items: center; gap: 8px; color: #ccc; cursor: pointer; }
+
+.danger-zone { border-color: #4c1d1d; }
+.email-confirm { display: flex; flex-direction: column; gap: 6px; color: #aaa; }
+.email-confirm strong { color: #eee; font-weight: 600; }
+.email-confirm input {
+    max-width: 360px;
+    padding: 6px 10px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #141414;
+    color: #eee;
+    font: inherit;
+}

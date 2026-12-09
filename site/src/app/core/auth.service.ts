@@ -10,6 +10,7 @@ export interface Me {
     displayName: string;
     email: string;
     avatarUrl: string | null;
+    createdAt: string;
 }
 
 interface TokenResponse {
@@ -32,9 +33,12 @@ export class AuthService {
 
     readonly user = signal<Me | null>(null);
 
-    async signInWithGoogle(idToken: string): Promise<void> {
+    // createAccount: false for Google's automatic sign-in, which only signs in to an existing account (a deleted
+    // account must not be recreated without a click).
+    async signInWithGoogle(idToken: string, createAccount = true): Promise<void> {
         const tokens = await firstValueFrom(
-            this.http.post<TokenResponse>(`${environment.apiUrl}/auth/google`, { idToken, cookie: true }, this.authOptions()),
+            this.http.post<TokenResponse>(
+                `${environment.apiUrl}/auth/google`, { idToken, cookie: true, createAccount }, this.authOptions()),
         );
         this.setAccess(tokens);
         await this.loadUser();
@@ -75,6 +79,13 @@ export class AuthService {
             // The sign-in page turns Google's automatic sign-in off for this case (see SignInComponent).
             await this.router.navigateByUrl('/sign-in', { state: { signedOut: true } });
         }
+    }
+
+    // After DELETE /me: the server has ended every session and cleared the cookie. Like Sign out, the sign-in page
+    // then turns Google's automatic sign-in off.
+    async accountDeleted(): Promise<void> {
+        this.clear();
+        await this.router.navigateByUrl('/sign-in', { state: { signedOut: true } });
     }
 
     expire(): void {

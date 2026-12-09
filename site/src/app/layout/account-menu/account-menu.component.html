@@ -22,6 +22,10 @@
                 <span class="name" [appFitMiddle]="user.displayName"></span>
                 <span class="email" [appFitMiddle]="user.email"></span>
             </div>
+            <nav class="links">
+                <a routerLink="/settings" (click)="open.set(false)">Settings</a>
+                <a routerLink="/privacy" (click)="open.set(false)">Privacy policy</a>
+            </nav>
             <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
         </div>
     }
