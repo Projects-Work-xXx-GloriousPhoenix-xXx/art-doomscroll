@@ -1,5 +1,6 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
+using ArtDoomscroll.API.Entities;
 
 namespace ArtDoomscroll.API.Features.Authentication;
 
@@ -12,7 +13,8 @@ public static class AuthDev
     private static async Task<IResult> Handle(AppDoomscrollDbContext db, TokenService tokens, HttpContext http,
         CancellationToken ct, bool cookie = false)
     {
-        var issued = tokens.Issue(DevCurrentUser.DevUserId);
+        var issued = tokens.Issue(DevCurrentUser.DevUserId,
+            tokens.NewSession(cookie ? SessionClient.Site : SessionClient.Dev, http.Request));
         await db.SaveChangesAsync(ct);
 
         if (!cookie)

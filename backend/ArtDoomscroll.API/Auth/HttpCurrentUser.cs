@@ -14,4 +14,7 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
                 : throw new InvalidOperationException("No authenticated user");
         }
     }
+
+    public Guid? SessionId =>
+        Guid.TryParse(accessor.HttpContext?.User.FindFirst(TokenService.SessionClaim)?.Value, out var id) ? id : null;
 }

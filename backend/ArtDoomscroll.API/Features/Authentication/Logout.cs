@@ -1,5 +1,6 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
+using ArtDoomscroll.API.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Authentication;
@@ -18,7 +19,9 @@ public static class Logout
         var hash = TokenService.Hash(refreshToken);
         await db.RefreshTokens
             .Where(t => t.TokenHash == hash && t.RevokedAt == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.RevokedAt, now)
+                .SetProperty(t => t.RevokedReason, RevokeReason.SignedOut), ct);
 
         return Results.NoContent();
     }

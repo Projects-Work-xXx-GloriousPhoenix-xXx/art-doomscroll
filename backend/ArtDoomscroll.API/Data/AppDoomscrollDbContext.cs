@@ -30,7 +30,18 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         b.Entity<UserWork>().HasKey(x => new { x.UserId, x.WorkId });
 
         b.Entity<UserLogin>().HasIndex(x => new { x.Provider, x.ProviderKey }).IsUnique();
-        b.Entity<RefreshToken>().HasIndex(x => x.TokenHash).IsUnique();
+        b.Entity<RefreshToken>(t =>
+        {
+            t.HasIndex(x => x.TokenHash).IsUnique();
+            t.HasIndex(x => new { x.UserId, x.SessionId });
+            // Defaults for rows written by code that does not know these columns (the deployed version while the
+            // migration is already applied): every such token is a session of its own.
+            t.Property(x => x.SessionId).HasDefaultValueSql("gen_random_uuid()");
+            t.Property(x => x.SessionStartedAt).HasDefaultValueSql("now()");
+            t.Property(x => x.Client).HasMaxLength(16);
+            t.Property(x => x.UserAgent).HasMaxLength(512);
+            t.Property(x => x.RevokedReason).HasMaxLength(32);
+        });
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

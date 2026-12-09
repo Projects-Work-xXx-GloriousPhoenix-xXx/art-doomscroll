@@ -64,6 +64,46 @@ button.danger { border-color: #7f1d1d; color: #fca5a5; }
 button.danger.solid { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 button.danger.solid:hover:not(:disabled) { background: #dc2626; }
 
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { margin: 0; }
+.confirm-row { margin: 0 0 12px; }
+
+.sessions { margin: 0; padding: 0; list-style: none; }
+.sessions li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid #2a2a2a;
+}
+.session-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.session-title { color: #eee; }
+.session-meta { font-size: 13px; }
+.this-device {
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #14532d;
+    color: #bbf7d0;
+    font-size: 12px;
+}
+
+.drop-zone {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 18px 12px;
+    border: 1px dashed #3a3a3a;
+    border-radius: 8px;
+    background: transparent;
+    color: #999;
+    text-align: center;
+}
+.drop-zone:hover:not(:disabled) { border-color: #555; color: #ccc; background: #1b1b1b; }
+.card.dragging { border-color: #3b82f6; }
+.card.dragging .drop-zone { border-color: #3b82f6; color: #bfdbfe; background: #172036; }
+
 .import-preview {
     margin-top: 16px;
     padding: 14px 16px;

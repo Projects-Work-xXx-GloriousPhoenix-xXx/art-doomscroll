@@ -31,6 +31,27 @@ Authorization: Bearer {{dev.response.body.$.accessToken}}
 GET {{baseUrl}}/me/stats
 
 ### ============================================================
+### Sessions — run /auth/dev a few times first to have several
+### ============================================================
+
+### List — expect 200 [{ id, client: "Dev", userAgent, startedAt, lastActiveAt, current }], current first
+# @name sessions
+GET {{baseUrl}}/me/sessions
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### End the second session in the list — expect 204 (404 if it is already ended); its refresh token then gets
+### 401 { reason: "signedOutRemotely" }
+DELETE {{baseUrl}}/me/sessions/{{sessions.response.body.$[1].id}}
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### End every other session — expect 200 { ended, currentKept: true }
+POST {{baseUrl}}/me/sessions/end-others
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### No token — expect 401
+GET {{baseUrl}}/me/sessions
+
+### ============================================================
 ### ExportLibrary
 ### ============================================================
 

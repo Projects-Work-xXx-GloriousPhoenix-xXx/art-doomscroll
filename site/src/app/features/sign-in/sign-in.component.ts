@@ -16,6 +16,7 @@ export default class SignInComponent implements AfterViewInit {
     private readonly button = viewChild.required<ElementRef<HTMLElement>>('googleButton');
 
     protected readonly error = signal<string | null>(null);
+    protected readonly endedRemotely = inject(AuthService).endedRemotely;
 
     async ngAfterViewInit(): Promise<void> {
         if (await this.auth.ensureSession()) {
@@ -55,7 +56,7 @@ export default class SignInComponent implements AfterViewInit {
 
         // After an explicit Sign out, signing straight back in would undo it: disableAutoSelect turns automatic
         // sign-in off (Google keeps that in its g_state cookie) until the user signs in with the button again.
-        if (history.state?.signedOut) {
+        if (history.state?.signedOut || this.auth.endedRemotely()) {
             google.accounts.id.disableAutoSelect();
         } else {
             google.accounts.id.prompt();

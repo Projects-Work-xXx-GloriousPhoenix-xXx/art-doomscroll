@@ -1,5 +1,6 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
+using ArtDoomscroll.API.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Authentication;
@@ -38,7 +39,7 @@ public static class AuthHandoff
         var userId = codes.Redeem(req.Code);
         if (userId is null || !await db.Users.AnyAsync(u => u.Id == userId, ct)) return Results.Unauthorized();
 
-        var issued = tokens.Issue(userId.Value);
+        var issued = tokens.Issue(userId.Value, tokens.NewSession(SessionClient.Site, http.Request));
         await db.SaveChangesAsync(ct);
 
         RefreshCookie.Set(http.Response, issued.RefreshToken, issued.RefreshTokenExpiresAt);
