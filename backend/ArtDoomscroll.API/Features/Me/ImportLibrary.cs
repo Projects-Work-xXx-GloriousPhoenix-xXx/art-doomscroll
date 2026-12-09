@@ -33,7 +33,10 @@ public static class ImportLibrary
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser,
         TimeProvider time, CancellationToken ct, bool preferNewer = false, bool dryRun = false)
     {
-        if (req.Version != ExportLibrary.FormatVersion)
+        // Files exported before the version field existed have none but are version 1; they must still list
+        // works or artists, so an arbitrary JSON object is not taken for an empty export.
+        var version = req.Version ?? (req.Works is null && req.Artists is null ? null : 1);
+        if (version != ExportLibrary.FormatVersion)
         {
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
