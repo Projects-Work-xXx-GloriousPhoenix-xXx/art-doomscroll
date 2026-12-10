@@ -14,6 +14,7 @@ export const routes: Routes = [
             { path: '', pathMatch: 'full', redirectTo: 'library' },
             { path: 'library', loadComponent: () => import('./features/library/library.component') },
             { path: 'artists', loadComponent: () => import('./features/artists/artists.component') },
+            { path: 'statistics', loadComponent: () => import('./features/stats/stats.component') },
             { path: 'settings', loadComponent: () => import('./features/settings/settings.component') },
         ],
     },

@@ -1,0 +1,185 @@
+<div class="head">
+    <h1>Statistics</h1>
+    <app-refresh-button label="Refresh statistics" [loading]="stats.isLoading() || overview.isLoading()" (refresh)="refresh()" />
+</div>
+
+@if (stats.error() || overview.error()) {
+    <p class="state">Couldn't load your statistics. Try the refresh button.</p>
+} @else if (!stats.hasValue() || !overview.hasValue()) {
+    <p class="state">Loading…</p>
+} @else if (totalWorks() === 0 && totalArtists() === 0) {
+    <p class="state">Nothing to count yet: save some works with the extension.</p>
+} @else {
+    @let o = overview.value();
+
+    <section class="tiles">
+        <div class="tile">
+            <div class="value">{{ totalWorks() | number }}</div>
+            <div class="label">works</div>
+        </div>
+        <div class="tile">
+            <div class="value liked">{{ likedPercent() | number: '1.0-0' }}%</div>
+            <div class="label">liked</div>
+        </div>
+        <div class="tile">
+            <div class="value">{{ totalArtists() | number }}</div>
+            <div class="label">artists</div>
+        </div>
+        <div class="tile">
+            <div class="value">{{ daysCollecting() | number }}</div>
+            <div class="label">
+                {{ daysCollecting() === 1 ? 'day' : 'days' }} collecting
+                @if (o.firstAddedAt) {
+                    <span class="sub">since {{ o.firstAddedAt | date: 'd MMM y' }}</span>
+                }
+            </div>
+        </div>
+        @if (busiestDay(); as busiest) {
+            <div class="tile">
+                <div class="value">{{ busiest.total | number }}</div>
+                <div class="label">
+                    on the busiest day
+                    <span class="sub">{{ busiest.date | date: 'd MMM y' }}</span>
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Works by status</h2>
+        <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: workShares(), total: totalWorks(), link: true }" />
+        <h2>Artists by status</h2>
+        <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: artistShares(), total: totalArtists(), link: false }" />
+    </section>
+
+    <section class="card">
+        <h2>Last year <span class="muted">{{ heatmap().total | number }} works added</span></h2>
+        <div class="heatmap-scroll">
+            <div class="heatmap" (mouseleave)="hoveredDay.set(null)">
+                <div class="months">
+                    @for (m of heatmap().months; track m.week) {
+                        <span [style.grid-column]="m.week + 1">{{ m.label }}</span>
+                    }
+                </div>
+                <div class="weekdays">
+                    @for (d of weekdays; track $index) {
+                        <span>{{ d }}</span>
+                    }
+                </div>
+                <div class="weeks">
+                    @for (week of heatmap().weeks; track $index) {
+                        <div class="week">
+                            @for (day of week; track day.date) {
+                                <span
+                                    class="day"
+                                    [class.future]="day.future"
+                                    [attr.data-level]="day.level"
+                                    [attr.aria-label]="day.date + ': ' + day.counts.total"
+                                    (mouseenter)="hoveredDay.set(day)"
+                                ></span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="hover-line">
+            @if (hoveredDay(); as day) {
+                <strong>{{ day.date | date: 'EEE, d MMM y' }}</strong>:
+                @if (day.counts.total === 0) {
+                    nothing added
+                } @else {
+                    {{ day.counts.total }} {{ day.counts.total === 1 ? 'work' : 'works' }}
+                    <span class="breakdown">
+                        <i data-status="Liked"></i>{{ day.counts.liked }}
+                        <i data-status="Queued"></i>{{ day.counts.queued }}
+                        <i data-status="Disliked"></i>{{ day.counts.disliked }}
+                    </span>
+                }
+            } @else {
+                <span class="muted">Point at a day. Less <i class="day" data-level="1"></i><i class="day" data-level="2"></i><i class="day" data-level="3"></i><i class="day" data-level="4"></i> more</span>
+            }
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Added per month</h2>
+        <div class="months-chart" (mouseleave)="hoveredMonth.set(null)">
+            @for (m of months(); track m.key) {
+                <div class="month" [class.hovered]="hoveredMonth() === m" (mouseenter)="hoveredMonth.set(m)">
+                    <div class="bar" [style.height.%]="percent(m.counts.total, monthMax())">
+                        <span data-status="Disliked" [style.flex-grow]="m.counts.disliked"></span>
+                        <span data-status="Queued" [style.flex-grow]="m.counts.queued"></span>
+                        <span data-status="Liked" [style.flex-grow]="m.counts.liked"></span>
+                    </div>
+                    <span class="month-label">{{ m.label }}</span>
+                </div>
+            }
+        </div>
+        <div class="hover-line">
+            @if (hoveredMonth(); as m) {
+                <strong>{{ m.key + '-01' | date: 'MMMM y' }}</strong>: {{ m.counts.total | number }}
+                {{ m.counts.total === 1 ? 'work' : 'works' }}
+                <span class="breakdown">
+                    <i data-status="Liked"></i>{{ m.counts.liked }}
+                    <i data-status="Queued"></i>{{ m.counts.queued }}
+                    <i data-status="Disliked"></i>{{ m.counts.disliked }}
+                </span>
+            } @else {
+                <span class="muted">Point at a month.</span>
+            }
+        </div>
+    </section>
+
+    @if (o.topArtists.length) {
+        <section class="card">
+            <h2>Top artists <span class="muted">by works in your library</span></h2>
+            <ol class="top">
+                @for (a of o.topArtists; track a.id; let i = $index) {
+                    <li>
+                        <span class="rank">{{ i + 1 }}</span>
+                        <a class="avatar" [href]="a.profileUrl" target="_blank" rel="noopener" tabindex="-1">
+                            @if (a.avatarUrl | proxiedImage; as src) {
+                                <img [src]="src" alt="" loading="lazy" />
+                            } @else {
+                                <span>{{ a.displayName.charAt(0) }}</span>
+                            }
+                        </a>
+                        <a class="name" routerLink="/library" [queryParams]="{ artist: a.id }" [title]="'Works by ' + a.displayName">
+                            {{ a.displayName }}
+                        </a>
+                        <div class="top-bar" [title]="a.liked + ' liked of ' + a.works">
+                            <span class="liked" [style.width.%]="percent(a.liked, topMax())"></span>
+                            <span class="rest" [style.width.%]="percent(a.works - a.liked, topMax())"></span>
+                        </div>
+                        <span class="top-count">{{ a.works }} <span class="muted">· ♥ {{ a.liked }}</span></span>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+}
+
+<!-- A bar split by status share, with a legend; work statuses link to the Library tab. -->
+<ng-template #shareBar let-shares let-total="total" let-link="link">
+    <div class="share-bar">
+        @for (s of shares; track s.status) {
+            @if (s.count > 0) {
+                <span [attr.data-status]="s.status" [style.flex-grow]="s.count" [title]="s.status + ': ' + s.count"></span>
+            }
+        }
+    </div>
+    <ul class="legend">
+        @for (s of shares; track s.status) {
+            <li>
+                <i [attr.data-status]="s.status"></i>
+                @if (link) {
+                    <a routerLink="/library" [queryParams]="{ status: s.status }">{{ s.status }}</a>
+                } @else {
+                    <a routerLink="/artists" [queryParams]="{ status: s.status }">{{ s.status }}</a>
+                }
+                <span class="muted">{{ s.count | number }} · {{ s.percent | number: '1.0-0' }}%</span>
+            </li>
+        }
+    </ul>
+</ng-template>

@@ -1,0 +1,119 @@
+:host {
+    display: block;
+    max-width: 980px;
+    margin: 0 auto;
+    --liked: #ff4d6d;
+    --queued: #3b82f6;
+    --disliked: #6b6b6b;
+    --watching: #f5b301;
+    --seen: #22c55e;
+}
+
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+h2 .muted { margin-left: 6px; font-weight: 400; }
+.muted { color: #888; font-size: 13px; }
+
+[data-status='Liked'] { background: var(--liked); }
+[data-status='Queued'] { background: var(--queued); }
+[data-status='Disliked'] { background: var(--disliked); }
+[data-status='Watching'] { background: var(--watching); }
+[data-status='Seen'] { background: var(--seen); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile, .card { border: 1px solid #262626; border-radius: 10px; background: #181818; }
+.tile { padding: 14px 16px; }
+.value { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.value.liked { color: var(--liked); }
+.label { color: #999; font-size: 13px; }
+.sub { display: block; color: #666; font-size: 12px; }
+
+.card { margin-bottom: 16px; padding: 16px 18px; }
+.card h2 + .share-bar { margin-top: 0; }
+.legend + h2 { margin-top: 18px; }
+
+.share-bar { display: flex; height: 12px; overflow: hidden; border-radius: 6px; background: #222; }
+.share-bar span { min-width: 3px; transition: flex-grow 0.4s ease; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 10px 0 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+.legend a { color: #ddd; text-decoration: none; }
+.legend a:hover { text-decoration: underline; }
+
+// Heatmap: 53 week columns × 7 days; weekday labels on the left, month labels on top.
+.heatmap-scroll { overflow-x: auto; padding-bottom: 4px; }
+.heatmap {
+    display: grid;
+    grid-template-columns: 28px auto;
+    grid-template-rows: 16px auto;
+    width: max-content;
+    --cell: 12px;
+    --gap: 3px;
+}
+.months { grid-column: 2; display: grid; grid-template-columns: repeat(53, calc(var(--cell) + var(--gap))); color: #777; font-size: 11px; }
+.months span { white-space: nowrap; }
+.weekdays { grid-row: 2; display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap); color: #777; font-size: 10px; line-height: var(--cell); }
+.weeks { grid-row: 2; grid-column: 2; display: flex; gap: var(--gap); }
+.week { display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap); }
+.day { display: inline-block; width: var(--cell); height: var(--cell); border-radius: 3px; background: #232323; }
+.week .day:hover { outline: 1px solid #ddd; }
+.day.future { visibility: hidden; }
+.day[data-level='1'] { background: rgba(255, 77, 109, 0.25); }
+.day[data-level='2'] { background: rgba(255, 77, 109, 0.45); }
+.day[data-level='3'] { background: rgba(255, 77, 109, 0.7); }
+.day[data-level='4'] { background: var(--liked); }
+
+.hover-line { min-height: 20px; margin-top: 10px; font-size: 13px; color: #ccc; }
+.hover-line .muted { display: inline-flex; align-items: center; gap: 3px; }
+.hover-line .muted .day { width: 10px; height: 10px; }
+.breakdown { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; color: #aaa; }
+.breakdown i { width: 8px; height: 8px; margin-left: 6px; border-radius: 2px; }
+
+// Per month: stacked bars, Liked on top.
+.months-chart { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 4px; }
+.month { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 14px; cursor: default; }
+.month .bar {
+    display: flex;
+    flex-direction: column-reverse;
+    width: 100%;
+    max-width: 36px;
+    min-height: 2px;
+    overflow: hidden;
+    border-radius: 4px 4px 0 0;
+    background: #2a2a2a;
+    transition: height 0.4s ease, filter 0.15s;
+}
+.month .bar span { flex-basis: 0; }
+.month.hovered .bar { filter: brightness(1.25); }
+.month-label { margin-top: 6px; color: #777; font-size: 11px; white-space: nowrap; }
+
+// Top artists: rank, avatar, name (→ their works in the Library), bar (liked part brighter), count.
+.top { margin: 0; padding: 0; list-style: none; }
+.top li { display: grid; grid-template-columns: 22px 32px minmax(0, 200px) 1fr auto; align-items: center; gap: 10px; padding: 6px 0; }
+.top li + li { border-top: 1px solid #222; }
+.rank { color: #666; text-align: right; font-variant-numeric: tabular-nums; }
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #2a2a2a;
+    color: #aaa;
+    text-decoration: none;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.name { overflow: hidden; color: #eee; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.name:hover { text-decoration: underline; }
+.top-bar { display: flex; height: 10px; overflow: hidden; border-radius: 5px; background: #202020; }
+.top-bar .liked { background: var(--liked); transition: width 0.4s ease; }
+.top-bar .rest { background: #4a4a4a; transition: width 0.4s ease; }
+.top-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+    .top li { grid-template-columns: 22px 32px minmax(0, 1fr) auto; }
+    .top-bar { display: none; }
+}

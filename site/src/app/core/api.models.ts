@@ -69,3 +69,19 @@ export interface Stats {
     works: Record<WorkStatus, number>;
     artists: Record<ArtistStatus, number>;
 }
+// GET /me/stats/overview: works added per local day (by status), top artists by works in my library.
+export interface StatsOverview {
+    firstAddedAt: string | null;
+    lastAddedAt: string | null;
+    days: { date: string; liked: number; queued: number; disliked: number }[];
+    topArtists: {
+        id: string;
+        displayName: string;
+        handle: string | null;
+        avatarUrl: string | null;
+        profileUrl: string;
+        status: ArtistStatus | null;
+        works: number;
+        liked: number;
+    }[];
+}
