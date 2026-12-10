@@ -120,8 +120,11 @@ Migrations are not applied on startup. Apply them before merging code that needs
 ## Free plan limits
 
 - The service **sleeps after about 15 minutes without requests**; the next request wakes it up in about a minute
-  (the site and the extension wait). Keeping it awake (a scheduled ping, e.g. GitHub Actions every 10 minutes)
-  is possible: 750 free hours a month cover one service around the clock. Not set up.
+  (the site and the extension wait). **Kept awake:** a cron-job.org job ("art-doomscroll keepalive", on the owner's
+  account) requests `GET /api/health` every 10 minutes, timeout 30 s. 750 free hours a month cover one service around
+  the clock, so a second free Render service would need the ping turned off. Not GitHub Actions: scheduled runs are
+  often 10–30 minutes late (the service falls asleep anyway) and stop after 60 days without repository activity.
+  `/api/health` does not touch the database, so the ping does not keep Supabase awake.
 - Supabase's free database pauses after a week without activity; restore it from the dashboard.
 - Render's free bandwidth is limited; the image proxy is the main consumer (images are cached by browsers for 7 days).
 
