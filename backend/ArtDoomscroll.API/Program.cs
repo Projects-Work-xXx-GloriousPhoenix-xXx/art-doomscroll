@@ -90,6 +90,7 @@ builder.Services.AddOptions<GoogleOptions>()
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddSingleton<HandoffCodes>();
+builder.Services.AddHostedService<PurgeDeletedAccounts>();
 
 var app = builder.Build();
 

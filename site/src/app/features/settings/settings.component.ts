@@ -327,8 +327,9 @@ export default class SettingsComponent {
         this.deleting.set(true);
         this.deleteError.set(null);
         try {
-            await firstValueFrom(this.http.delete(`${environment.apiUrl}/me`, { body: { email: this.deleteEmail().trim() } }));
-            await this.auth.accountDeleted();
+            const { deletionAt } = await firstValueFrom(this.http.delete<{ deletionAt: string }>(
+                `${environment.apiUrl}/me`, { body: { email: this.deleteEmail().trim() } }));
+            await this.auth.accountDeleted(deletionAt);
         } catch {
             this.deleteError.set("Couldn't delete the account. Try again.");
             this.deleting.set(false);

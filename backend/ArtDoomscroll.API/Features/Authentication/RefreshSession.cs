@@ -36,6 +36,13 @@ public static class RefreshSession
                     detail: "This session was ended from another device.",
                     extensions: new Dictionary<string, object?> { ["reason"] = SignedOutRemotelyCode });
             }
+            // The account was deleted in Settings (scheduled for deletion): likewise, no silent sign-in.
+            if (stored.RevokedReason == RevokeReason.AccountDeleted)
+            {
+                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Account deleted",
+                    detail: "This account is scheduled for deletion.",
+                    extensions: new Dictionary<string, object?> { ["reason"] = AccountDeletion.AccountDeletedCode });
+            }
             // A token that was already replaced is presented again: it may have been stolen. Revoke everything.
             // (Signed out or already revoked for reuse: just 401.)
             if (stored.RevokedReason is null or RevokeReason.Rotated)

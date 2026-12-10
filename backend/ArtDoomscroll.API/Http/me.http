@@ -144,10 +144,13 @@ Content-Type: application/json
 DELETE {{baseUrl}}/me
 Authorization: Bearer {{dev.response.body.$.accessToken}}
 
-### Delete the dev user — expect 204; then GET /me → 401. Deletes the dev user's whole library!
-### The dev seeder recreates the dev user (with the seed data only) on the next API start. Uncomment to run.
-# DELETE {{baseUrl}}/me
-# Authorization: Bearer {{dev.response.body.$.accessToken}}
-# Content-Type: application/json
-#
-# { "email": "dev@localhost" }
+### Schedule the dev user for deletion — expect 200 { deletionAt } (30 days ahead); nothing is deleted yet.
+### Its refresh token then gets 401 { reason: "accountDeleted" }; the next POST /auth/dev restores the dev user.
+DELETE {{baseUrl}}/me
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "email": "dev@localhost" }
+
+### Restore it — expect 200 (tokens); the library is unchanged
+POST {{baseUrl}}/auth/dev

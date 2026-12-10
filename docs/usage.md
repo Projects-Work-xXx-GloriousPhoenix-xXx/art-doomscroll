@@ -125,7 +125,9 @@ The account menu (your avatar, top right) → **Settings**:
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
-- **Delete account:** removes the account and the whole library. Export first if you want a copy.
+- **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
+  Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
+  want a copy.
 
 ## Questions
 
