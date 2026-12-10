@@ -1,7 +1,8 @@
 # Site
 
-Angular 22 web app for browsing my library: works and artists saved with the extension. Triage (going through the
-queue, liking, bookmarking on Pixiv) stays in the extension, on Pixiv itself; see [extension.md](extension.md).
+Angular 22 web app for browsing and tidying my library: works and artists saved with the extension (change a
+status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv) stays in the
+extension, on Pixiv itself; see [extension.md](extension.md).
 
 Status: scaffold, Google sign-in, the Library and the Artists pages are done.
 
@@ -273,6 +274,20 @@ Only the button creates an account.
 - **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
   for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
   while it reloads. **R** does the same (see Refresh button details).
+- **Changing a work** (`core/library-api.ts`, the endpoints the extension uses): a bar over the bottom of the
+  thumbnail, shown on hover or keyboard focus (always on touch screens, `hover: none`): ♥ Like, ⏱ Later, ✕ Dislike
+  (the current one highlighted) and 🗑.
+  - A status change is optimistic (`PATCH /works/{id}/status`): the tile gets the new badge at once and keeps its
+    place even when it no longer fits the tab, so the grid does not jump under the cursor; it leaves on the next
+    load (refresh, page, tab). The tab counts reload. A failure puts the old status back and shows a message above
+    the grid (`.action-error` in `styles.scss`).
+  - Removal has Undo (`shared/pending-removals.ts`): the tile dims (fading, 0.25 s), loses its status badge and
+    shows **Undo** and a shrinking line; the
+    `DELETE /works/{id}` goes after 8 s (`UNDO_MS`, as in the extension). Leaving the page sends pending removals
+    at once; closing or reloading the tab asks first (`beforeunload`). The tile leaves after the DELETE.
+  - **Ctrl/Cmd+Z** (not in a field) undoes the latest removal still waiting, on this page and on the Artists page;
+    repeated, the one before. Status changes have no hotkeys: the letters are the tabs'.
+  - The same applies to the similar results.
 
 ## Artists page
 
@@ -288,6 +303,14 @@ Only the button creates an account.
 - The previews and the count come with `GET /artists` (`workCount`, `recentWorks`), not as a request per artist.
 - Rows are separate grids with fixed column widths, so the columns line up. Under 700px the previews and the count
   are hidden.
+- **Row menu (⋯)**, last column: ★ Follow / ⏱ Later / ✓ Seen (current one marked), Add note / Edit note, Remove from
+  artists. Closes on a click outside, Escape, or a choice. Status changes work as on the Library page
+  (`PATCH /artists/{id}/status`, optimistic, counts reload).
+- **Note:** shown under the handle on one line (the whole text in the tooltip) when there is one; a click on it, or
+  the menu, opens an editor under the row (`PATCH /artists/{id}/note`, up to 1024 characters; empty removes the
+  note). Ctrl/Cmd+Enter saves, Escape cancels. One editor at a time.
+- **Remove from artists:** Undo as on the Library page (the avatar and name dim; the status, previews, count and menu
+  give way to **Undo** in the same row, so its height stays; the time left runs along the bottom edge). `DELETE /artists/{id}` removes only the library entry for the artist: the works stay in the Library.
 
 ## Shared building blocks
 

@@ -33,6 +33,10 @@
     </div>
 }
 
+@if (actionError(); as message) {
+    <p class="action-error" role="alert">{{ message }}</p>
+}
+
 @if (works.error()) {
     <p class="state">Couldn't load your library. Try the refresh button.</p>
 } @else if (shown(); as result) {
@@ -69,13 +73,42 @@
 
 <!-- A work tile: the list and the similar results. -->
 <ng-template #tile let-work>
-    <li class="tile">
-        <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
-            @if (work.thumbnailUrl | proxiedImage; as src) {
-                <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
+    @let removing = removals.ids().has(work.id);
+    <li class="tile" [class.removing]="removing">
+        <div class="thumb-box">
+            <a class="thumb" [href]="work.url" target="_blank" rel="noopener" [attr.tabindex]="removing ? -1 : null">
+                @if (work.thumbnailUrl | proxiedImage; as src) {
+                    <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
+                }
+                <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
+            </a>
+            @if (removing) {
+                <div class="removed" [style.--undo-seconds]="undoSeconds + 's'">
+                    <span>Removed</span>
+                    <button type="button" class="undo" title="Undo (Ctrl+Z)" (click)="undoRemove(work)">Undo</button>
+                    <span class="countdown"></span>
+                </div>
+            } @else {
+                <div class="actions">
+                    @for (action of actions; track action.status) {
+                        <button
+                            type="button"
+                            [class.active]="work.status === action.status"
+                            [attr.data-status]="action.status"
+                            [attr.aria-pressed]="work.status === action.status"
+                            [title]="action.label"
+                            [attr.aria-label]="action.label"
+                            (click)="changeStatus(work, action.status)"
+                        >{{ action.icon }}</button>
+                    }
+                    <button type="button" class="delete" title="Remove from library" aria-label="Remove from library" (click)="remove(work)">
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                            <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                </div>
             }
-            <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
-        </a>
+        </div>
         <div class="title" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
         <a class="artist" [href]="work.artist.profileUrl" target="_blank" rel="noopener">
             {{ work.artist.displayName }}

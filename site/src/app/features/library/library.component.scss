@@ -49,6 +49,87 @@
 .thumb:hover img { transform: scale(1.03); }
 .thumb .status-badge { position: absolute; top: 6px; left: 6px; }
 
+// Status buttons over the bottom of the thumbnail: shown on hover or keyboard focus, always on touch screens.
+.thumb-box { position: relative; }
+.actions {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+    background: rgba(15, 15, 15, 0.82);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.thumb-box:hover .actions,
+.actions:focus-within { opacity: 1; }
+@media (hover: none) { .actions { opacity: 1; } }
+
+.actions button {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #bbb;
+    font-size: 15px;
+    cursor: pointer;
+}
+.actions button:hover { background: #2a2a2a; color: #fff; }
+.actions button.active[data-status='Liked'] { background: rgba(255, 77, 109, 0.85); color: #fff; }
+.actions button.active[data-status='Queued'] { background: rgba(59, 130, 246, 0.85); color: #fff; }
+.actions button.active[data-status='Disliked'] { background: #555; color: #fff; }
+.actions button.delete:hover { background: #4a1f1f; color: #fca5a5; }
+
+// Removed, until the DELETE goes (UNDO_MS): dimmed, no status badge, Undo and a shrinking line for the time left.
+// Dimming fades both ways (Undo too); the overlay fades in.
+.thumb, .title, .artist, .thumb .status-badge { transition: opacity 0.25s ease; }
+.tile.removing .thumb,
+.tile.removing .title,
+.tile.removing .artist { opacity: 0.35; }
+.tile.removing .thumb .status-badge { opacity: 0; }
+.removed {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    color: #eee;
+    animation: fade-in 0.25s ease;
+}
+.removed .undo {
+    padding: 5px 14px;
+    border: 1px solid #3b82f6;
+    border-radius: 6px;
+    background: #1e3a5f;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+.removed .undo:hover { background: #24497a; }
+.removed .countdown {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    width: 100%;
+    background: #3b82f6;
+    transform-origin: left;
+    animation: undo-countdown var(--undo-seconds) linear forwards;
+}
+
 .title { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist { display: block; font-size: 12px; color: #999; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist:hover { color: #ddd; }
