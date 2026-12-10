@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -28,12 +28,13 @@ interface ImportResult {
 
 // Account and data: sessions (where you are signed in, sign out of other devices), export the library as JSON and
 // import it back, clear works/artists by status, delete the account. Import previews first (a dry run on the server); the destructive actions ask for a confirmation in
-// place (clear) or the account's email (delete).
+// place (clear) or the account's email (delete). Clear waits UNDO_SECONDS before it is sent, so it can be undone.
 @Component({
     selector: 'app-settings',
     imports: [DatePipe, RouterLink],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.scss',
+    host: { '(window:beforeunload)': 'warnIfClearPending($event)' },
 })
 export default class SettingsComponent {
     private readonly http = inject(HttpClient);
@@ -83,6 +84,9 @@ export default class SettingsComponent {
         return { works, artists };
     });
     protected readonly canClear = computed(() => this.clearCounts().works + this.clearCounts().artists > 0);
+    // A confirmed clear that is not sent yet: Undo drops it; leaving the page in the app sends it at once.
+    protected readonly pendingClear = signal<PendingClear | null>(null);
+    private clearTimer: ReturnType<typeof setInterval> | null = null;
 
     // Delete account
     protected readonly deleteEmail = signal('');
@@ -250,13 +254,62 @@ export default class SettingsComponent {
         this.resetClear();
     }
 
-    protected async clear(): Promise<void> {
-        this.clearing.set(true);
+    constructor() {
+        // Navigating away inside the app (Library, Artists…) sends a pending clear rather than dropping it: the user
+        // confirmed it. Closing or reloading the tab asks first (warnIfClearPending); if they leave anyway, nothing
+        // is removed.
+        inject(DestroyRef).onDestroy(() => {
+            const pending = this.pendingClear();
+            this.stopClearTimer();
+            if (pending) void this.sendClear(pending);
+        });
+    }
+
+    // Confirmed: count down, then send. The selection is copied, so changing the checkboxes meanwhile does nothing.
+    protected startClear(): void {
+        this.confirmingClear.set(false);
+        this.clearResult.set(null);
         this.clearError.set(null);
+        this.pendingClear.set({
+            workStatuses: [...this.clearWorks()],
+            artistStatuses: [...this.clearArtists()],
+            ...this.clearCounts(),
+            secondsLeft: UNDO_SECONDS,
+        });
+        this.clearTimer = setInterval(() => {
+            const pending = this.pendingClear();
+            if (!pending) return this.stopClearTimer();
+            if (pending.secondsLeft > 1) {
+                this.pendingClear.set({ ...pending, secondsLeft: pending.secondsLeft - 1 });
+                return;
+            }
+            this.stopClearTimer();
+            this.pendingClear.set(null);
+            void this.sendClear(pending);
+        }, 1000);
+    }
+
+    protected undoClear(): void {
+        this.stopClearTimer();
+        this.pendingClear.set(null);
+        this.clearResult.set('Undone: nothing was removed.');
+    }
+
+    protected warnIfClearPending(e: BeforeUnloadEvent): void {
+        if (this.pendingClear()) e.preventDefault();
+    }
+
+    private stopClearTimer(): void {
+        if (this.clearTimer !== null) clearInterval(this.clearTimer);
+        this.clearTimer = null;
+    }
+
+    private async sendClear(pending: PendingClear): Promise<void> {
+        this.clearing.set(true);
         try {
             const result = await firstValueFrom(this.http.post<ClearResult>(`${environment.apiUrl}/me/library/clear`, {
-                workStatuses: [...this.clearWorks()],
-                artistStatuses: [...this.clearArtists()],
+                workStatuses: pending.workStatuses,
+                artistStatuses: pending.artistStatuses,
             }));
             this.clearResult.set(`Removed ${plural(result.worksDeleted, 'work')} and ${plural(result.artistsDeleted, 'artist')}.`);
             this.clearWorks.set(new Set());
@@ -266,7 +319,6 @@ export default class SettingsComponent {
             this.clearError.set("Couldn't clear. Try again.");
         } finally {
             this.clearing.set(false);
-            this.confirmingClear.set(false);
         }
     }
 
@@ -290,6 +342,16 @@ export default class SettingsComponent {
         this.clearResult.set(null);
         this.clearError.set(null);
     }
+}
+
+const UNDO_SECONDS = 10;
+
+interface PendingClear {
+    workStatuses: WorkStatus[];
+    artistStatuses: ArtistStatus[];
+    works: number;
+    artists: number;
+    secondsLeft: number;
 }
 
 function toggled<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {

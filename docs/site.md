@@ -220,9 +220,12 @@ the request fails.
   file without `dryRun`, then shows the result and reloads the counts. Not JSON, or not an export (`400`), shows an
   error instead of a preview.
 - **Clear library:** checkboxes per work status and artist status with their counts (`/me/stats`); "Clear
-  selected…" asks in place ("Remove 7 works and 3 artists? This can't be undone.") before
-  `POST /me/library/clear`, then shows how many were removed and reloads the counts. Disabled while the selection
-  has nothing to remove. Pixiv bookmarks are not touched.
+  selected…" asks in place ("Remove 7 works and 3 artists? You can undo it for a few seconds."). Remove starts a
+  10-second countdown ("Removing … in 7 s…" with **Undo**); only then `POST /me/library/clear` is sent, the result
+  shown and the counts reloaded. Undo drops it before anything is sent. The selection is copied when Remove is
+  pressed and the checkboxes are disabled meanwhile. Leaving Settings inside the app sends the pending clear at once
+  (it was confirmed); closing or reloading the tab asks first (`beforeunload`), and if the user leaves anyway
+  nothing is removed. Disabled while the selection has nothing to remove. Pixiv bookmarks are not touched.
 - **Delete account:** enabled once the account's email is typed (any case). `DELETE /me { email }`, then
   `AuthService.accountDeleted()`: clears the session and goes to `/sign-in` with `state: { signedOut: true }`, so
   Google's automatic sign-in is off, as after Sign out.
