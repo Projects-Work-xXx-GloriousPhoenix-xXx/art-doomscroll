@@ -1,0 +1,138 @@
+# User guide
+
+How to use art-doomscroll: the extension on Pixiv and the [site](https://art-doomscroll.onrender.com).
+Installation is in the [README](../README.md#install).
+
+- [Signing in](#signing-in)
+- [Statuses](#statuses)
+- [The panel on Pixiv](#the-panel-on-pixiv)
+- [Hotkeys](#hotkeys)
+- [Later buttons on thumbnails](#later-buttons-on-thumbnails)
+- [Pixiv's own buttons](#pixivs-own-buttons)
+- [Undo](#undo)
+- [Queue mode](#queue-mode)
+- [The site](#the-site)
+- [Settings](#settings)
+- [Questions](#questions)
+
+## Signing in
+
+Click the extension's icon in the toolbar → **Sign in with Google**. The popup then shows your account,
+**Open library** (the site, already signed in) and **Sign out**.
+
+The server is on a free plan: if nobody has used it for a while, the first sign-in can take up to a minute while it
+starts. The popup shows that it is waiting.
+
+## Statuses
+
+| | | |
+|---|---|---|
+| **Works** | ⏱ **Later** — look at it properly later | ♥ **Like** · ✕ **Dislike** |
+| **Artists** | ⏱ **Later** — check out their other works | ★ **Follow** · ✓ **Seen** — looked, not for me |
+
+Dislike and Seen are worth setting too: the site shows them, so you know what you have already been through.
+
+## The panel on Pixiv
+
+On an artwork page a panel appears in the bottom-right corner:
+
+```text
+┌──────────────────────────────────────────┐
+│ Night city                            ⌨  │   hover ⌨ for the list of hotkeys
+│ by Artist B              In library ›    │   the artist's works on the site
+│ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │   the artist
+│ [ ⏱ Later ] [ ♥ Like ] [ ✕ Dislike ]     │   the work
+└──────────────────────────────────────────┘
+```
+
+- Click a status to set it; the active one is highlighted. Click it again to remove the work (or artist) from
+  your library.
+- The panel already knows what you have saved: open a work you liked last week and **♥ Like** is lit.
+- On an artist's profile page only the artist row is shown.
+- **In library ›** appears once the artist is saved and opens their works on the site.
+
+## Hotkeys
+
+| | Later | Like / Follow | Dislike / Seen |
+|---|---|---|---|
+| Work | `Q` | `L` | `D` |
+| Artist | `Shift+Q` | `Shift+F` | `Shift+S` |
+
+- `N` / `Shift+N` (or `Shift+→` / `Shift+←`): next / previous work in the [queue](#queue-mode).
+- `Ctrl+Z`: [undo](#undo) the last change, while the undo bar is shown.
+- Hotkeys work in any keyboard layout and are ignored while you type (comments, search).
+- Pressing a status key twice does not remove anything; removing is a click on the active button.
+
+## Later buttons on thumbnails
+
+Thumbnails and artist cards all over Pixiv (recommendations, the author's other works, feeds, profiles) get a small
+**⏱ Later** button: save a work or an artist for later without opening it. Clicking **✓ Queued** right after undoes
+it. Thumbnails of works already in your library show their status (**✓ Liked**).
+
+## Pixiv's own buttons
+
+Pixiv's bookmark (♥) and **Follow** buttons save to your library too: bookmarking a work makes it **Liked**,
+following an artist sets **★ Follow**. The other way round, **♥ Like** in the panel (or `L`) also bookmarks
+the work on Pixiv. Dislike and removing a Like do not touch Pixiv's bookmarks.
+
+## Undo
+
+After a change in the panel an undo bar shows for 8 seconds:
+
+```text
+┌──────────────────────────────────────────┐
+│ Work: ⏱ Later → ♥ Like          [ Undo ] │
+└──────────────────────────────────────────┘
+```
+
+**Undo** or `Ctrl+Z` puts things back: the previous status, or the work is removed if it was just saved, or a
+removed work comes back with its dates (and an artist with their note). Changes made with Pixiv's own buttons
+have no undo: it would not undo the bookmark on Pixiv.
+
+## Queue mode
+
+Everything saved as **⏱ Later** forms a queue, oldest first. When it is not empty, a bar above the panel shows it:
+
+```text
+┌──────────────────────────────────────────┐
+│ [ ‹ ]        3 left in queue      [ › ]  │   "2 of 3" on a queued work
+└──────────────────────────────────────────┘
+```
+
+Press `N` (or **›**) to open the first queued work, decide — `L`, `D`, follow the artist — and press `N` again for
+the next one. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
+
+## The site
+
+[art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — sign in with the same Google account
+(or use **Open library** in the extension's popup).
+
+- **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
+  pages. A tile opens the work on Pixiv.
+- **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
+  shows only that artist's works in the Library.
+- **Search** finds Japanese titles and names from romaji too (`mi` also finds `み`, `ミ`) and suggests similar
+  results for typos.
+- **Refresh** (or `R`) reloads after changes made in the extension.
+
+## Settings
+
+The account menu (your avatar, top right) → **Settings**:
+
+- **Sessions:** where you are signed in (site and extension, browser and system). Sign out a device, or all
+  other devices at once.
+- **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
+  to choose it. You see what will be added before anything changes; what you already have keeps its status
+  unless you tick "Update statuses and notes that are newer in the file".
+- **Clear library:** remove works and artists by status. You have 10 seconds to undo.
+- **Delete account:** removes the account and the whole library. Export first if you want a copy.
+
+## Questions
+
+**The panel does not appear.** Reload the Pixiv tab once after installing or updating the extension. The panel is
+shown on artwork and profile pages only.
+
+**The buttons are replaced with "Sign in via the extension popup".** You are signed out (or the session was ended
+from Settings → Sessions). Sign in from the popup.
+
+**Something looks wrong or broke.** Open an [issue](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/issues).
