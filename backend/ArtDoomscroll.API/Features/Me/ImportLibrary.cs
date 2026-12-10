@@ -20,10 +20,13 @@ public static class ImportLibrary
     public record Request(int? Version, List<FileWork?>? Works, List<FileArtist?>? Artists);
     public record FileWork(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl,
         WorkStatus? Status, DateTime? AddedAt, DateTime? UpdatedAt, FileWorkArtist? Artist);
-    public record FileWorkArtist(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName);
+    // AvatarUrl: optional, files from before it was exported have none.
+    public record FileWorkArtist(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName,
+        string? AvatarUrl = null);
     public record FileArtist(string? DisplayName, ArtistStatus? Status, string? Note, DateTime? AddedAt,
         DateTime? UpdatedAt, List<FileProfile?>? Profiles);
-    public record FileProfile(Platform? Platform, string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName);
+    public record FileProfile(Platform? Platform, string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName,
+        string? AvatarUrl = null);
 
     public record Counts(int Added, int Updated, int Unchanged, int Skipped);
     public record Response(bool DryRun, Counts Works, Counts Artists);
@@ -106,9 +109,15 @@ public static class ImportLibrary
                 db.Artists.Add(newArtist);
                 artistId = newArtist.Id;
             }
-            foreach (var fp in fileProfiles.Where(p => !profiles.ContainsKey((p.Platform!.Value, p.ExternalId!))))
+            foreach (var fp in fileProfiles)
             {
-                var profile = NewProfile(fp.Platform!.Value, fp.ExternalId!, fp.ProfileUrl!, fp.Handle, fp.DisplayName);
+                // Known profile: only fill a missing avatar (a profile saved from a page without one, or an import).
+                if (profiles.TryGetValue((fp.Platform!.Value, fp.ExternalId!), out var known))
+                {
+                    known.AvatarUrl ??= fp.AvatarUrl;
+                    continue;
+                }
+                var profile = NewProfile(fp.Platform!.Value, fp.ExternalId!, fp.ProfileUrl!, fp.Handle, fp.DisplayName, fp.AvatarUrl);
                 profile.ArtistId = artistId.Value;
                 db.ArtistProfiles.Add(profile);
                 profiles[(profile.Platform, profile.ExternalId)] = profile;
@@ -164,11 +173,12 @@ public static class ImportLibrary
                 var a = fileWork.Artist!;
                 if (!profiles.TryGetValue((platform, a.ExternalId!), out var profile))
                 {
-                    profile = NewProfile(platform, a.ExternalId!, a.ProfileUrl!, a.Handle, a.DisplayName);
+                    profile = NewProfile(platform, a.ExternalId!, a.ProfileUrl!, a.Handle, a.DisplayName, a.AvatarUrl);
                     var artist = new Artist { DisplayName = a.DisplayName ?? a.Handle ?? a.ExternalId!, Profiles = [profile] };
                     db.Artists.Add(artist);
                     profiles[(platform, profile.ExternalId)] = profile;
                 }
+                else profile.AvatarUrl ??= a.AvatarUrl;
                 work = new Work
                 {
                     Platform = platform,
@@ -222,13 +232,14 @@ public static class ImportLibrary
         !string.IsNullOrWhiteSpace(displayName) ? displayName : profile.DisplayName ?? profile.Handle ?? profile.ExternalId!;
 
     private static ArtistProfile NewProfile(Platform platform, string externalId, string profileUrl, string? handle,
-        string? displayName) => new()
+        string? displayName, string? avatarUrl) => new()
     {
         Platform = platform,
         ExternalId = externalId,
         ProfileUrl = profileUrl,
         Handle = handle,
         DisplayName = displayName,
+        AvatarUrl = avatarUrl,
     };
 
     private sealed class Tally

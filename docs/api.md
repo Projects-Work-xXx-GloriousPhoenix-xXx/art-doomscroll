@@ -81,15 +81,18 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - **Account data (Settings on the site).**
   - `GET /me/export`: `{ version: 1, exportedAt, user { displayName, email, createdAt }, works [...], artists [...] }` with
     `Content-Disposition: attachment; filename="art-doomscroll-<date>.json"`. A work has its platform, external id,
-    url, title, thumbnail, status, added/updated dates and its artist profile (external id, url, handle, name);
-    an artist has its name, status, note, dates and profiles. Oldest first. `version` is the file format
+    url, title, thumbnail, status, added/updated dates and its artist profile (external id, url, handle, name,
+    avatar); an artist has its name, status, note, dates and profiles (with `avatarUrl`). Oldest first. `version` is the file format
     (`ExportLibrary.FormatVersion`): raise it on an incompatible change, import checks it.
   - `POST /me/import?preferNewer=false&dryRun=false`, body: an export file →
     `{ dryRun, works { added, updated, unchanged, skipped }, artists { ... } }`. A merge, never a replace:
     - entries missing from the library are added with the file's status, note and added/updated dates;
     - entries already there keep the user's status and note, unless `preferNewer` and the file's `updatedAt` is later;
     - works and artist profiles missing from the shared catalog are created from the file (an exported artist with
-      several profiles stays one artist); existing catalog rows are not changed;
+      several profiles stays one artist); existing catalog rows are not changed, except that a profile without an
+      avatar gets the file's `avatarUrl` (optional: older files have none);
+    - the extension's Import from Pixiv sends its own file in this format (bookmarks and followed artists, see
+      [extension.md](extension.md#import-from-pixiv));
     - entries without the required fields (platform, external id, url; a work's artist id and url; at least one
       valid profile for an artist) are skipped and counted; repeated entries count once;
     - one transaction. `dryRun` runs the same import and rolls it back: the preview the site shows before
