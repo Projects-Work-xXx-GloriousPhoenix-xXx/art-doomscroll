@@ -28,6 +28,7 @@ public static class RevokeReason
     public const string SignedOut = "SignedOut";
     public const string SignedOutRemotely = "SignedOutRemotely";
     public const string ReuseDetected = "ReuseDetected";
+    public const string AccountDeleted = "AccountDeleted";
 }
 
 public static class SessionClient

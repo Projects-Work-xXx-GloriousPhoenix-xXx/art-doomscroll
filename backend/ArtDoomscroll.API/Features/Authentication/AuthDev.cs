@@ -1,6 +1,7 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Authentication;
 
@@ -13,6 +14,10 @@ public static class AuthDev
     private static async Task<IResult> Handle(AppDoomscrollDbContext db, TokenService tokens, HttpContext http,
         CancellationToken ct, bool cookie = false)
     {
+        // The dev user is never left scheduled for deletion: signing in restores it, as the site's Restore does.
+        await db.Users
+            .Where(u => u.Id == DevCurrentUser.DevUserId && u.DeletionScheduledAt != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.DeletionScheduledAt, (DateTime?)null), ct);
         var issued = tokens.Issue(DevCurrentUser.DevUserId,
             tokens.NewSession(cookie ? SessionClient.Site : SessionClient.Dev, http.Request));
         await db.SaveChangesAsync(ct);

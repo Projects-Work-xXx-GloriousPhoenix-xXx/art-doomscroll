@@ -16,7 +16,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209191119_AddSessions";
+    public override string LastMigrationId => "20261210184041_AddAccountDeletion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -154,6 +154,9 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DeletionScheduledAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("DisplayName")

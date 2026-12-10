@@ -1,12 +1,13 @@
+import { DatePipe } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { AuthService } from '../../core/auth.service';
+import { AuthService, DeletionScheduledError } from '../../core/auth.service';
 import { loadGoogleIdentity } from '../../core/google-identity';
 
 @Component({
     selector: 'app-sign-in',
-    imports: [RouterLink],
+    imports: [DatePipe, RouterLink],
     templateUrl: './sign-in.component.html',
     styleUrl: './sign-in.component.scss',
 })
@@ -16,7 +17,12 @@ export default class SignInComponent implements AfterViewInit {
     private readonly button = viewChild.required<ElementRef<HTMLElement>>('googleButton');
 
     protected readonly error = signal<string | null>(null);
-    protected readonly endedRemotely = inject(AuthService).endedRemotely;
+    protected readonly endedReason = inject(AuthService).endedReason;
+    // Just deleted in Settings: the date it will be deleted (from the navigation state).
+    protected readonly deletionAt: string | null = history.state?.deletionAt ?? null;
+    // A sign-in found the account scheduled for deletion: offer to restore it with the same ID token.
+    protected readonly restoreOffer = signal<{ idToken: string; deletionAt: string } | null>(null);
+    protected readonly restoring = signal(false);
 
     async ngAfterViewInit(): Promise<void> {
         if (await this.auth.ensureSession()) {
@@ -56,19 +62,46 @@ export default class SignInComponent implements AfterViewInit {
 
         // After an explicit Sign out, signing straight back in would undo it: disableAutoSelect turns automatic
         // sign-in off (Google keeps that in its g_state cookie) until the user signs in with the button again.
-        if (history.state?.signedOut || this.auth.endedRemotely()) {
+        if (history.state?.signedOut || this.auth.endedReason()) {
             google.accounts.id.disableAutoSelect();
         } else {
             google.accounts.id.prompt();
         }
     }
 
+    protected async restore(): Promise<void> {
+        const offer = this.restoreOffer();
+        if (!offer) return;
+        this.restoring.set(true);
+        this.error.set(null);
+        try {
+            await this.auth.signInWithGoogle(offer.idToken, true, true);
+            await this.router.navigateByUrl('/library');
+        } catch {
+            // Most likely the ID token expired (an hour): a new sign-in brings the offer back.
+            this.restoreOffer.set(null);
+            this.error.set("Couldn't restore the account. Sign in again to try once more.");
+        } finally {
+            this.restoring.set(false);
+        }
+    }
+
+    protected cancelRestore(): void {
+        this.restoreOffer.set(null);
+    }
+
     private async onCredential(idToken: string, createAccount: boolean): Promise<void> {
         this.error.set(null);
+        this.restoreOffer.set(null);
         try {
             await this.auth.signInWithGoogle(idToken, createAccount);
             await this.router.navigateByUrl('/library');
-        } catch {
+        } catch (e) {
+            // Scheduled for deletion: ask, also after an automatic sign-in (restoring takes a click).
+            if (e instanceof DeletionScheduledError) {
+                this.restoreOffer.set({ idToken: e.idToken, deletionAt: e.deletionAt });
+                return;
+            }
             // A failed automatic sign-in (no account any more) is silent: the button is there.
             if (createAccount) this.error.set("Couldn't sign in. Try again.");
         }

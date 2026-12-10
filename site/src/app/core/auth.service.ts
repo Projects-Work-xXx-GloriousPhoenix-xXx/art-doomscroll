@@ -18,6 +18,17 @@ interface TokenResponse {
     accessTokenExpiresAt: string;
 }
 
+// POST /auth/google refused the sign-in: the account is scheduled for deletion (Settings → Delete account). The
+// sign-in page offers to restore it with the same ID token (signInWithGoogle(idToken, true, true)).
+export class DeletionScheduledError extends Error {
+    constructor(readonly idToken: string, readonly deletionAt: string) {
+        super('Account scheduled for deletion');
+    }
+}
+
+// Why the last session ended without a Sign out here; the sign-in page says so and keeps automatic sign-in off.
+export type EndedReason = 'remotely' | 'accountDeleted';
+
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
 const REFRESH_LOCK = 'art-doomscroll-refresh';
 
@@ -32,18 +43,28 @@ export class AuthService {
     private restoring: Promise<boolean> | null = null;
 
     readonly user = signal<Me | null>(null);
-    // The session was ended from another device (Settings → Sessions there): the refresh said so. The sign-in page
-    // then keeps Google's automatic sign-in off and says why, instead of signing straight back in.
-    readonly endedRemotely = signal(false);
+    // The session was ended elsewhere: from another device (Settings → Sessions there) or by deleting the account in
+    // another tab. The refresh said so. The sign-in page then keeps Google's automatic sign-in off and says why,
+    // instead of signing straight back in.
+    readonly endedReason = signal<EndedReason | null>(null);
 
     // createAccount: false for Google's automatic sign-in, which only signs in to an existing account (a deleted
-    // account must not be recreated without a click).
-    async signInWithGoogle(idToken: string, createAccount = true): Promise<void> {
-        this.endedRemotely.set(false);
-        const tokens = await firstValueFrom(
-            this.http.post<TokenResponse>(
-                `${environment.apiUrl}/auth/google`, { idToken, cookie: true, createAccount }, this.authOptions()),
-        );
+    // account must not be recreated without a click). restore: the user chose to restore an account scheduled for
+    // deletion; without it such an account throws DeletionScheduledError.
+    async signInWithGoogle(idToken: string, createAccount = true, restore = false): Promise<void> {
+        let tokens: TokenResponse;
+        try {
+            tokens = await firstValueFrom(
+                this.http.post<TokenResponse>(`${environment.apiUrl}/auth/google`,
+                    { idToken, cookie: true, createAccount, restore }, this.authOptions()),
+            );
+        } catch (e) {
+            if (e instanceof HttpErrorResponse && e.status === 403 && e.error?.reason === 'deletionScheduled') {
+                throw new DeletionScheduledError(idToken, e.error.deletionAt);
+            }
+            throw e;
+        }
+        this.endedReason.set(null);
         this.setAccess(tokens);
         await this.loadUser();
     }
@@ -85,11 +106,11 @@ export class AuthService {
         }
     }
 
-    // After DELETE /me: the server has ended every session and cleared the cookie. Like Sign out, the sign-in page
-    // then turns Google's automatic sign-in off.
-    async accountDeleted(): Promise<void> {
+    // After DELETE /me: the account is scheduled for deletion, the server has ended every session and cleared the
+    // cookie. Like Sign out, the sign-in page then turns Google's automatic sign-in off, and it shows the date.
+    async accountDeleted(deletionAt: string): Promise<void> {
         this.clear();
-        await this.router.navigateByUrl('/sign-in', { state: { signedOut: true } });
+        await this.router.navigateByUrl('/sign-in', { state: { signedOut: true, deletionAt } });
     }
 
     expire(): void {
@@ -125,7 +146,8 @@ export class AuthService {
             return tokens.accessToken;
         } catch (e) {
             if (e instanceof HttpErrorResponse && e.status === 401) {
-                if (e.error?.reason === 'signedOutRemotely') this.endedRemotely.set(true);
+                if (e.error?.reason === 'signedOutRemotely') this.endedReason.set('remotely');
+                if (e.error?.reason === 'accountDeleted') this.endedReason.set('accountDeleted');
                 this.clear();
                 return null;
             }

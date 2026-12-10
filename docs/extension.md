@@ -550,8 +550,11 @@ Refresh rules (the backend revokes all sessions when a refresh token is reused):
   sends the new token, not the old one.
 - The session is removed only on `401` from `/auth/refresh`. Network errors and `5xx` keep it, so a backend restart
   does not sign the user out.
-- A `401` with `reason: "signedOutRemotely"` (the session was ended on the site, Settings → Sessions) also turns
-  silent sign-in off, as Sign out in the popup does: otherwise the extension would sign straight back in.
+- A `401` with `reason: "signedOutRemotely"` (the session was ended on the site, Settings → Sessions) or
+  `"accountDeleted"` (the account was deleted there) also turns silent sign-in off, as Sign out in the popup does:
+  otherwise the extension would sign straight back in.
+- Signing in to an account scheduled for deletion (`403`, `reason: "deletionScheduled"`) fails with "This account is
+  scheduled for deletion on <date>. Sign in on the site to restore it." in the popup: restoring is only on the site.
 
 ### Sign out
 

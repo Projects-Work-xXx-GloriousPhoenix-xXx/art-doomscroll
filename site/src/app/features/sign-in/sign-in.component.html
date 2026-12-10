@@ -1,10 +1,31 @@
 <section class="sign-in">
     <h1>art-doomscroll</h1>
     <p>Your library of works and artists saved from Pixiv.<br>Sign in to see it.</p>
-    @if (endedRemotely()) {
+    @if (deletionAt) {
+        <p class="notice">
+            Your account will be deleted on {{ deletionAt | date: 'longDate' }}.<br>
+            Sign in before then to restore it.
+        </p>
+    } @else if (endedReason() === 'accountDeleted') {
+        <p class="notice">This account is scheduled for deletion.<br>Sign in to restore it.</p>
+    } @else if (endedReason() === 'remotely') {
         <p class="notice">You were signed out from another device.</p>
     }
-    <div #googleButton class="google-button"></div>
+    @if (restoreOffer(); as offer) {
+        <div class="restore">
+            <p>
+                This account is scheduled for deletion on <strong>{{ offer.deletionAt | date: 'longDate' }}</strong>.
+                Restore it, with your whole library?
+            </p>
+            <div class="restore-actions">
+                <button type="button" (click)="cancelRestore()" [disabled]="restoring()">Cancel</button>
+                <button type="button" class="primary" (click)="restore()" [disabled]="restoring()">
+                    {{ restoring() ? 'Restoring…' : 'Restore account' }}
+                </button>
+            </div>
+        </div>
+    }
+    <div #googleButton class="google-button" [hidden]="!!restoreOffer()"></div>
     @if (error()) {
         <p class="error">{{ error() }}</p>
     }

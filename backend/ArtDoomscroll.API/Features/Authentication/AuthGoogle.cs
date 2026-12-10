@@ -11,7 +11,9 @@ public static class AuthGoogle
 {
     // CreateAccount: false for automatic sign-ins (the extension's silent one, the site's auto-select): they only
     // sign in to an existing account, so an account deleted in Settings is not recreated behind the user's back.
-    public record Request(string? IdToken, bool Cookie = false, bool CreateAccount = true);
+    // Restore: the account is scheduled for deletion (AccountDeletion) and the user chose to restore it; without it
+    // such an account gets 403 { reason: "deletionScheduled", deletionAt } and no session.
+    public record Request(string? IdToken, bool Cookie = false, bool CreateAccount = true, bool Restore = false);
     public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string? RefreshToken);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/google", Handle).AllowAnonymous();
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, IOptions<GoogleOptions> google, CancellationToken ct)
@@ -71,6 +73,11 @@ public static class AuthGoogle
         else
         {
             user = userLogin.User;
+            if (user.DeletionScheduledAt is { } deletionAt)
+            {
+                if (!req.Restore) return AccountDeletion.Scheduled(deletionAt);
+                user.DeletionScheduledAt = null;
+            }
             user.DisplayName = name ?? email;
             user.Email = email;
             user.AvatarUrl = picture;

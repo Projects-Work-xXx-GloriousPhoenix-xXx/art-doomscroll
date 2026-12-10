@@ -43,7 +43,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
 ├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
-├── DELETE /me                                   [done]     delete the account and everything of it; body { email } confirms
+├── DELETE /me                                   [done]     schedule the account for deletion in 30 days; body { email } confirms
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
 └── POST   /me/sessions/end-others               [done]     end every session but the current one → { ended, currentKept }
@@ -99,10 +99,10 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[] }` →
     `{ worksDeleted, artistsDeleted }`, in one transaction. Both lists empty or missing → `400`. Removes only the
     user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay.
-  - `DELETE /me { email }`: the email must equal the account's (trimmed, case-insensitive), else `400`. Deletes the
-    user row; the database cascades to library entries, sign-in links and refresh tokens, so every session fails at
-    its next refresh. Clears the refresh cookie, `204`. Access tokens already issued live up to 15 minutes and find
-    nothing (`GET /me` → `401`). The shared works and artists (public platform data) stay.
+  - `DELETE /me { email }`: the email must equal the account's (trimmed, case-insensitive), else `400`. Nothing is
+    deleted yet (see **Account deletion** below): sets `Users.DeletionScheduledAt` to now + 30 days and revokes every
+    refresh token (`AccountDeleted`), in one transaction. Clears the refresh cookie → `200 { deletionAt }`. Access
+    tokens already issued live up to 15 minutes and still see the library until they expire.
 - Re-saving an existing artist or work never resets its status; status changes only when `status` is passed explicitly.
 - `POST` returns `201 Created` for a new entry in the user's library, `200 OK` if it was already there.
 - List filters are optional and combined with AND; no filter means no restriction.
@@ -131,6 +131,19 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   sign-ins (the extension's silent one, the site's auto-select) send it, so a deleted account is created again only
   by a click on a sign-in button.
   Name, email and avatar are refreshed from Google on every sign-in.
+- **Account deletion** (`Auth/AccountDeletion.cs`, migration `AddAccountDeletion`). `DELETE /me` only schedules it,
+  30 days ahead (`GracePeriod`). Meanwhile:
+  - `POST /auth/google` for that account (automatic or not) → `403 { title: "Account scheduled for deletion",
+    reason: "deletionScheduled", deletionAt }`, no session. With `restore: true` (the site's "Restore account", the
+    same ID token) it clears `DeletionScheduledAt` and signs in as usual: the library is untouched.
+  - `/auth/refresh` with a token revoked by the deletion → `401 { reason: "accountDeleted" }`: clients keep automatic
+    sign-in off, as for `signedOutRemotely`.
+  - `/auth/handoff/redeem` → `401` (no new session from the extension's still-valid access token).
+  - `/auth/dev` restores the dev user if it is scheduled, so a test of Delete account does not lose it.
+  - **`PurgeDeletedAccounts`** (hosted service): a minute after start, then every 6 hours, deletes users whose
+    `DeletionScheduledAt` has passed. The user row cascades to library entries, sign-in links and refresh tokens; the
+    shared works and artists stay. Failures (paused database) are logged and retried at the next tick. The Render
+    service is kept awake, so it runs; any API instance (also a developer's, on the shared database) may do it.
 - `/auth/google`, `/auth/refresh` and `/auth/dev` return `{ accessToken, accessTokenExpiresAt, refreshToken }`.
 - **Two ways to carry the refresh token:**
   - body (the extension): sent and received in JSON;

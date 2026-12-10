@@ -37,7 +37,11 @@ public static class AuthHandoff
         if (string.IsNullOrWhiteSpace(req.Code)) return Results.Unauthorized();
 
         var userId = codes.Redeem(req.Code);
-        if (userId is null || !await db.Users.AnyAsync(u => u.Id == userId, ct)) return Results.Unauthorized();
+        // An account scheduled for deletion gets no new session (its extension's access token may still be valid).
+        if (userId is null || !await db.Users.AnyAsync(u => u.Id == userId && u.DeletionScheduledAt == null, ct))
+        {
+            return Results.Unauthorized();
+        }
 
         var issued = tokens.Issue(userId.Value, tokens.NewSession(SessionClient.Site, http.Request));
         await db.SaveChangesAsync(ct);

@@ -208,9 +208,10 @@ the request fails.
   Sign out on another row → `DELETE /me/sessions/{id}`; on this device it is the normal Sign out. "Sign out of all
   other devices" (shown when there are others) asks in place, then `POST /me/sessions/end-others`; if the server
   could not keep the current session (`currentKept: false`), the site signs out too.
-- **Ended from another device:** when `/auth/refresh` answers `401` with `reason: "signedOutRemotely"`,
-  `AuthService.endedRemotely` is set; the sign-in page then says "You were signed out from another device." and keeps
-  Google's automatic sign-in off, as after Sign out. A sign-in clears the flag.
+- **Ended elsewhere:** when `/auth/refresh` answers `401` with `reason: "signedOutRemotely"` or `"accountDeleted"`,
+  `AuthService.endedReason` is set (`remotely` / `accountDeleted`); the sign-in page then says "You were signed out
+  from another device." or "This account is scheduled for deletion." and keeps Google's automatic sign-in off, as
+  after Sign out. A sign-in clears it.
 - **Export:** "Download JSON" fetches `GET /me/export` as a blob (with the bearer token, so not a plain link) and
   saves it as `art-doomscroll-<date>.json`.
 - **Import:** drop a file anywhere on the Export and import card (it is highlighted while a file is dragged
@@ -226,9 +227,16 @@ the request fails.
   pressed and the checkboxes are disabled meanwhile. Leaving Settings inside the app sends the pending clear at once
   (it was confirmed); closing or reloading the tab asks first (`beforeunload`), and if the user leaves anyway
   nothing is removed. Disabled while the selection has nothing to remove. Pixiv bookmarks are not touched.
-- **Delete account:** enabled once the account's email is typed (any case). `DELETE /me { email }`, then
-  `AuthService.accountDeleted()`: clears the session and goes to `/sign-in` with `state: { signedOut: true }`, so
-  Google's automatic sign-in is off, as after Sign out.
+- **Delete account:** enabled once the account's email is typed (any case). `DELETE /me { email }` schedules the
+  deletion 30 days ahead (see [api.md](api.md), Account deletion), then `AuthService.accountDeleted(deletionAt)`:
+  clears the session and goes to `/sign-in` with `state: { signedOut: true, deletionAt }`, so Google's automatic
+  sign-in is off, as after Sign out, and the page says "Your account will be deleted on <date>. Sign in before then
+  to restore it."
+- **Restore:** a sign-in (button or automatic) to an account scheduled for deletion gets `403
+  { reason: "deletionScheduled", deletionAt }`; `signInWithGoogle` throws `DeletionScheduledError` with the ID
+  token, and the sign-in page replaces the Google button with "This account is scheduled for deletion on <date>.
+  Restore it, with your whole library?" **Restore account** sends the same ID token with `restore: true`; Cancel
+  brings the button back. A failed restore (the ID token lasts an hour) asks to sign in again.
 
 **No account recreated by itself.** The sign-in page passes `createAccount: false` to `POST /auth/google` when
 Google signed in without a click (`select_by` is `auto` or `fedcm_auto`); a failed automatic sign-in shows no error.

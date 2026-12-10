@@ -147,6 +147,14 @@ async function googleSignInSteps(interactive: boolean, onServerStep: () => Promi
         // Silent sign-in never creates an account: after "Delete account" on the site it must not come back.
         body: JSON.stringify({ idToken, createAccount: interactive }),
     }));
+    if (res.status === 403) {
+        // Deleted in the site's Settings and not purged yet: restoring is offered only on the site.
+        const body = await res.clone().json().catch(() => null);
+        if (body?.reason === 'deletionScheduled') {
+            const date = new Date(body.deletionAt).toLocaleDateString(undefined, { dateStyle: 'long' });
+            throw new Error(`This account is scheduled for deletion on ${date}. Sign in on the site to restore it.`);
+        }
+    }
     if (!res.ok) throw new ApiError(res.status, await res.text());
 
     const user: AuthUser = { name: claims.name ?? claims.email, email: claims.email, picture: claims.picture };
@@ -212,9 +220,10 @@ async function doRefresh(): Promise<Tokens | null> {
     });
 
     if (res.status === 401) {
-        // Ended from the site (Settings → Sessions): like Sign out here, so silent sign-in does not undo it.
+        // Ended from the site (Settings → Sessions, or the account deleted there): like Sign out here, so silent
+        // sign-in does not undo it.
         const body = await res.json().catch(() => null);
-        if (body?.reason === 'signedOutRemotely') await signedOutByUserItem.setValue(true);
+        if (body?.reason === 'signedOutRemotely' || body?.reason === 'accountDeleted') await signedOutByUserItem.setValue(true);
         await sessionItem.removeValue();
         return null;
     }
