@@ -13,6 +13,7 @@ Installation is in the [README](../README.md#install).
 - [Queue mode](#queue-mode)
 - [The site](#the-site)
 - [Settings](#settings)
+- [Import from Pixiv](#import-from-pixiv)
 - [Questions](#questions)
 
 ## Signing in
@@ -124,10 +125,24 @@ The account menu (your avatar, top right) → **Settings**:
 - **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
+- **Import from Pixiv:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
   Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
   want a copy.
+
+## Import from Pixiv
+
+Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import from
+Pixiv** (or Settings on the site → *Import from Pixiv*). Pixiv opens with a dialog:
+
+1. Choose what to import — public bookmarks, private bookmarks, followed artists — with their counts.
+2. The extension reads them from Pixiv (a progress bar; a few thousand bookmarks take under a minute).
+3. You see what is new and what is already in your library; nothing has changed yet.
+4. **Import:** bookmarks become ♥ **Liked**, followed artists ★ **Follow**. What you already had keeps its status,
+   so a bookmarked work you disliked stays disliked. Deleted works are skipped.
+
+You need to be signed in to both Pixiv and the extension. Importing again later only adds what is new.
 
 ## Questions
 

@@ -3,6 +3,7 @@ import { setArtistStatus, setWorkStatus } from "@/utils/actions";
 import { isQueuedWorkOpen, openQueued } from "@/utils/queue";
 import { getState } from "@/utils/state";
 import { currentUndo, undoLast, UNDO_MS } from "@/utils/undo";
+import { isPixivImportOpen } from "@/components/pixiv-import/pixiv-import";
 
 export const UNDO_HINT = `Ctrl+Z — undo the last change (for ${UNDO_MS / 1000} s)`;
 
@@ -32,7 +33,7 @@ export const bindings: Binding[] = [
 ];
 
 export function handleHotkey(e: KeyboardEvent, platform: Platform) {
-    if (isTyping(e.target)) return;
+    if (isTyping(e.target) || isPixivImportOpen()) return;
     // Ctrl+Z (Cmd+Z): ours only while the undo bar is shown; otherwise the page keeps it.
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && currentUndo()) {
         e.preventDefault();

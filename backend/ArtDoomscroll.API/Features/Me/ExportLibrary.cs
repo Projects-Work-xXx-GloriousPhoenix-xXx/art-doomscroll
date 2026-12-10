@@ -17,10 +17,11 @@ public static class ExportLibrary
     public record Account(string DisplayName, string Email, DateTime CreatedAt);
     public record ExportedWork(Platform Platform, string ExternalId, string Url, string? Title, string? ThumbnailUrl,
         WorkStatus Status, DateTime AddedAt, DateTime UpdatedAt, WorkArtist Artist);
-    public record WorkArtist(string ExternalId, string ProfileUrl, string? Handle, string? DisplayName);
+    public record WorkArtist(string ExternalId, string ProfileUrl, string? Handle, string? DisplayName, string? AvatarUrl);
     public record ExportedArtist(string DisplayName, ArtistStatus Status, string? Note, DateTime AddedAt,
         DateTime UpdatedAt, List<Profile> Profiles);
-    public record Profile(Platform Platform, string ExternalId, string ProfileUrl, string? Handle, string? DisplayName);
+    public record Profile(Platform Platform, string ExternalId, string ProfileUrl, string? Handle, string? DisplayName,
+        string? AvatarUrl);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/me/export", Handle);
     private static async Task<IResult> Handle(AppDoomscrollDbContext db, ICurrentUser currentUser, HttpContext http,
@@ -41,7 +42,7 @@ public static class ExportLibrary
                 uw.Work.Platform, uw.Work.ExternalId, uw.Work.Url, uw.Work.Title, uw.Work.ThumbnailUrl,
                 uw.Status, uw.AddedAt, uw.UpdatedAt,
                 new WorkArtist(uw.Work.ArtistProfile.ExternalId, uw.Work.ArtistProfile.ProfileUrl,
-                    uw.Work.ArtistProfile.Handle, uw.Work.ArtistProfile.DisplayName)))
+                    uw.Work.ArtistProfile.Handle, uw.Work.ArtistProfile.DisplayName, uw.Work.ArtistProfile.AvatarUrl)))
             .ToListAsync(ct);
 
         var artists = await db.UserArtists
@@ -50,7 +51,7 @@ public static class ExportLibrary
             .Select(ua => new ExportedArtist(
                 ua.Artist.DisplayName, ua.Status, ua.Note, ua.AddedAt, ua.UpdatedAt,
                 ua.Artist.Profiles
-                    .Select(p => new Profile(p.Platform, p.ExternalId, p.ProfileUrl, p.Handle, p.DisplayName))
+                    .Select(p => new Profile(p.Platform, p.ExternalId, p.ProfileUrl, p.Handle, p.DisplayName, p.AvatarUrl))
                     .ToList()))
             .ToListAsync(ct);
 

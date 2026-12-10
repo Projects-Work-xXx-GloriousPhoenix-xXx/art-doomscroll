@@ -35,8 +35,13 @@ They are undocumented and can change without notice.
 |---|---|---|
 | `GET /ajax/illust/{id}` | `fetchWork` | `error`, `message`, `body.illustId`, `illustTitle`, `userId`, `userName`, `userAccount`, `urls.small`, `urls.thumb` |
 | `GET /ajax/user/{id}?full=0` | `fetchArtist` (artwork and profile pages) | `error`, `message`, `body.userId`, `name`, `pixivId` (handle), `imageBig` (170px avatar) |
+| `GET /ajax/user/extra` | `fetchMyUserId` (Import from Pixiv) | only the `x-userid` response header: my Pixiv user id, absent when signed out of Pixiv |
+| `GET /ajax/user/{me}/illusts/bookmarks?tag=&offset=&limit=100&rest=show\|hide` | `readBookmarks`, `fetchTotals` | `body.total`, `body.works[]`: `id`, `title`, `url` (square thumbnail), `userId`, `userName`, `pixivId`, `profileImageUrl`, `isMasked`, `bookmarkData.id` |
+| `GET /ajax/user/{me}/following?offset=&limit=100&rest=show` | `readFollowing`, `fetchTotals` | `body.total`, `body.users[]`: `userId`, `userName`, `pixivId`, `profileImageUrl` |
 
 - Both expect the shape `{ error, message, body }` and throw if `error` is true or the HTTP status is not 2xx.
+- The import's lists may return fewer entries than `limit` (98 of 100 followed users): offsets step by the page
+  size. Deleted works stay in the bookmark list with `userId` `0` (or `isMasked`).
 - If `/ajax/user` fails, `fetchWork` silently falls back to the illust fields (no avatar). A broken `/ajax/user`
   therefore shows up as "artists saved without avatar", not as an error.
 - Canonical URLs are built by us, not read from Pixiv: `https://www.pixiv.net/artworks/{id}`,

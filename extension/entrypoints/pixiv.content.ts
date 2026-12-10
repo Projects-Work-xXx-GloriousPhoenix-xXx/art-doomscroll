@@ -9,6 +9,7 @@ import { sendMessage, type LookupWorkResult } from "@/utils/messaging";
 import { getState, setState } from "@/utils/state";
 import { lookupLibrary } from "@/utils/actions";
 import { loadQueue, watchQueue } from "@/utils/queue";
+import { IMPORT_HASH, openPixivImport } from "@/components/pixiv-import/pixiv-import";
 
 export default defineContentScript({
     matches: ['*://www.pixiv.net/*'],
@@ -22,6 +23,15 @@ export default defineContentScript({
         handleChangeLocation(location.href);
         ctx.onInvalidated(watchQueue('Pixiv'));
         loadQueue('Pixiv');
+
+        // "Import from Pixiv" (popup, site Settings) opens pixiv.net with #art-doomscroll-import.
+        const checkImportHash = () => {
+            if (location.hash !== IMPORT_HASH) return;
+            history.replaceState(history.state, '', location.pathname + location.search);
+            void openPixivImport(ctx);
+        };
+        checkImportHash();
+        ctx.addEventListener(window, 'hashchange', checkImportHash);
 
         ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
             handleChangeLocation(newUrl.href);

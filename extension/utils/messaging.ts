@@ -40,6 +40,9 @@ export interface LookupLibraryResult {
     artists: Record<string, { artistId: string; status: ArtistStatus }>;
 }
 
+export interface ImportCounts { added: number; updated: number; unchanged: number; skipped: number }
+export interface ImportResult { dryRun: boolean; works: ImportCounts; artists: ImportCounts }
+
 interface ProtocolMap {
     listWorks(data: { platform: Platform; status?: WorkStatus; sort?: WorkSort; pageSize?: number }): WorkPage;
     saveWork(data: { work: WorkPayload; status?: WorkStatus }): SaveWorkResult;
@@ -52,6 +55,9 @@ interface ProtocolMap {
     deleteArtist(data: { artistId: string }): void;
     
     lookupLibrary(data: { platform: Platform; works: string[]; artists: string[] }): LookupLibraryResult;
+
+    // POST /me/import with a file in the export format (Import from Pixiv). dryRun: the preview, nothing saved.
+    importLibrary(data: { file: unknown; dryRun: boolean }): ImportResult;
 
     getUser(): AuthUser | null;
     signIn(): AuthUser;

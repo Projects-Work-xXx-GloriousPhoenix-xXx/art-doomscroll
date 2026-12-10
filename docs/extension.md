@@ -10,7 +10,9 @@ Currently supports Pixiv:
 - **Facade**: Pixiv's own bookmark and Follow buttons (on the artwork and in carousels) also save to my library.
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
-- **Popup** (toolbar icon): sign in with Google, see the current account, open the site's library, sign out.
+- **Popup** (toolbar icon): sign in with Google, see the current account, open the site's library, import from
+  Pixiv, sign out.
+- **Import from Pixiv**: my Pixiv bookmarks and followed artists into the library, with a preview first.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
   handoff code from the API and adds it to the URL (`openSite` message, see [site.md](site.md)).
@@ -567,6 +569,33 @@ sign-out works offline, and the refresh token expires on its own if the call fai
 so `instanceof NotSignedInError` is always `false` outside the background. Check `isNotSignedIn(e)`, which
 compares `name`. `errors.ts` is a separate file so the content script can use it without bundling `auth.ts`.
 
+## Import from Pixiv
+
+`components/pixiv-import/` (dialog), `utils/pixiv/bookmarks.ts` (reading Pixiv, building the file).
+
+- **Opened by** the fragment `#art-doomscroll-import` on any pixiv.net page: the popup's **Import from Pixiv**
+  opens `https://www.pixiv.net/#art-doomscroll-import` in a new tab, the site's Settings links to it. The content
+  script checks the fragment on start and on `hashchange`, removes it from the address bar and opens the dialog
+  (one at a time). Signed out of the extension: "Sign in via the extension popup first".
+- **Steps:** totals (`limit=1` requests) → choose public bookmarks / private bookmarks / followed artists (with
+  their counts; empty ones disabled) → read them page by page with a progress bar → dry run → preview ("N new,
+  M already in your library", deleted works skipped) → **Import** → "Added …", **Open library** (handoff, as in
+  the panel). Cancel or Escape aborts the reading (an `AbortController`); not while the import request runs.
+- **Reading Pixiv** runs in the content script: the ajax endpoints answer only with the Pixiv session (same-origin
+  cookies). My Pixiv user id comes from the `x-userid` response header of `/ajax/user/extra`. Pages of 100, 300 ms
+  apart; network errors, `429` and `5xx` are retried 3 times with a growing pause. Offsets step by 100 even when
+  Pixiv returns fewer (blocked or deleted users), and entries are de-duplicated by id. See
+  [pixiv-dependencies.md](pixiv-dependencies.md) for the fields.
+- **The file** is the export format (`buildImportFile`): bookmarks → works `Liked`, followed artists → `Watching`,
+  each with its artist profile (id, handle = `pixivId`, name, avatar). Deleted or hidden works (no `userId`,
+  `isMasked`) are skipped and counted. Pixiv's lists have no dates: `addedAt` goes down from now by a millisecond
+  per entry in list order (bookmarks sorted by bookmark id, newest first, across public and private), so the
+  Library keeps Pixiv's order. Thumbnails: the list's square 250px crop is turned into the 540px `master1200`
+  image the extension saves elsewhere (`/c/250x250_80_a2/` → `/c/540x540_70/`, `_square1200` → `_master1200`).
+- **The API does the merge** (`POST /me/import`, see [api.md](api.md)): what is already in the library keeps its
+  status (a Disliked work that is also bookmarked stays Disliked); one transaction. 7 200 works take a few seconds.
+- The panel's hotkeys are off while the dialog is open (`isPixivImportOpen`). After the import the queue reloads.
+
 ## Messages
 
 Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [api.md](api.md) for the endpoints.
@@ -585,6 +614,7 @@ Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [ap
 | `addArtist` | `POST /artists` (`status` optional) |
 | `updateArtistStatus` | `PATCH /artists/{id}/status` |
 | `deleteArtist` | `DELETE /artists/{id}` |
+| `importLibrary` | `POST /me/import?dryRun=…` with a file in the export format |
 
 All API handlers go through `apiFetch`, which throws `ApiError` (`API {status}: {body}`) on non-2xx responses and
 `NotSignedInError` without a session; the caller catches it and sets `error` state or `signedOut`.

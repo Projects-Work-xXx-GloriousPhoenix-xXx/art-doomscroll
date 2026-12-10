@@ -80,6 +80,11 @@
             {{ dragging() ? 'Drop the file to import it' : 'Drop an export file here, or click to choose one' }}
         </button>
         <input #importInput type="file" accept=".json,application/json" hidden (change)="pickImport(importInput)" />
+        <p class="muted pixiv-import">
+            Bookmarks and followed artists already on Pixiv?
+            <a href="https://www.pixiv.net/#art-doomscroll-import" target="_blank" rel="noopener">Import from Pixiv</a>
+            — opens Pixiv, where the extension reads them and shows what will be added (needs the extension).
+        </p>
         @if (exportError()) { <p class="error">{{ exportError() }}</p> }
 
         @if (importFile(); as file) {

@@ -82,6 +82,15 @@ export default defineBackground(() => {
         return res.json();
     });
 
+    onMessage('importLibrary', async ({ data }) => {
+        const res = await apiFetch(`/me/import?dryRun=${data.dryRun}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data.file),
+        });
+        return res.json();
+    });
+
     onMessage('getUser', () => getUser());
     onMessage('signIn', () => signIn());
     onMessage('signOut', () => signOut());

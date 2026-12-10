@@ -67,7 +67,13 @@ function render(view: View): void {
 
             const library = button('Open library', openLibrary);
             library.className = 'primary';
-            app.replaceChildren(profile, library, button('Sign out', onSignOut));
+            // Opens Pixiv with the fragment the content script answers with the import dialog (pixiv-import.ts).
+            const importButton = button('Import from Pixiv', () => {
+                void browser.tabs.create({ url: 'https://www.pixiv.net/#art-doomscroll-import' });
+                window.close();
+            });
+            importButton.title = 'Your Pixiv bookmarks and followed artists into the library';
+            app.replaceChildren(profile, library, importButton, button('Sign out', onSignOut));
 
             fitMiddle(name, user.name);
             fitEmail(email, user.email);
