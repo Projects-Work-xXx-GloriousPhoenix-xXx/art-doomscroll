@@ -145,27 +145,33 @@
 .menu .danger:hover { background: #3a1c1c; }
 .menu hr { width: 100%; margin: 4px 0; border: none; border-top: 1px solid #333; }
 
-// Removed, until the DELETE goes: dimmed, Undo instead of the menu, a line with the time left.
-.row.removing > :not(.menu-wrap):not(.removed-line) { opacity: 0.35; }
+// Removed, until the DELETE goes: the avatar and name dim; the other columns give way to one cell with Undo,
+// so the row keeps its height. The time left shrinks along the row's bottom edge.
+.row.removing > .avatar,
+.row.removing > .who { opacity: 0.35; }
+.removed {
+    display: flex;
+    grid-column: 3 / -1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+    color: #aaa;
+    font-size: 13px;
+}
+.removed > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo {
-    padding: 4px 10px;
+    flex: none;
+    padding: 4px 12px;
     border: 1px solid #3b82f6;
     border-radius: 6px;
     background: #1e3a5f;
     color: #fff;
     font: inherit;
-    font-size: 13px;
     cursor: pointer;
 }
 .undo:hover { background: #24497a; }
-.removed-line {
-    position: relative;
-    grid-column: 1 / -1;
-    padding-bottom: 6px;
-    color: #aaa;
-    font-size: 13px;
-}
-.removed-line .countdown {
+.removed .countdown {
     position: absolute;
     bottom: 0;
     left: 0;

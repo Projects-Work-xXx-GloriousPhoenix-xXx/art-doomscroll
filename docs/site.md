@@ -306,8 +306,8 @@ Only the button creates an account.
 - **Note:** shown under the handle on one line (the whole text in the tooltip) when there is one; a click on it, or
   the menu, opens an editor under the row (`PATCH /artists/{id}/note`, up to 1024 characters; empty removes the
   note). Ctrl/Cmd+Enter saves, Escape cancels. One editor at a time.
-- **Remove from artists:** Undo as on the Library page (the row dims, **Undo** replaces the menu, a line under the
-  row). `DELETE /artists/{id}` removes only the library entry for the artist: the works stay in the Library.
+- **Remove from artists:** Undo as on the Library page (the avatar and name dim; the status, previews, count and menu
+  give way to **Undo** in the same row, so its height stays; the time left runs along the bottom edge). `DELETE /artists/{id}` removes only the library entry for the artist: the works stay in the Library.
 
 ## Shared building blocks
 

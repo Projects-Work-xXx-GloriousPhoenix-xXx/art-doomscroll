@@ -88,30 +88,34 @@
             }
         </div>
 
-        <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
-
-        <div class="previews">
-            @for (work of artist.recentWorks; track work.id) {
-                <a class="preview" [href]="work.url" target="_blank" rel="noopener">
-                    @if (work.thumbnailUrl | proxiedImage; as src) {
-                        <img [src]="src" alt="" loading="lazy" />
-                    }
-                </a>
-            }
-        </div>
-
-        @if (artist.workCount > 0) {
-            <a class="works" routerLink="/library" [queryParams]="{ artist: artist.id }">
-                {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} ›
-            </a>
-        } @else {
-            <span class="works none">No works</span>
-        }
-
-        <div class="menu-wrap">
-            @if (removing) {
+        @if (removing) {
+            <div class="removed" [style.--undo-seconds]="undoSeconds + 's'">
+                <span>Removed from artists · the works stay in the Library</span>
                 <button type="button" class="undo" (click)="undoRemove(artist)">Undo</button>
+                <span class="countdown"></span>
+            </div>
+        } @else {
+            <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
+
+            <div class="previews">
+                @for (work of artist.recentWorks; track work.id) {
+                    <a class="preview" [href]="work.url" target="_blank" rel="noopener">
+                        @if (work.thumbnailUrl | proxiedImage; as src) {
+                            <img [src]="src" alt="" loading="lazy" />
+                        }
+                    </a>
+                }
+            </div>
+
+            @if (artist.workCount > 0) {
+                <a class="works" routerLink="/library" [queryParams]="{ artist: artist.id }">
+                    {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} ›
+                </a>
             } @else {
+                <span class="works none">No works</span>
+            }
+
+            <div class="menu-wrap">
                 <button
                     type="button"
                     class="menu-button"
@@ -158,15 +162,9 @@
                         </button>
                     </div>
                 }
-            }
-        </div>
-
-        @if (removing) {
-            <div class="removed-line" [style.--undo-seconds]="undoSeconds + 's'">
-                Removed from artists. The works stay in the Library.
-                <span class="countdown"></span>
             </div>
         }
+
 
         @if (editingNote() === artist.id) {
             <div class="note-editor">
