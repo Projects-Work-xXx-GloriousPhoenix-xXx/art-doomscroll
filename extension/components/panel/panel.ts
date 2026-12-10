@@ -1,7 +1,8 @@
 import '@/components/panel/panel.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
-import { bindings, describeBinding } from '@/utils/hotkeys';
+import { bindings, describeBinding, UNDO_HINT } from '@/utils/hotkeys';
+import { onUndoChange, undoLast, UNDO_MS } from '@/utils/undo';
 import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
 import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
@@ -22,6 +23,11 @@ export async function createPanel(ctx: ContentScriptContext) {
                     <button class="queue-nav" data-step="-1" title="Previous in queue (Shift+N, or ← on a queued work)" aria-label="Previous in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <span class="queue-label"></span>
                     <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+                <div class="undo-bar" hidden>
+                    <span class="undo-text"></span>
+                    <button class="undo-btn" title="Undo (Ctrl+Z)">Undo</button>
+                    <span class="undo-timer"></span>
                 </div>
                 <div class="panel">
                     <span class="help">⌨<div class="help-popup"></div></span>
@@ -58,6 +64,8 @@ export async function createPanel(ctx: ContentScriptContext) {
                 b.dataset.title = b.title;
             });
 
+            container.querySelector('.undo-btn')!.addEventListener('click', () => void undoLast());
+
             container.querySelector('.actions')!.addEventListener('click', (e) => {
                 const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-status]');
                 if (!button) return;
@@ -79,8 +87,9 @@ export async function createPanel(ctx: ContentScriptContext) {
             });
 
             // One line per hotkey, as text nodes separated by <br>.
+            const lines = [...bindings.map(describeBinding), UNDO_HINT];
             container.querySelector('.help-popup')!.replaceChildren(
-                ...bindings.flatMap((b, i) => (i === 0 ? [describeBinding(b)] : [document.createElement('br'), describeBinding(b)])),
+                ...lines.flatMap((line, i) => (i === 0 ? [line] : [document.createElement('br'), line])),
             );
         },
     });
@@ -140,6 +149,19 @@ export async function createPanel(ctx: ContentScriptContext) {
     }
 
     subscribe(render);
+
+    // The undo bar: shown while a change can be undone, with a line that runs down over UNDO_MS.
+    onUndoChange((entry) => {
+        if (!mounted) return;
+        const bar = ui.uiContainer.querySelector<HTMLElement>('.undo-bar')!;
+        bar.hidden = !entry;
+        if (!entry) return;
+        bar.querySelector('.undo-text')!.textContent = entry.text;
+        const timer = bar.querySelector<HTMLElement>('.undo-timer')!;
+        timer.style.animation = 'none';
+        void timer.offsetWidth; // restart the animation for a new entry
+        timer.style.animation = `undo-countdown ${UNDO_MS}ms linear forwards`;
+    });
 }
 
 function renderQueueBar(root: HTMLElement, s: PageState) {
