@@ -89,10 +89,13 @@
 .actions button.active[data-status='Disliked'] { background: #555; color: #fff; }
 .actions button.delete:hover { background: #4a1f1f; color: #fca5a5; }
 
-// Removed, until the DELETE goes (UNDO_MS): dimmed, with Undo and a shrinking line for the time left.
+// Removed, until the DELETE goes (UNDO_MS): dimmed, no status badge, Undo and a shrinking line for the time left.
+// Dimming fades both ways (Undo too); the overlay fades in.
+.thumb, .title, .artist, .thumb .status-badge { transition: opacity 0.25s ease; }
 .tile.removing .thumb,
 .tile.removing .title,
 .tile.removing .artist { opacity: 0.35; }
+.tile.removing .thumb .status-badge { opacity: 0; }
 .removed {
     position: absolute;
     inset: 0;
@@ -104,6 +107,7 @@
     overflow: hidden;
     border-radius: 8px;
     color: #eee;
+    animation: fade-in 0.25s ease;
 }
 .removed .undo {
     padding: 5px 14px;

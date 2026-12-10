@@ -147,6 +147,7 @@
 
 // Removed, until the DELETE goes: the avatar and name dim; the other columns give way to one cell with Undo,
 // so the row keeps its height. The time left shrinks along the row's bottom edge.
+.row > .avatar, .row > .who { transition: opacity 0.25s ease; }
 .row.removing > .avatar,
 .row.removing > .who { opacity: 0.35; }
 .removed {
@@ -158,6 +159,7 @@
     min-width: 0;
     color: #aaa;
     font-size: 13px;
+    animation: fade-in 0.25s ease;
 }
 .removed > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo {

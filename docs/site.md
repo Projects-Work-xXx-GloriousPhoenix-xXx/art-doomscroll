@@ -281,7 +281,8 @@ Only the button creates an account.
     place even when it no longer fits the tab, so the grid does not jump under the cursor; it leaves on the next
     load (refresh, page, tab). The tab counts reload. A failure puts the old status back and shows a message above
     the grid (`.action-error` in `styles.scss`).
-  - Removal has Undo (`shared/pending-removals.ts`): the tile dims with **Undo** and a shrinking line; the
+  - Removal has Undo (`shared/pending-removals.ts`): the tile dims (fading, 0.25 s), loses its status badge and
+    shows **Undo** and a shrinking line; the
     `DELETE /works/{id}` goes after 8 s (`UNDO_MS`, as in the extension). Leaving the page sends pending removals
     at once; closing or reloading the tab asks first (`beforeunload`). The tile leaves after the DELETE.
   - The same applies to the similar results. No hotkeys: the letters are the tabs'.
