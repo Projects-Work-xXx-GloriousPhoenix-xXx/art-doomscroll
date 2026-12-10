@@ -37,6 +37,14 @@ export class PendingRemovals {
         this.forget(id);
     }
 
+    // Ctrl/Cmd+Z: the latest removal still waiting (a Map keeps insertion order). False when there is none.
+    undoLast(): boolean {
+        const last = [...this.timers.keys()].at(-1);
+        if (last === undefined) return false;
+        this.undo(last);
+        return true;
+    }
+
     private flush(): void {
         for (const id of [...this.timers.keys()]) void this.run(id);
     }

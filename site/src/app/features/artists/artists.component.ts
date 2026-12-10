@@ -11,7 +11,7 @@ import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
-import { isLetter, isPlainPress } from '../../shared/keyboard';
+import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 20;
@@ -112,6 +112,10 @@ export default class ArtistsComponent {
     protected onKeydown(event: KeyboardEvent): void {
         if (event.key === 'Escape' && this.menuFor()) {
             this.menuFor.set(null);
+            return;
+        }
+        if (isUndoPress(event)) {
+            if (this.removals.undoLast()) event.preventDefault();
             return;
         }
         if (!isPlainPress(event)) return;

@@ -85,7 +85,7 @@
             @if (removing) {
                 <div class="removed" [style.--undo-seconds]="undoSeconds + 's'">
                     <span>Removed</span>
-                    <button type="button" class="undo" (click)="undoRemove(work)">Undo</button>
+                    <button type="button" class="undo" title="Undo (Ctrl+Z)" (click)="undoRemove(work)">Undo</button>
                     <span class="countdown"></span>
                 </div>
             } @else {

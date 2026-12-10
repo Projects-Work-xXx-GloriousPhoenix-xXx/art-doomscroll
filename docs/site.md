@@ -285,7 +285,9 @@ Only the button creates an account.
     shows **Undo** and a shrinking line; the
     `DELETE /works/{id}` goes after 8 s (`UNDO_MS`, as in the extension). Leaving the page sends pending removals
     at once; closing or reloading the tab asks first (`beforeunload`). The tile leaves after the DELETE.
-  - The same applies to the similar results. No hotkeys: the letters are the tabs'.
+  - **Ctrl/Cmd+Z** (not in a field) undoes the latest removal still waiting, on this page and on the Artists page;
+    repeated, the one before. Status changes have no hotkeys: the letters are the tabs'.
+  - The same applies to the similar results.
 
 ## Artists page
 

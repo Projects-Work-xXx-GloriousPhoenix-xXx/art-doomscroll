@@ -10,7 +10,7 @@ import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
-import { isLetter, isPlainPress } from '../../shared/keyboard';
+import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 40;
@@ -111,6 +111,10 @@ export default class LibraryComponent {
 
     // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
     protected onKeydown(event: KeyboardEvent): void {
+        if (isUndoPress(event)) {
+            if (this.removals.undoLast()) event.preventDefault();
+            return;
+        }
         if (!isPlainPress(event)) return;
         const tab = this.tabs.find((t) => isLetter(event, t.key));
         if (!tab) return;

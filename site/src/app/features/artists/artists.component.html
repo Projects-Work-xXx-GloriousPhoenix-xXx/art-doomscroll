@@ -91,7 +91,7 @@
         @if (removing) {
             <div class="removed" [style.--undo-seconds]="undoSeconds + 's'">
                 <span>Removed from artists · the works stay in the Library</span>
-                <button type="button" class="undo" (click)="undoRemove(artist)">Undo</button>
+                <button type="button" class="undo" title="Undo (Ctrl+Z)" (click)="undoRemove(artist)">Undo</button>
                 <span class="countdown"></span>
             </div>
         } @else {
