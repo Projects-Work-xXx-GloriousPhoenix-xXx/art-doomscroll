@@ -193,7 +193,8 @@ Pixiv page                                          Extension
 | `utils/pixiv/api.ts` | `getArtworkId(url)`, `fetchWork(id)`, `fetchArtist(userId)`: Pixiv data mapped to `WorkPayload` |
 | `utils/pixiv/facade.ts` | `handleFacadeClick`: Pixiv's bookmark / Follow buttons (artwork and carousels) call actions |
 | `utils/pixiv/cards.ts` | `observeRecommendations`: injects Later buttons into thumbnails and artist cards |
-| `utils/hotkeys.ts` | `bindings`, `handleHotkey`, `describeBinding` |
+| `utils/hotkeys.ts` | `bindings`, `handleHotkey`, `describeBinding`, `UNDO_HINT` |
+| `utils/undo.ts` | one-step undo for the panel: `offerUndo`, `undoLast`, `settleUndo`, `cancelPendingRemoval`, `onUndoChange` |
 | `utils/actions.ts` | User actions (see below) |
 | `utils/state.ts` | Page state store: `getState`, `setState`, `subscribe`, `isBusy` |
 | `utils/library-events.ts` | `emitLibraryChange` / `onLibraryChange`: "this work or artist changed in my library" (with `source`), for cards, the queue and bookmark sync |
@@ -207,16 +208,16 @@ Actions:
 
 | Action | Used by | Does |
 |---|---|---|
-| `setWorkStatus`, `setArtistStatus` | hotkeys, facade | set status on the current page (POST if not saved, PATCH if saved); the artist is `currentArtist(state)` |
+| `setWorkStatus`, `setArtistStatus` | hotkeys, facade | set status on the current page (POST if not saved, PATCH if saved); the artist is `currentArtist(state)`. Offer undo when the source is `extension` |
 | `toggleWorkStatus`, `toggleArtistStatus` | panel | like `set*`, but clicking the active status calls `remove*` |
-| `removeWork`, `removeArtist` | `toggle*` | DELETE from the library, state back to `idle` / `none` |
+| `removeWork`, `removeArtist` | `toggle*`, undo | state back to `idle` / `none` at once; the DELETE waits for the undo to settle (see [Undo](#undo)). `removeWork(false)` deletes at once (undoing a new save) |
 | `queueWork`, `queueArtist` | cards, facade | POST (status optional: cards send none, facade sends one), return the full result; do not touch page state |
 | `unqueueWork`, `unqueueArtist` | cards, `remove*` | DELETE by id; take the `externalId` too, for the change event |
 | `lookupLibrary` | cards, profile page | batch lookup by external ids, split into chunks of 100, results merged |
 
 Every action that changes the library emits a library change (`{ kind, externalId, status | null }`) once the API
 has answered, and before the "still on the same work" check: cards need it even if the user has navigated away.
-`remove*` emit through `unqueue*`. Failed requests emit nothing.
+`remove*` emit `null` at once (the DELETE is pending) and the status again if undone. Failed requests emit nothing.
 
 Key decisions:
 
@@ -317,7 +318,31 @@ on Pixiv goes through the facade into `setArtistStatus`, so the panel updates; c
 After an error the id is lost, so the next click sends `POST`. That still works: the backend applies an explicit
 status to an existing library entry.
 
-Removing an artist deletes the whole `UserArtist`, including its note.
+Removing an artist deletes the whole `UserArtist`, including its note (once the undo has expired).
+
+## Undo
+
+One step of undo for the panel's buttons and hotkeys (`utils/undo.ts`): after a change the undo bar above the panel
+shows it for 8 seconds ("Work: ⏱ Later → ♥ Like", "Work saved as ♥ Like", "Artist removed (★ Follow)") with
+**Undo** and a line that runs down; `Ctrl+Z` (`Cmd+Z`) does the same while the bar is shown, otherwise the key is
+left to the page.
+
+| Change | Undo |
+|---|---|
+| status A → B | `PATCH` back to A |
+| new entry (`isNew`) | `DELETE` at once |
+| removal | the pending `DELETE` is dropped: same id, dates and note; the state shows it saved again |
+
+- **Removal is delayed, not reverted:** the panel shows the entry removed at once and the `DELETE` is sent when the
+  undo expires, when another change offers a new undo, or when the panel moves to another work or artist. If the
+  tab is closed first, nothing is removed. A failed `DELETE` shows the row error if that work is still shown.
+- A new change on the same work or artist while its removal is pending cancels the removal and changes the
+  existing entry (`PATCH`), instead of a `POST` followed by the late `DELETE`.
+- Undo does nothing if the status was changed meanwhile by something else (a card, another tab).
+- Not recorded for Pixiv's own buttons (facade, source `site`): undoing would not undo the bookmark or follow on
+  Pixiv. A `POST` that found the entry already saved (`isNew: false`, no id known) records none either.
+- Signing out drops the undo without sending a pending `DELETE`.
+- Card buttons keep their own undo (below).
 
 ## Hotkeys
 
@@ -335,10 +360,12 @@ artist's works. On a queued work Pixiv's arrows are taken over, including page s
 
 - Defined as data in `bindings`; the panel's ⌨ popup is generated from it.
 - Matched by `event.code` (physical key), so they work in any keyboard layout.
-- Ignored with Ctrl / Alt / Meta (browser shortcuts), on key repeat, and while typing in inputs.
+- Ignored with Ctrl / Alt / Meta (browser shortcuts), on key repeat, and while typing in inputs. The exception is
+  `Ctrl+Z` / `Cmd+Z`, taken only while an undo is offered (see [Undo](#undo)).
 - Listened to in the capture phase on `window`, and our keys call `stopPropagation`: Pixiv has shortcuts of its own
   (`L` sends `POST /ajax/illusts/like`), and without this both would fire. Other keys still reach Pixiv.
-- Hotkeys only set statuses, they never remove: pressing a key twice is harmless.
+- Hotkeys only set statuses, they never remove: pressing a key twice is harmless. A status change by hotkey can be
+  undone.
 
 ## Queue mode
 

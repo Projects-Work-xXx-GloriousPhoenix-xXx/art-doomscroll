@@ -2,6 +2,9 @@ import type { ArtistStatus, Platform, WorkStatus } from "@/utils/types";
 import { setArtistStatus, setWorkStatus } from "@/utils/actions";
 import { isQueuedWorkOpen, openQueued } from "@/utils/queue";
 import { getState } from "@/utils/state";
+import { currentUndo, undoLast, UNDO_MS } from "@/utils/undo";
+
+export const UNDO_HINT = `Ctrl+Z — undo the last change (for ${UNDO_MS / 1000} s)`;
 
 // inQueueOnly: the key is ours only while the open work is from the queue; otherwise it stays Pixiv's
 // (the arrows move between the artist's works there).
@@ -29,8 +32,15 @@ export const bindings: Binding[] = [
 ];
 
 export function handleHotkey(e: KeyboardEvent, platform: Platform) {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (isTyping(e.target)) return;
+    // Ctrl+Z (Cmd+Z): ours only while the undo bar is shown; otherwise the page keeps it.
+    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && currentUndo()) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) void undoLast();
+        return;
+    }
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
 
     const binding = bindings.find((b) => b.code === e.code && b.shift === e.shiftKey);
     if (!binding) return;

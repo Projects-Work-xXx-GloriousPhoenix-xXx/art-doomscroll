@@ -121,7 +121,8 @@
                 <legend>Works</legend>
                 @for (status of workStatuses; track status) {
                     <label>
-                        <input type="checkbox" [checked]="clearWorks().has(status)" (change)="toggleWork(status)" />
+                        <input type="checkbox" [checked]="clearWorks().has(status)" (change)="toggleWork(status)"
+                            [disabled]="!!pendingClear() || clearing()" />
                         <span class="status-badge" [attr.data-status]="status">{{ status }}</span>
                         <span class="count">{{ stats.value()?.works?.[status] ?? '…' }}</span>
                     </label>
@@ -131,7 +132,8 @@
                 <legend>Artists</legend>
                 @for (status of artistStatuses; track status) {
                     <label>
-                        <input type="checkbox" [checked]="clearArtists().has(status)" (change)="toggleArtist(status)" />
+                        <input type="checkbox" [checked]="clearArtists().has(status)" (change)="toggleArtist(status)"
+                            [disabled]="!!pendingClear() || clearing()" />
                         <span class="status-badge" [attr.data-status]="status">{{ status }}</span>
                         <span class="count">{{ stats.value()?.artists?.[status] ?? '…' }}</span>
                     </label>
@@ -140,19 +142,24 @@
         </div>
 
         <div class="actions">
-            @if (!confirmingClear()) {
+            @if (pendingClear(); as p) {
+                <span class="confirm">
+                    Removing {{ plural(p.works, 'work') }} and {{ plural(p.artists, 'artist') }} in {{ p.secondsLeft }} s…
+                </span>
+                <button type="button" class="primary" (click)="undoClear()">Undo</button>
+            } @else if (clearing()) {
+                <span class="confirm">Removing…</span>
+            } @else if (!confirmingClear()) {
                 <button type="button" class="danger" [disabled]="!canClear()" (click)="confirmingClear.set(true)">
                     Clear selected…
                 </button>
             } @else {
                 <span class="confirm">
                     Remove {{ plural(clearCounts().works, 'work') }} and {{ plural(clearCounts().artists, 'artist') }}?
-                    This can't be undone.
+                    You can undo it for a few seconds.
                 </span>
-                <button type="button" (click)="confirmingClear.set(false)" [disabled]="clearing()">Cancel</button>
-                <button type="button" class="danger solid" (click)="clear()" [disabled]="clearing()">
-                    {{ clearing() ? 'Removing…' : 'Remove' }}
-                </button>
+                <button type="button" (click)="confirmingClear.set(false)">Cancel</button>
+                <button type="button" class="danger solid" (click)="startClear()">Remove</button>
             }
         </div>
         @if (clearResult()) { <p class="ok">{{ clearResult() }}</p> }
