@@ -109,9 +109,11 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
 (or use **Open library** in the extension's popup).
 
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
-  pages. A tile opens the work on Pixiv.
+  pages. A tile opens the work on Pixiv. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
+  8 seconds to undo a removal.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
-  shows only that artist's works in the Library.
+  shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note
+  (shown under the name) and removes the artist; their works stay in the Library.
 - **Search** finds Japanese titles and names from romaji too (`mi` also finds `み`, `ミ`) and suggests similar
   results for typos.
 - **Refresh** (or `R`) reloads after changes made in the extension.

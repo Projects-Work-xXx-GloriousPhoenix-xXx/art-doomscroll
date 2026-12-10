@@ -22,6 +22,10 @@
     </div>
 </div>
 
+@if (actionError(); as message) {
+    <p class="action-error" role="alert">{{ message }}</p>
+}
+
 @if (artists.error()) {
     <p class="state">Couldn't load your artists. Try the refresh button.</p>
 } @else if (shown(); as result) {
@@ -59,7 +63,8 @@
 <!-- An artist row: the list and the similar results. -->
 <ng-template #row let-artist>
     @let profile = artist.profiles[0];
-    <li class="row">
+    @let removing = removals.ids().has(artist.id);
+    <li class="row" [class.removing]="removing" [class.menu-open]="menuFor() === artist.id">
         <a class="avatar" [href]="profile?.profileUrl" target="_blank" rel="noopener" tabindex="-1">
             @if (profile?.avatarUrl | proxiedImage; as src) {
                 <img [src]="src" alt="" loading="lazy" />
@@ -72,6 +77,14 @@
             <a class="name" [href]="profile?.profileUrl" target="_blank" rel="noopener" [appFitMiddle]="artist.displayName"></a>
             @if (profile?.handle) {
                 <div class="handle">&#64;{{ profile!.handle }}</div>
+            }
+            @if (artist.note && editingNote() !== artist.id) {
+                <button type="button" class="note" [title]="artist.note + ' (click to edit)'" (click)="editNote(artist)">
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                        <path d="M3 2.5h7l3 3v8H3z M10 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                    </svg>
+                    <span>{{ artist.note }}</span>
+                </button>
             }
         </div>
 
@@ -93,6 +106,87 @@
             </a>
         } @else {
             <span class="works none">No works</span>
+        }
+
+        <div class="menu-wrap">
+            @if (removing) {
+                <button type="button" class="undo" (click)="undoRemove(artist)">Undo</button>
+            } @else {
+                <button
+                    type="button"
+                    class="menu-button"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="menuFor() === artist.id"
+                    [attr.aria-label]="'Actions for ' + artist.displayName"
+                    title="Status, note, remove"
+                    (click)="toggleMenu(artist)"
+                >
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                        <circle cx="3.5" cy="8" r="1.4" fill="currentColor" />
+                        <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+                        <circle cx="12.5" cy="8" r="1.4" fill="currentColor" />
+                    </svg>
+                </button>
+                @if (menuFor() === artist.id) {
+                    <div class="menu" role="menu">
+                        @for (action of actions; track action.status) {
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                [attr.aria-checked]="artist.status === action.status"
+                                [class.current]="artist.status === action.status"
+                                (click)="changeStatus(artist, action.status)"
+                            >
+                                <span class="icon">{{ action.icon }}</span>{{ action.label }}
+                                @if (artist.status === action.status) {
+                                    <span class="check" aria-hidden="true">●</span>
+                                }
+                            </button>
+                        }
+                        <hr />
+                        <button type="button" role="menuitem" (click)="editNote(artist)">
+                            <span class="icon">✎</span>{{ artist.note ? 'Edit note' : 'Add note' }}
+                        </button>
+                        <button
+                            type="button"
+                            role="menuitem"
+                            class="danger"
+                            title="Only from Artists: the works stay in the Library"
+                            (click)="remove(artist)"
+                        >
+                            <span class="icon">🗑</span>Remove from artists
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+
+        @if (removing) {
+            <div class="removed-line" [style.--undo-seconds]="undoSeconds + 's'">
+                Removed from artists. The works stay in the Library.
+                <span class="countdown"></span>
+            </div>
+        }
+
+        @if (editingNote() === artist.id) {
+            <div class="note-editor">
+                <textarea
+                    rows="3"
+                    [maxLength]="noteMax"
+                    placeholder="A note about this artist (only you see it)"
+                    [value]="noteDraft()"
+                    (input)="noteDraft.set($any($event.target).value)"
+                    (keydown)="onNoteKeydown($event, artist)"
+                    aria-label="Note"
+                ></textarea>
+                <div class="note-buttons">
+                    <span class="hint">{{ noteDraft().length }} / {{ noteMax }} · Ctrl+Enter to save, empty removes the note</span>
+                    <button type="button" (click)="cancelNote()">Cancel</button>
+                    <button type="button" class="primary" [disabled]="savingNote()" (click)="saveNote(artist)">
+                        {{ savingNote() ? 'Saving…' : 'Save' }}
+                    </button>
+                </div>
+            </div>
         }
     </li>
 </ng-template>

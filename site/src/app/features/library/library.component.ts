@@ -1,9 +1,11 @@
 import { httpResource } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { LibraryApi } from '../../core/library-api';
+import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
@@ -24,12 +26,27 @@ interface Tab {
 @Component({
     selector: 'app-library',
     imports: [NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
-    host: { '(document:keydown)': 'onKeydown($event)' },
+    host: {
+        '(document:keydown)': 'onKeydown($event)',
+        '(window:beforeunload)': 'warnIfRemovalPending($event)',
+    },
     templateUrl: './library.component.html',
     styleUrl: './library.component.scss',
 })
 export default class LibraryComponent {
     private readonly router = inject(Router);
+    private readonly api = inject(LibraryApi);
+
+    // Status buttons on a tile, in the extension's order and labels.
+    protected readonly actions: { status: WorkStatus; icon: string; label: string }[] = [
+        { status: 'Liked', icon: '♥', label: 'Like' },
+        { status: 'Queued', icon: '⏱', label: 'Later' },
+        { status: 'Disliked', icon: '✕', label: 'Dislike' },
+    ];
+    protected readonly undoSeconds = UNDO_MS / 1000;
+    protected readonly removals = new PendingRemovals(inject(DestroyRef));
+    // A failed change, shown above the grid until the next action.
+    protected readonly actionError = signal<string | null>(null);
 
     // Bound from the URL (?status=&q=&page=&artist=) by withComponentInputBinding.
     readonly status = input(null, { transform: toStatus });
@@ -121,6 +138,57 @@ export default class LibraryComponent {
         this.works.reload();
         this.similar.reload();
         this.stats.reload();
+    }
+
+    // The tile keeps its place with the new badge even when it no longer fits the tab (Liked on the Queued tab):
+    // the grid does not jump under the cursor. It leaves on the next load (refresh, page, tab). Counts reload.
+    protected async changeStatus(work: Work, status: WorkStatus): Promise<void> {
+        if (work.status === status || this.removals.has(work.id)) return;
+        const before = work.status;
+        this.actionError.set(null);
+        this.patchWork(work.id, { status });
+        try {
+            await this.api.setWorkStatus(work.id, status);
+            this.stats.reload();
+        } catch {
+            this.patchWork(work.id, { status: before });
+            this.actionError.set(`Couldn't change “${work.title ?? 'Untitled'}”. Try again.`);
+        }
+    }
+
+    protected remove(work: Work): void {
+        this.actionError.set(null);
+        this.removals.schedule(work.id, async () => {
+            try {
+                await this.api.deleteWork(work.id);
+                this.dropWork(work.id);
+                this.stats.reload();
+            } catch {
+                this.actionError.set(`Couldn't remove “${work.title ?? 'Untitled'}”. Try again.`);
+            }
+        });
+    }
+
+    protected undoRemove(work: Work): void {
+        this.removals.undo(work.id);
+    }
+
+    protected warnIfRemovalPending(e: BeforeUnloadEvent): void {
+        if (this.removals.hasPending()) e.preventDefault();
+    }
+
+    // The list and the similar results both show tiles; a change applies wherever the work is shown.
+    private patchWork(id: string, patch: Partial<Work>): void {
+        const apply = (items: Work[]) => items.map((w) => (w.id === id ? { ...w, ...patch } : w));
+        this.shown.update((page) => (page ? { ...page, items: apply(page.items) } : page));
+        if (this.similar.hasValue()) this.similar.set(apply(this.similar.value()));
+    }
+
+    private dropWork(id: string): void {
+        this.shown.update((page) =>
+            page ? { ...page, items: page.items.filter((w) => w.id !== id), totalCount: page.totalCount - 1 } : page,
+        );
+        if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((w) => w.id !== id));
     }
 
     protected clearArtist(): void {

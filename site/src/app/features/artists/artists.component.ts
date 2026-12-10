@@ -1,9 +1,11 @@
 import { httpResource } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, Artist, ArtistStatus, Page, Stats } from '../../core/api.models';
+import { LibraryApi } from '../../core/library-api';
+import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
@@ -13,6 +15,8 @@ import { isLetter, isPlainPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 20;
+// The API's limit (UpdateArtistNote).
+const NOTE_MAX = 1024;
 
 interface Tab {
     status: ArtistStatus | null;
@@ -24,12 +28,33 @@ interface Tab {
 @Component({
     selector: 'app-artists',
     imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink],
-    host: { '(document:keydown)': 'onKeydown($event)' },
+    host: {
+        '(document:keydown)': 'onKeydown($event)',
+        '(document:click)': 'onDocumentClick($event)',
+        '(window:beforeunload)': 'warnIfRemovalPending($event)',
+    },
     templateUrl: './artists.component.html',
     styleUrl: './artists.component.scss',
 })
 export default class ArtistsComponent {
     private readonly router = inject(Router);
+    private readonly api = inject(LibraryApi);
+
+    // The row menu (⋯): statuses in the extension's labels, the note, removal.
+    protected readonly actions: { status: ArtistStatus; icon: string; label: string }[] = [
+        { status: 'Watching', icon: '★', label: 'Follow' },
+        { status: 'Queued', icon: '⏱', label: 'Later' },
+        { status: 'Seen', icon: '✓', label: 'Seen' },
+    ];
+    protected readonly noteMax = NOTE_MAX;
+    protected readonly undoSeconds = UNDO_MS / 1000;
+    protected readonly removals = new PendingRemovals(inject(DestroyRef));
+    // The artist whose menu is open, and the one whose note is being edited (one at a time).
+    protected readonly menuFor = signal<string | null>(null);
+    protected readonly editingNote = signal<string | null>(null);
+    protected readonly noteDraft = signal('');
+    protected readonly savingNote = signal(false);
+    protected readonly actionError = signal<string | null>(null);
 
     // Bound from the URL (?status=&q=&page=) by withComponentInputBinding, as on the Library page.
     readonly status = input(null, { transform: toStatus });
@@ -83,8 +108,12 @@ export default class ArtistsComponent {
         return status ? stats.artists[status] : Object.values(stats.artists).reduce((sum, n) => sum + n, 0);
     }
 
-    // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
+    // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click. Escape closes the menu.
     protected onKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Escape' && this.menuFor()) {
+            this.menuFor.set(null);
+            return;
+        }
         if (!isPlainPress(event)) return;
         const tab = this.tabs.find((t) => isLetter(event, t.key));
         if (!tab) return;
@@ -111,6 +140,105 @@ export default class ArtistsComponent {
         this.artists.reload();
         this.similar.reload();
         this.stats.reload();
+    }
+
+    protected toggleMenu(artist: Artist): void {
+        this.menuFor.update((id) => (id === artist.id ? null : artist.id));
+    }
+
+    // A click outside the open menu closes it.
+    protected onDocumentClick(event: MouseEvent): void {
+        if (this.menuFor() && !(event.target as Element | null)?.closest('.menu-wrap')) this.menuFor.set(null);
+    }
+
+    protected async changeStatus(artist: Artist, status: ArtistStatus): Promise<void> {
+        this.menuFor.set(null);
+        if (artist.status === status || this.removals.has(artist.id)) return;
+        const before = artist.status;
+        this.actionError.set(null);
+        this.patchArtist(artist.id, { status });
+        try {
+            await this.api.setArtistStatus(artist.id, status);
+            this.stats.reload();
+        } catch {
+            this.patchArtist(artist.id, { status: before });
+            this.actionError.set(`Couldn't change ${artist.displayName}. Try again.`);
+        }
+    }
+
+    protected editNote(artist: Artist): void {
+        this.menuFor.set(null);
+        this.noteDraft.set(artist.note ?? '');
+        this.editingNote.set(artist.id);
+        // The editor is rendered on the next change detection; focus it then.
+        setTimeout(() => document.querySelector<HTMLTextAreaElement>('.note-editor textarea')?.focus());
+    }
+
+    protected cancelNote(): void {
+        this.editingNote.set(null);
+    }
+
+    // Ctrl/Cmd+Enter saves, Escape cancels.
+    protected onNoteKeydown(event: KeyboardEvent, artist: Artist): void {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            this.cancelNote();
+        } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            void this.saveNote(artist);
+        }
+    }
+
+    // An empty note removes it.
+    protected async saveNote(artist: Artist): Promise<void> {
+        this.savingNote.set(true);
+        this.actionError.set(null);
+        try {
+            const note = await this.api.setArtistNote(artist.id, this.noteDraft());
+            this.patchArtist(artist.id, { note });
+            this.editingNote.set(null);
+        } catch {
+            this.actionError.set(`Couldn't save the note for ${artist.displayName}. Try again.`);
+        } finally {
+            this.savingNote.set(false);
+        }
+    }
+
+    // Only the artist leaves my artists; the works stay in the library (DELETE /artists/{id}).
+    protected remove(artist: Artist): void {
+        this.menuFor.set(null);
+        if (this.editingNote() === artist.id) this.editingNote.set(null);
+        this.actionError.set(null);
+        this.removals.schedule(artist.id, async () => {
+            try {
+                await this.api.deleteArtist(artist.id);
+                this.dropArtist(artist.id);
+                this.stats.reload();
+            } catch {
+                this.actionError.set(`Couldn't remove ${artist.displayName}. Try again.`);
+            }
+        });
+    }
+
+    protected undoRemove(artist: Artist): void {
+        this.removals.undo(artist.id);
+    }
+
+    protected warnIfRemovalPending(e: BeforeUnloadEvent): void {
+        if (this.removals.hasPending()) e.preventDefault();
+    }
+
+    private patchArtist(id: string, patch: Partial<Artist>): void {
+        const apply = (items: Artist[]) => items.map((a) => (a.id === id ? { ...a, ...patch } : a));
+        this.shown.update((page) => (page ? { ...page, items: apply(page.items) } : page));
+        if (this.similar.hasValue()) this.similar.set(apply(this.similar.value()));
+    }
+
+    private dropArtist(id: string): void {
+        this.shown.update((page) =>
+            page ? { ...page, items: page.items.filter((a) => a.id !== id), totalCount: page.totalCount - 1 } : page,
+        );
+        if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((a) => a.id !== id));
     }
 
     private navigate(params: Params): void {

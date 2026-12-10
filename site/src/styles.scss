@@ -67,3 +67,16 @@ body {
 .status-badge[data-status='Disliked'] { background: rgba(80, 80, 80, 0.85); }
 .status-badge[data-status='Watching'] { background: rgba(245, 179, 1, 0.85); color: #1a1a1a; }
 .status-badge[data-status='Seen'] { background: rgba(34, 197, 94, 0.85); }
+
+// A failed change on the Library or Artists page (status, note, removal), above the list.
+.action-error {
+    margin: 0 0 16px;
+    padding: 8px 12px;
+    border: 1px solid #5c2b2b;
+    border-radius: 8px;
+    background: #2a1717;
+    color: #fca5a5;
+}
+
+// The time left to undo a removal (Library tiles, Artists rows): a line that shrinks over --undo-seconds.
+@keyframes undo-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
