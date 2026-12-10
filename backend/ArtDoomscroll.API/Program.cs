@@ -165,6 +165,7 @@ AuthHandoff.Map(api);
 
 GetMe.Map(api);
 GetMyStats.Map(api);
+GetStatsOverview.Map(api);
 ExportLibrary.Map(api);
 ImportLibrary.Map(api);
 ClearLibrary.Map(api);

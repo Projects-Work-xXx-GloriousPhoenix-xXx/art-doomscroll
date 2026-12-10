@@ -30,6 +30,10 @@ Authorization: Bearer {{dev.response.body.$.accessToken}}
 ### No token — expect 401
 GET {{baseUrl}}/me/stats
 
+### Statistics page: works per local day (UTC+2 here) and top artists — expect 200
+GET {{baseUrl}}/me/stats/overview?tzOffset=120
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
 ### ============================================================
 ### Sessions — run /auth/dev a few times first to have several
 ### ============================================================

@@ -312,6 +312,22 @@ Only the button creates an account.
 - **Remove from artists:** Undo as on the Library page (the avatar and name dim; the status, previews, count and menu
   give way to **Undo** in the same row, so its height stays; the time left runs along the bottom edge). `DELETE /artists/{id}` removes only the library entry for the artist: the works stay in the Library.
 
+## Statistics page
+
+`features/stats/` (`/statistics`, the **Statistics** link in the top bar): what the library holds and how it grew. Counts by
+status from `GET /me/stats`, the rest from `GET /me/stats/overview` with the browser's UTC offset (local days). No
+chart library: CSS grid and flex bars.
+
+- **Tiles:** works, liked share, artists, days collecting (since the first addition), the busiest day.
+- **By status:** a bar split by share for works and for artists; the legend links to the Library or Artists tab.
+- **Last year:** a heatmap of 53 weeks × 7 days (Monday first), like GitHub's. Shade levels 1–4 come from the
+  day's rank among active days, not from a linear scale, so one huge import day does not wash out the rest. Hovering
+  a day shows its date and counts by status under the chart. Scrolls sideways on narrow screens.
+- **Added per month:** stacked bars (Liked on top), the last 24 months from the first one; hover shows the counts.
+- **Top artists:** the 10 artists with the most works in the library: avatar, name (opens their works in the
+  Library), a bar (liked part highlighted), works and liked counts.
+- Refresh button for both requests. Empty library: a short message instead of charts.
+
 ## Shared building blocks
 
 | File | What |

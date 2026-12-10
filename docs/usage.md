@@ -116,6 +116,8 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   (shown under the name) and removes the artist; their works stay in the Library.
 - **Search** finds Japanese titles and names from romaji too (`mi` also finds `み`, `ミ`) and suggests similar
   results for typos.
+- **Statistics:** how many works and artists, liked share, a heatmap of the last year (point at a day for its
+  counts), works added per month and your top artists. An import counts as one day.
 - **Refresh** (or `R`) reloads after changes made in the extension.
 
 ## Settings

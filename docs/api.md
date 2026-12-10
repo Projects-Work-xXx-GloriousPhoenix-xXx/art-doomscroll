@@ -40,6 +40,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 /me
 ├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt
 ├── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none)
+├── GET    /me/stats/overview                    [done]     works added per local day by status, top 10 artists (?tzOffset)
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
 ├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
@@ -78,6 +79,15 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   so a new, unsaved work by an artist I follow still reports the artist's status.
 - Manual test requests live in `backend/ArtDoomscroll.API/Http/` (`artists.http`, `works.http`, `library.http`, `auth.http`, `me.http`, `images.http`).
 - `GET /me` returns `401` (not `404`) if the token is valid but the user no longer exists: the client should sign in again.
+- **`GET /me/stats/overview?tzOffset=<minutes east of UTC>`** (the site's Statistics page; counts by status are
+  `/me/stats`): `{ firstAddedAt, lastAddedAt, days [{ date, liked, queued, disliked }], topArtists [...] }`.
+  - `days`: only days with additions, oldest first, by the user's local date. The browser sends
+    `-new Date().getTimezoneOffset()`, clamped to ±14 h. The database groups by UTC hour and the API shifts the hours
+    to local days, so half-hour offsets work.
+  - `topArtists`: up to 10 artists by the number of my works by them (then by liked), whether or not they are in my
+    artists: `{ id, displayName, handle, avatarUrl, profileUrl, status (null if not in my artists), works, liked }`.
+    The profile is the artist's first (by platform).
+  - Imports set `addedAt` to the import time, so an import shows as one big day.
 - **Account data (Settings on the site).**
   - `GET /me/export`: `{ version: 1, exportedAt, user { displayName, email, createdAt }, works [...], artists [...] }` with
     `Content-Disposition: attachment; filename="art-doomscroll-<date>.json"`. A work has its platform, external id,
