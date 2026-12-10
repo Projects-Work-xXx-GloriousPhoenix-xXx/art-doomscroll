@@ -1,0 +1,61 @@
+# art-doomscroll
+
+Save the art you scroll past on Pixiv — and come back to it.
+
+A browser extension adds a small panel to Pixiv: like, dislike or save a work for later, follow an artist, all with
+one key. Everything goes into your own library, which you browse, search and filter on the
+[site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one.
+
+**[How to use it →](docs/usage.md)**
+
+## Install
+
+[![Download for Chrome, Edge, Opera, Brave](https://img.shields.io/badge/Chrome%20%C2%B7%20Edge%20%C2%B7%20Opera%20%C2%B7%20Brave-download%20.zip-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/releases/latest/download/art-doomscroll-chrome.zip)
+[![Download for Firefox](https://img.shields.io/badge/Firefox-download%20.xpi-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/releases/latest/download/art-doomscroll-firefox.xpi)
+
+The buttons download the latest version. All versions and their changes are on the
+[Releases](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/releases) page.
+The extension is not in the browsers' stores yet, so it is installed by hand:
+
+### Chrome, Edge, Opera, Brave
+
+1. Download the `.zip` and unzip it into a folder you will keep (the browser loads the extension from there).
+2. Open the extensions page — `chrome://extensions`, `edge://extensions`, `opera://extensions` or
+   `brave://extensions` — and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder.
+4. Pin the extension to the toolbar and click it to **Sign in with Google**.
+
+**Update:** download the new `.zip`, unzip it over the same folder and press **Reload** on the extension's card.
+
+### Firefox
+
+1. Click the Firefox button above (or open the `.xpi` from Releases) in Firefox 140 or newer.
+2. Allow the installation and confirm. The add-on is signed by Mozilla.
+3. Click the toolbar icon to **Sign in with Google**.
+
+**Update:** open the newer `.xpi` the same way.
+
+## Use
+
+- **On Pixiv:** open any artwork. The panel in the bottom-right corner saves the work and its artist; hotkeys
+  `L` like, `D` dislike, `Q` later, `Shift+F` follow the artist. Thumbnails get **⏱ Later** buttons.
+- **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
+  by status, with search. Settings has export, import and account deletion.
+
+Everything else — queue mode, undo, all hotkeys, the site — is in the **[user guide](docs/usage.md)**.
+
+## Privacy
+
+The extension reads only Pixiv pages and sends only what you save. See the
+[privacy policy](https://art-doomscroll.onrender.com/privacy).
+
+## For developers
+
+| Part | Stack | Docs |
+|---|---|---|
+| `extension/` | WXT, TypeScript, Manifest V3 | [docs/extension.md](docs/extension.md) |
+| `site/` | Angular | [docs/site.md](docs/site.md) |
+| `backend/` | ASP.NET Core Minimal API, EF Core, PostgreSQL | [docs/api.md](docs/api.md) |
+| Hosting | Render (one Docker service: API and site), Supabase | [docs/deployment.md](docs/deployment.md) |
+
+Bugs and ideas: [Issues](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/issues).

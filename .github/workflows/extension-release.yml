@@ -77,10 +77,11 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#extension-v}"
           cat > notes.md <<EOF
-          ## Install (Chrome)
+          ## Install (Chrome, Edge, Opera, Brave)
 
           1. Download \`art-doomscroll-extension-$version-chrome.zip\` below and unzip it into a folder you keep.
-          2. Open \`chrome://extensions\`, turn on **Developer mode**.
+          2. Open the extensions page (\`chrome://extensions\`, \`edge://extensions\`, \`opera://extensions\`,
+             \`brave://extensions\`) and turn on **Developer mode**.
           3. **Load unpacked** → the unzipped folder. To update: unzip the new version over it and press **Reload**.
 
           ## Install (Firefox)
@@ -89,7 +90,11 @@ jobs:
           It is signed by Mozilla. To update, open the newer .xpi the same way.
 
           EOF
+          # The same files without the version as well: the README links to releases/latest/download/<name>, which
+          # needs a name that is the same in every release.
           shopt -s nullglob
+          for f in .output/*-chrome.zip; do cp "$f" .output/art-doomscroll-chrome.zip; done
+          for f in .output/*-firefox.xpi; do cp "$f" .output/art-doomscroll-firefox.xpi; done
           gh release create "$GITHUB_REF_NAME" .output/*-chrome.zip .output/*-firefox.xpi \
             --title "Extension $version" \
             --notes-file notes.md \
