@@ -1,12 +1,25 @@
+<div align="center">
+
 # art-doomscroll
 
-Save the art you scroll past on Pixiv — and come back to it.
+**Save the art you scroll past on Pixiv — and come back to it.**
 
 A browser extension adds a small panel to Pixiv: like, dislike or save a work for later, follow an artist, all with
 one key. Everything goes into your own library, which you browse, search and filter on the
 [site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one.
 
+[![Latest release](https://img.shields.io/github/package-json/v/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll?filename=extension%2Fpackage.json&label=extension&color=3b82f6)](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
+[![Site](https://img.shields.io/badge/site-art--doomscroll.onrender.com-ff4d6d)](https://art-doomscroll.onrender.com)
+
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-WXT-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
+
 **[How to use it →](docs/usage.md)**
+
+</div>
 
 ## Install
 
