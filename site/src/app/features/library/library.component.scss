@@ -50,22 +50,44 @@
 .tabs .group-switch button { padding: 3px 10px; border: none; background: transparent; font-size: 13px; }
 .tabs .group-switch button.active { background: #2a2a2a; color: #fff; }
 
-// A group: header (day or artist, count on this page), then its own grid, so a group starts on a new row.
-.group + .group { margin-top: 24px; }
+// Groups as framed boxes on one page-wide grid: --cols columns (from the width, LibraryComponent.columns), a group
+// of n works spans n of them, at most a row. Six groups of one work line up with a group of six. A group that does
+// not fit the rest of a row starts the next one (the order stays).
+.groups {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+.group {
+    box-sizing: border-box;
+    grid-column: span var(--span);
+    min-width: 0;
+    padding: 10px 10px 12px;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    background: #171717;
+}
+.group .grid { gap: 12px; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); }
+// The header never widens the box: the name is cut with an ellipsis (whole in the tooltip).
 .group-head {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 0 0 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #262626;
-    font-size: 15px;
+    gap: 8px;
+    min-width: 0;
+    margin: 0 0 10px;
+    font-size: 14px;
     font-weight: 600;
 }
+// By artist the header names the artist: no name under each tile.
+.groups[data-group='artist'] .tile .artist { display: none; }
+.group-head .group-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.group-title { padding: 0; border: none; background: transparent; font: inherit; cursor: pointer; }
+button.group-title:hover { text-decoration: underline; }
 .group-title { color: #eee; text-decoration: none; }
-a.group-title:hover { text-decoration: underline; }
 .group-sub { color: #777; font-size: 13px; font-weight: 400; }
 .group-count {
+    flex: none;
     margin-left: auto;
     padding: 1px 8px;
     border-radius: 999px;
@@ -76,6 +98,8 @@ a.group-title:hover { text-decoration: underline; }
 }
 .group-avatar {
     display: inline-flex;
+    flex: none;
+    text-decoration: none;
     align-items: center;
     justify-content: center;
     width: 26px;
@@ -87,17 +111,6 @@ a.group-title:hover { text-decoration: underline; }
     font-size: 12px;
 }
 .group-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.group-link {
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: #888;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 400;
-    cursor: pointer;
-}
-.group-link:hover { color: #fff; }
 
 .tile { min-width: 0; }
 .thumb {

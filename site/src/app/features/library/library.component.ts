@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
@@ -15,6 +15,9 @@ import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 40;
+// The grouped layout's column: the smallest tile width and the gap between columns (library.component.scss).
+const TILE_MIN = 170;
+const GROUP_GAP = 16;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Tab {
@@ -38,6 +41,16 @@ export default class LibraryComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
 
+    constructor() {
+        const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+        const observer = new ResizeObserver(([entry]) => {
+            const width = entry.contentRect.width;
+            this.columns.set(Math.max(1, Math.floor((width + GROUP_GAP) / (TILE_MIN + GROUP_GAP))));
+        });
+        observer.observe(host);
+        inject(DestroyRef).onDestroy(() => observer.disconnect());
+    }
+
     // Status buttons on a tile, in the extension's order and labels.
     protected readonly actions: { status: WorkStatus; icon: string; label: string }[] = [
         { status: 'Liked', icon: '♥', label: 'Like' },
@@ -59,6 +72,10 @@ export default class LibraryComponent {
     readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
 
     protected readonly groupings = GROUPINGS;
+    protected readonly min = Math.min;
+    // Grouped: the columns of the page-wide grid the groups sit on (a group of n works spans n of them, at most a
+    // row), from the page's width, as many as the plain grid would have (tiles of at least TILE_MIN).
+    protected readonly columns = signal(1);
     protected readonly relativeDay = relativeDay;
     protected readonly group = computed<Grouping>(() => this.groupParam() ?? storedGrouping() ?? 'none');
 

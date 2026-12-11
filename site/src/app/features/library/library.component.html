@@ -73,20 +73,24 @@
         }
     } @else {
         @if (groups(); as groups) {
+            <div class="groups" [attr.data-group]="group()" [style.--cols]="columns()">
             @for (g of groups; track g.key) {
-                <section class="group">
+                <section class="group" [style.--span]="min(g.works.length, columns())">
                     <h2 class="group-head">
                         @if (g.artist; as a) {
-                            <span class="group-avatar">
+                            <a class="group-avatar" [href]="a.profileUrl" target="_blank" rel="noopener" [title]="a.displayName + ' on Pixiv'">
                                 @if (a.avatarUrl | proxiedImage; as src) {
                                     <img [src]="src" alt="" loading="lazy" />
                                 } @else {
                                     {{ a.displayName.charAt(0) }}
                                 }
-                            </span>
-                            <a class="group-title" [href]="a.profileUrl" target="_blank" rel="noopener">{{ a.displayName }}</a>
-                            @if (!artist()) {
-                                <button type="button" class="group-link" (click)="filterArtist(a.id)">All works ›</button>
+                            </a>
+                            @if (artist()) {
+                                <span class="group-title" [title]="a.displayName">{{ a.displayName }}</span>
+                            } @else {
+                                <button type="button" class="group-title" [title]="'All works by ' + a.displayName" (click)="filterArtist(a.id)">
+                                    {{ a.displayName }}
+                                </button>
                             }
                         } @else {
                             <span class="group-title">
@@ -108,6 +112,7 @@
                     </ul>
                 </section>
             }
+            </div>
         } @else {
             <ul class="grid">
                 @for (work of result.items; track work.id) {
