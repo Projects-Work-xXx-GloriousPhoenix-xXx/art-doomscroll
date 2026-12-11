@@ -236,7 +236,7 @@ export default class SettingsComponent {
             }
         } catch (e) {
             this.importError.set(e instanceof HttpErrorResponse && e.status === 400
-                ? `${file.name} is not an art-doomscroll export.`
+                ? `${file.name} is not an Art Doomscroll export.`
                 : "Couldn't import. Try again.");
             if (dryRun) this.cancelImport();
         } finally {

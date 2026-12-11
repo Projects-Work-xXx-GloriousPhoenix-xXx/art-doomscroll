@@ -13,8 +13,9 @@ the like `#ff4d6d` (Liked), the tile `#141414` (the page background).
 
 ## Naming
 
-- **Art Doomscroll**: tab titles, the extension's name, store listings.
-- **art-doomscroll**: the wordmark next to the logo on the site, and the repository.
+- **Art Doomscroll**: everything people see: tab titles, the site's header and sign-in page, the extension's name
+  and popup, store listings.
+- **art-doomscroll**: identifiers only: the repository, package names, the Render host.
 
 ## After changing an icon
 
