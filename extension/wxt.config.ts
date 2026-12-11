@@ -39,7 +39,7 @@ export default defineConfig({
 
         return {
             ...perBrowser,
-            name: 'art-doomscroll',
+            name: 'Art Doomscroll',
             description: 'Save artists and works while scrolling',
             host_permissions: [`${apiOrigin}/*`],
             permissions: ['identity', 'storage'],

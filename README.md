@@ -71,4 +71,6 @@ The extension reads only Pixiv pages and sends only what you save. See the
 | `backend/` | ASP.NET Core Minimal API, EF Core, PostgreSQL | [docs/api.md](docs/api.md) |
 | Hosting | Render (one Docker service: API and site), Supabase | [docs/deployment.md](docs/deployment.md) |
 
+What's planned: [docs/roadmap.md](docs/roadmap.md).
+
 Bugs and ideas: [Issues](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/issues).

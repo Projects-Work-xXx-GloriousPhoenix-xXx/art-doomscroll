@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- No tile: for browser tabs and toolbars, which can be dark or light. -->
+  <defs>
+    <mask id="gap">
+      <rect width="128" height="128" fill="#fff"/>
+      <circle cx="98" cy="30" r="36" fill="#000"/>
+    </mask>
+    <clipPath id="card"><rect x="6" y="22" width="92" height="102" rx="14"/></clipPath>
+  </defs>
+  <g mask="url(#gap)">
+    <rect x="6" y="22" width="92" height="102" rx="14" fill="#f2f2f2"/>
+    <path d="M6 100l30-30 20 16 18-13 24 22v29H6z" fill="#3b82f6" clip-path="url(#card)"/>
+    <rect x="8" y="24" width="88" height="98" rx="12" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="4"/>
+  </g>
+  <circle cx="98" cy="30" r="29" fill="#ff4d6d"/>
+  <path d="M98 46c-9-5.6-15-11-15-18a7.5 7.5 0 0 1 15-3.6 7.5 7.5 0 0 1 15 3.6c0 7-6 12.4-15 18z" fill="#fff"/>
+</svg>
