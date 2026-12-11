@@ -1,22 +1,31 @@
 import './style.css';
-import { sendMessage } from '@/utils/messaging';
-import { getAuthState, watchAuthState, type AuthState } from '@/utils/auth';
+import { sendMessage, type LibraryStats } from '@/utils/messaging';
+import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
 import { libraryUrl } from '@/utils/site';
 
 type View = { kind: 'loading' } | AuthState;
 
 const app = document.querySelector<HTMLElement>('#app')!;
+// The header's right end (the avatar) and the footer (email, Sign out): shown only when signed in.
+const avatarSlot = document.querySelector<HTMLElement>('#avatar')!;
+const footer = document.querySelector<HTMLElement>('#footer')!;
 
 // Ticks once a second while a sign-in is under way, for the elapsed time.
 let ticker: ReturnType<typeof setInterval> | undefined;
 // A failure this popup saw itself (its signIn message rejected): shown even if storage has no message for it.
 let localError: string | undefined;
+// The library's counts, asked once per popup (render runs again on every auth state change).
+let stats: Promise<LibraryStats> | undefined;
 
 // The view follows storage (watchAuthState): the popup that starts a sign-in is usually closed when Google's window
 // takes focus, and the one opened later must still show that the sign-in is going on.
 function render(view: View): void {
     clearInterval(ticker);
     ticker = undefined;
+    avatarSlot.replaceChildren();
+    avatarSlot.hidden = true;
+    footer.replaceChildren();
+    footer.hidden = true;
 
     switch (view.kind) {
         case 'loading':
@@ -24,14 +33,15 @@ function render(view: View): void {
             break;
 
         case 'signedOut':
+            stats = undefined;
             app.replaceChildren(
                 ...(view.error ?? localError ? [text('p', (view.error ?? localError)!, 'error')] : []),
-                button('Sign in with Google', onSignIn),
+                googleButton('Sign in with Google', onSignIn),
             );
             break;
 
         case 'signingIn': {
-            const b = button('Signing in…', () => {});
+            const b = googleButton('Signing in…', () => {});
             b.disabled = true;
             const hint = text('p', '', 'muted');
             const update = () => { hint.textContent = signingInHint(view.phase, view.startedAt); };
@@ -43,27 +53,10 @@ function render(view: View): void {
 
         case 'signedIn': {
             const { user } = view;
-            const profile = document.createElement('div');
-            profile.className = 'profile';
 
-            if (user.picture) {
-                const img = document.createElement('img');
-                img.src = user.picture;
-                img.alt = '';
-                img.referrerPolicy = 'no-referrer';
-                profile.append(img);
-            }
-
-            const info = document.createElement('div');
-
-            const name = text('div', '', 'name');
-            name.title = user.name;
-
-            const email = text('div', '', 'muted');
-            email.title = user.email;
-
-            info.append(name, email);
-            profile.append(info);
+            avatarSlot.append(avatar(user));
+            avatarSlot.title = `${user.name}\n${user.email}`;
+            avatarSlot.hidden = false;
 
             const library = button('Open library', openLibrary);
             library.className = 'primary';
@@ -73,21 +66,84 @@ function render(view: View): void {
                 window.close();
             });
             importButton.title = 'Your Pixiv bookmarks and followed artists into the library';
-            app.replaceChildren(profile, library, importButton, button('Sign out', onSignOut));
+            app.replaceChildren(counts(), library, importButton);
 
-            fitMiddle(name, user.name);
+            const email = text('span', '', 'email');
+            email.title = user.email;
+            const signOut = button('Sign out', onSignOut);
+            signOut.className = 'link';
+            footer.append(email, signOut);
+            footer.hidden = false;
             fitEmail(email, user.email);
             break;
         }
     }
 }
 
+// Liked, Later and Artists, filled in when GET /me/stats answers; the row goes away if it fails (the popup works
+// without it).
+function counts(): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'counts';
+    const cell = (label: string) => {
+        const box = document.createElement('div');
+        const value = text('b', '–');
+        box.append(value, text('span', label));
+        row.append(box);
+        return value;
+    };
+    const liked = cell('Liked');
+    const later = cell('Later');
+    const artists = cell('Artists');
+    stats ??= sendMessage('getStats');
+    stats.then(
+        s => {
+            liked.textContent = s.works.Liked.toLocaleString();
+            later.textContent = s.works.Queued.toLocaleString();
+            artists.textContent = Object.values(s.artists).reduce((a, b) => a + b, 0).toLocaleString();
+        },
+        () => {
+            stats = undefined;
+            row.remove();
+        },
+    );
+    return row;
+}
+
+function avatar(user: AuthUser): HTMLElement {
+    if (user.picture) {
+        const img = document.createElement('img');
+        img.src = user.picture;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        return img;
+    }
+    return text('span', [...user.name.trim()][0]?.toUpperCase() ?? '?');
+}
+
+// Google's button style: white, the G mark, then the label.
+function googleButton(label: string, onClick: () => void): HTMLButtonElement {
+    const b = button('', onClick);
+    b.className = 'google';
+    b.innerHTML = GOOGLE_G;
+    b.append(label);
+    return b;
+}
+
+// Google's "G" in its four colors (a fixed string, no user input).
+const GOOGLE_G = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">'
+    + '<path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/>'
+    + '<path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/>'
+    + '<path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/>'
+    + '<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/>'
+    + '</svg>';
+
 function signingInHint(phase: 'google' | 'server', startedAt: number): string {
     if (phase === 'google') return 'Continue in the Google window.';
     const seconds = Math.round((Date.now() - startedAt) / 1000);
     // The API answers in a second or two when it is running; longer means Render is starting it.
     return seconds < 3
-        ? 'Signing in to art-doomscroll…'
+        ? 'Signing in to Art Doomscroll…'
         : `Starting the server, this can take up to a minute after a pause (${formatElapsed(seconds)})…`;
 }
 

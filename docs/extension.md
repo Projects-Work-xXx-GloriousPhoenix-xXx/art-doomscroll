@@ -10,8 +10,9 @@ Currently supports Pixiv:
 - **Facade**: Pixiv's own bookmark and Follow buttons (on the artwork and in carousels) also save to my library.
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
-- **Popup** (toolbar icon): sign in with Google, see the current account, open the site's library, import from
-  Pixiv, sign out.
+- **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
+  Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; the row goes away
+  if it fails), Open library, Import from Pixiv, and a footer with the email and Sign out.
 - **Import from Pixiv**: my Pixiv bookmarks and followed artists into the library, with a preview first.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
@@ -188,7 +189,7 @@ Pixiv page                                          Extension
 |---|---|
 | `entrypoints/pixiv.content.ts` | Pixiv content script: wires everything up, tracks SPA navigation, runs lookup for an artwork or a profile, fills state |
 | `entrypoints/background.ts` | Message handlers; the only place that calls the API |
-| `entrypoints/popup/` | Popup: account, sign in, open library, sign out |
+| `entrypoints/popup/` | Popup: sign in, library counts, open library, import, sign out |
 | `utils/site.ts` | `siteUrl`, `libraryUrl`, `artistWorksUrl`: links to the site from `WXT_SITE_URL` |
 | `utils/auth.ts` | Background only: `signIn`, `signOut`, `getUser`, `apiFetch` (token, refresh, retry) |
 | `utils/errors.ts` | `NotSignedInError`, `ApiError`, `isNotSignedIn(e)`; shared by background and content script |
@@ -603,6 +604,7 @@ Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [ap
 | Message | API call |
 |---|---|
 | `getUser` | none: the stored user or `null` |
+| `getStats` | `GET /me/stats` (the popup's counts) |
 | `signIn` | Google, then `POST /auth/google` |
 | `signOut` | `POST /auth/logout` |
 | `lookupWork` | `GET /works/lookup` |
