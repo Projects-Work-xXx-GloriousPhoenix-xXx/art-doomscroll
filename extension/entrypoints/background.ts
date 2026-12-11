@@ -91,6 +91,11 @@ export default defineBackground(() => {
         return res.json();
     });
 
+    onMessage('getStats', async () => {
+        const res = await apiFetch('/me/stats');
+        return res.json();
+    });
+
     onMessage('getUser', () => getUser());
     onMessage('signIn', () => signIn());
     onMessage('signOut', () => signOut());

@@ -40,6 +40,12 @@ export interface LookupLibraryResult {
     artists: Record<string, { artistId: string; status: ArtistStatus }>;
 }
 
+// GET /me/stats: the library's counts by status (the popup's summary).
+export interface LibraryStats {
+    works: Record<WorkStatus, number>;
+    artists: Record<ArtistStatus, number>;
+}
+
 export interface ImportCounts { added: number; updated: number; unchanged: number; skipped: number }
 export interface ImportResult { dryRun: boolean; works: ImportCounts; artists: ImportCounts }
 
@@ -58,6 +64,8 @@ interface ProtocolMap {
 
     // POST /me/import with a file in the export format (Import from Pixiv). dryRun: the preview, nothing saved.
     importLibrary(data: { file: unknown; dryRun: boolean }): ImportResult;
+
+    getStats(): LibraryStats;
 
     getUser(): AuthUser | null;
     signIn(): AuthUser;
