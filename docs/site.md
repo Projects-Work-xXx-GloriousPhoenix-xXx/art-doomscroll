@@ -274,6 +274,24 @@ Only the button creates an account.
 - **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
   for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
   while it reloads. **R** does the same (see Refresh button details).
+- **Grouping** (`features/library/grouping.ts`): a **Group** pill next to the tabs (styled like them; "Group:
+  Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
+  added), Changed (day of the last status change: when liked, on the Liked tab), Artist (hints in the tooltips).
+  A choice, a click outside or Escape slides them back.
+  - In `?group=` (so reload and Back keep it); without it, the last choice in this browser (`localStorage`
+    `library.group`), else None. Changing it goes back to page 1.
+  - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`); paging is unchanged (40 per
+    page). The page splits its works into groups of consecutive works with the same local day or artist; each group
+    has a header (day — Today / Yesterday / `Wed, 10 Dec 2026` — or the artist: avatar → Pixiv, name → their works
+    in the Library; the count on this page) and its own grid.
+  - Groups are framed boxes on one page-wide grid: as many columns as the plain grid would have (tiles of at least
+    170px; `columns`, from a `ResizeObserver` on the page), a group of n works spans n of them, at most a row. So six
+    groups of one work line up with a group of six, and small groups sit side by side. A group that does not fit the
+    rest of a row starts the next one (the order stays). The header never widens a box: the name is cut with an
+    ellipsis, whole in the tooltip. By artist, the tiles leave out the artist name.
+  - From page 2, one more request (`pageSize=1`, `page` = the position of the previous page's last work) tells
+    whether the first group began on the previous page: its header then says "continued".
+  - Similar results are not grouped. Imported works share the import day.
 - **Changing a work** (`core/library-api.ts`, the endpoints the extension uses): a bar over the bottom of the
   thumbnail, shown on hover or keyboard focus (always on touch screens, `hover: none`): ♥ Like, ⏱ Later, ✕ Dislike
   (the current one highlighted) and 🗑.

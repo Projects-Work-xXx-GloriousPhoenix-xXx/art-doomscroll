@@ -15,6 +15,33 @@
                 }
             </button>
         }
+        <div class="group-menu-wrap" [class.open]="groupMenuOpen()">
+            <button
+                type="button"
+                class="group-button"
+                [class.active]="group() !== 'none'"
+                [attr.aria-expanded]="groupMenuOpen()"
+                aria-controls="group-options"
+                title="Group the works"
+                (click)="groupMenuOpen.set(!groupMenuOpen())"
+            >
+                Group@if (group() !== 'none' && !groupMenuOpen()) {<span class="group-current">: {{ groupLabel() }}</span>}
+            </button>
+            <!-- Slides out to the right of the button; always rendered so it can animate. -->
+            <div id="group-options" class="group-options" role="radiogroup" aria-label="Group works" [attr.aria-hidden]="!groupMenuOpen()">
+                @for (g of groupings; track g.value) {
+                    <button
+                        type="button"
+                        role="radio"
+                        [attr.aria-checked]="group() === g.value"
+                        [class.active]="group() === g.value"
+                        [attr.tabindex]="groupMenuOpen() ? null : -1"
+                        [title]="g.title"
+                        (click)="setGroup(g.value)"
+                    >{{ g.label }}</button>
+                }
+            </div>
+        </div>
     </div>
     <div class="toolbar-end">
         <app-refresh-button label="Refresh library" [loading]="works.isLoading()" (refresh)="refresh()" />
@@ -59,11 +86,54 @@
             <p class="state">No works match your search.</p>
         }
     } @else {
-        <ul class="grid">
-            @for (work of result.items; track work.id) {
-                <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+        @if (groups(); as groups) {
+            <div class="groups" [attr.data-group]="group()" [style.--cols]="columns()">
+            @for (g of groups; track g.key) {
+                <section class="group" [style.--span]="min(g.works.length, columns())">
+                    <h2 class="group-head">
+                        @if (g.artist; as a) {
+                            <a class="group-avatar" [href]="a.profileUrl" target="_blank" rel="noopener" [title]="a.displayName + ' on Pixiv'">
+                                @if (a.avatarUrl | proxiedImage; as src) {
+                                    <img [src]="src" alt="" loading="lazy" />
+                                } @else {
+                                    {{ a.displayName.charAt(0) }}
+                                }
+                            </a>
+                            @if (artist()) {
+                                <span class="group-title" [title]="a.displayName">{{ a.displayName }}</span>
+                            } @else {
+                                <button type="button" class="group-title" [title]="'All works by ' + a.displayName" (click)="filterArtist(a.id)">
+                                    {{ a.displayName }}
+                                </button>
+                            }
+                        } @else {
+                            <span class="group-title">
+                                {{ relativeDay(g.day!) ?? (g.day! | date: 'EEE, d MMM y') }}
+                            </span>
+                            @if (relativeDay(g.day!)) {
+                                <span class="group-sub">{{ g.day! | date: 'd MMM y' }}</span>
+                            }
+                        }
+                        @if (g.continued) {
+                            <span class="group-sub">continued</span>
+                        }
+                        <span class="group-count">{{ g.works.length }}</span>
+                    </h2>
+                    <ul class="grid">
+                        @for (work of g.works; track work.id) {
+                            <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+                        }
+                    </ul>
+                </section>
             }
-        </ul>
+            </div>
+        } @else {
+            <ul class="grid">
+                @for (work of result.items; track work.id) {
+                    <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+                }
+            </ul>
+        }
 
         <app-paginator [page]="result.pageNumber" [totalPages]="result.totalPages" (pageChange)="goTo($event)" />
     }

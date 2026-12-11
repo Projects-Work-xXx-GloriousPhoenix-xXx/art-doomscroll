@@ -119,8 +119,10 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - Re-saving an existing artist or work never resets its status; status changes only when `status` is passed explicitly.
 - `POST` returns `201 Created` for a new entry in the user's library, `200 OK` if it was already there.
 - List filters are optional and combined with AND; no filter means no restriction.
-- `GET /works?sort=` orders by the date added to my library: `Newest` (default) or `Oldest` (the extension's queue
-  mode uses `Oldest`, first in, first out). Values are case-sensitive; anything else returns `400`.
+- `GET /works?sort=`: `Newest` (default) or `Oldest` by the date added to my library (the extension's queue mode uses
+  `Oldest`, first in, first out); `Updated`, last status change first (`updatedAt`); `Artist`, by artist name (then
+  artist id, so namesakes stay apart), newest first within an artist. The site's Library grouping uses `Updated` and
+  `Artist`. Values are case-sensitive; anything else returns `400`. Works carry `addedAt` and `updatedAt`.
   `?search=` is case-insensitive (works: title, artist name, handle; artists: name, any profile's handle or display name).
   It matches a substring literally (`%` and `_` are not wildcards) and may repeat: `?search=mi&search=み&search=ミ`
   matches entries containing any of the terms (`ILIKE ANY`). Blanks and duplicates are dropped, at most 5 terms.

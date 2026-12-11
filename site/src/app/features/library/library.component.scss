@@ -36,6 +36,93 @@
     list-style: none;
 }
 
+// Group: a pill like the tabs (highlighted while grouping). A click slides the groupings out to its right, pills
+// too; a choice, a click outside or Escape slides them back.
+// No margin of its own: wrapped to the next line it starts flush with All.
+.group-menu-wrap { display: inline-flex; align-items: center; }
+.group-current { margin-left: -6px; }
+.group-options {
+    display: inline-flex;
+    gap: 6px;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-width 0.3s ease, opacity 0.2s ease, margin-left 0.3s ease;
+}
+.open .group-options { max-width: 420px; margin-left: 6px; opacity: 1; }
+.tabs .group-options button { white-space: nowrap; }
+
+// Groups as framed boxes on one page-wide grid: --cols columns (from the width, LibraryComponent.columns), a group
+// of n works spans n of them, at most a row. Six groups of one work line up with a group of six. A group that does
+// not fit the rest of a row starts the next one (the order stays).
+.groups {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--group-gap);
+    align-items: start;
+    --group-gap: 16px;
+    --group-pad: 10px;
+}
+.group {
+    box-sizing: border-box;
+    grid-column: span var(--span);
+    min-width: 0;
+    padding: 10px var(--group-pad) 12px;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    background: #171717;
+}
+// Tiles inside a group are as far apart as tiles of neighbouring groups (the gap between boxes plus both sides'
+// padding and border): then every tile is one column minus the box's padding, the same size in a group of one or
+// of six.
+.group .grid {
+    column-gap: calc(var(--group-gap) + 2 * var(--group-pad) + 2px);
+    row-gap: 12px;
+    grid-template-columns: repeat(var(--span), minmax(0, 1fr));
+}
+// The header never widens the box: the name is cut with an ellipsis (whole in the tooltip).
+.group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+// By artist the header names the artist: no name under each tile.
+.groups[data-group='artist'] .tile .artist { display: none; }
+.group-head .group-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.group-title { padding: 0; border: none; background: transparent; font: inherit; cursor: pointer; }
+button.group-title:hover { text-decoration: underline; }
+.group-title { color: #eee; text-decoration: none; }
+.group-sub { color: #777; font-size: 13px; font-weight: 400; }
+.group-count {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #222;
+    color: #999;
+    font-size: 12px;
+    font-weight: 400;
+}
+.group-avatar {
+    display: inline-flex;
+    flex: none;
+    text-decoration: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #2a2a2a;
+    color: #aaa;
+    font-size: 12px;
+}
+.group-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
 .tile { min-width: 0; }
 .thumb {
     position: relative;

@@ -1,9 +1,10 @@
 import { httpResource } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
@@ -14,6 +15,9 @@ import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 40;
+// The grouped layout's column: the smallest tile width and the gap between columns (library.component.scss).
+const TILE_MIN = 170;
+const GROUP_GAP = 16;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Tab {
@@ -25,9 +29,10 @@ interface Tab {
 
 @Component({
     selector: 'app-library',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
+        '(document:click)': 'onDocumentClick($event)',
         '(window:beforeunload)': 'warnIfRemovalPending($event)',
     },
     templateUrl: './library.component.html',
@@ -36,6 +41,18 @@ interface Tab {
 export default class LibraryComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
+
+    constructor() {
+        const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+        const measure = (width: number) =>
+            this.columns.set(Math.max(1, Math.floor((width + GROUP_GAP) / (TILE_MIN + GROUP_GAP))));
+        // Read once after the first render (a ResizeObserver's first call waits for the tab to be shown), then on
+        // every resize.
+        afterNextRender(() => measure(host.getBoundingClientRect().width));
+        const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+        observer.observe(host);
+        inject(DestroyRef).onDestroy(() => observer.disconnect());
+    }
 
     // Status buttons on a tile, in the extension's order and labels.
     protected readonly actions: { status: WorkStatus; icon: string; label: string }[] = [
@@ -54,6 +71,18 @@ export default class LibraryComponent {
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
     // Artist id from the Artists page ("N works ›"); anything that is not a GUID is ignored.
     readonly artist = input(null, { transform: (v: string | undefined) => (v && GUID.test(v) ? v : null) });
+    // ?group=added|changed|artist|none; without it, the last choice in this browser (localStorage), else none.
+    readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
+
+    protected readonly groupings = GROUPINGS;
+    protected readonly min = Math.min;
+    protected readonly groupMenuOpen = signal(false);
+    protected readonly groupLabel = computed(() => GROUPINGS.find((g) => g.value === this.group())?.label ?? '');
+    // Grouped: the columns of the page-wide grid the groups sit on (a group of n works spans n of them, at most a
+    // row), from the page's width, as many as the plain grid would have (tiles of at least TILE_MIN).
+    protected readonly columns = signal(1);
+    protected readonly relativeDay = relativeDay;
+    protected readonly group = computed<Grouping>(() => this.groupParam() ?? storedGrouping() ?? 'none');
 
     protected readonly tabs: Tab[] = [null, ...WORK_STATUSES].map((status) => {
         const label = status ?? 'All';
@@ -68,11 +97,39 @@ export default class LibraryComponent {
             params: {
                 page: this.page(),
                 pageSize: PAGE_SIZE,
+                sort: sortFor(this.group()),
                 ...(this.status() ? { status: this.status()! } : {}),
                 ...(search.length > 0 ? { search } : {}),
                 ...(this.artist() ? { artistId: this.artist()! } : {}),
             },
         };
+    });
+
+    // Grouped, from page 2 on: the last work of the previous page (page = its position, pageSize 1), so the first
+    // group of this page can say "continued" when it began there.
+    private readonly previousLast = httpResource<Page<Work>>(() => {
+        if (this.group() === 'none' || this.page() < 2) return undefined;
+        const search = searchVariants(this.q());
+        return {
+            url: `${environment.apiUrl}/works`,
+            params: {
+                page: (this.page() - 1) * PAGE_SIZE,
+                pageSize: 1,
+                sort: sortFor(this.group()),
+                ...(this.status() ? { status: this.status()! } : {}),
+                ...(search.length > 0 ? { search } : {}),
+                ...(this.artist() ? { artistId: this.artist()! } : {}),
+            },
+        };
+    });
+
+    // The page's works in groups (consecutive works with the same day or artist), or null when not grouping.
+    protected readonly groups = computed<WorkGroup[] | null>(() => {
+        const group = this.group();
+        const items = this.shown()?.items;
+        if (group === 'none' || !items) return null;
+        const before = this.previousLast.hasValue() ? (this.previousLast.value().items[0] ?? null) : null;
+        return groupWorks(items, group, before);
     });
 
     // The previous page stays on screen while the next one loads.
@@ -111,6 +168,10 @@ export default class LibraryComponent {
 
     // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
     protected onKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Escape' && this.groupMenuOpen()) {
+            this.groupMenuOpen.set(false);
+            return;
+        }
         if (isUndoPress(event)) {
             if (this.removals.undoLast()) event.preventDefault();
             return;
@@ -195,12 +256,44 @@ export default class LibraryComponent {
         if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((w) => w.id !== id));
     }
 
+    // A click outside the Group menu closes it.
+    protected onDocumentClick(event: MouseEvent): void {
+        if (this.groupMenuOpen() && !(event.target as Element | null)?.closest('.group-menu-wrap')) {
+            this.groupMenuOpen.set(false);
+        }
+    }
+
+    protected setGroup(group: Grouping): void {
+        this.groupMenuOpen.set(false);
+        try {
+            localStorage.setItem(GROUP_KEY, group);
+        } catch {
+            // Storage off (private mode): the URL still has it.
+        }
+        this.navigate({ group, page: null });
+    }
+
+    // "All works ›" in an artist group: the artist filter, as from the Artists page.
+    protected filterArtist(id: string): void {
+        this.navigate({ artist: id, page: null });
+    }
+
     protected clearArtist(): void {
         this.navigate({ artist: null, page: null });
     }
 
     private navigate(params: Params): void {
         this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge' });
+    }
+}
+
+const GROUP_KEY = 'library.group';
+
+function storedGrouping(): Grouping | null {
+    try {
+        return toGrouping(localStorage.getItem(GROUP_KEY) ?? undefined);
+    } catch {
+        return null;
     }
 }
 
