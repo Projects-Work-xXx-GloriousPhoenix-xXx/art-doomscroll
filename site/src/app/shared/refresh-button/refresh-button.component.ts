@@ -37,13 +37,13 @@ import { isLetter, isPlainPress } from '../keyboard';
             height: 34px;
             padding: 0;
             border: 1px solid #333;
-            border-radius: 8px;
-            background: #1a1a1a;
+            border-radius: 50%;
+            background: #1f1f1f;
             color: #aaa;
             cursor: pointer;
             transition: background 0.15s, color 0.15s;
         }
-        button:hover:not(:disabled) { background: #222; color: #fff; }
+        button:hover:not(:disabled) { background: #2a2a2a; color: #fff; }
         button:disabled { cursor: default; }
         .spinning svg { animation: spin 0.8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }

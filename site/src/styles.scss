@@ -19,6 +19,14 @@ body {
 }
 .toolbar-end { display: flex; align-items: center; gap: 8px; }
 
+// Phones: the tabs, refresh and search flow as one wrapping row (display: contents), so refresh follows the last
+// tab (Group on the Library page) and the search box takes a line of its own at full width.
+@media (max-width: 600px) {
+    .toolbar { justify-content: flex-start; gap: 6px; margin-bottom: 14px; }
+    .toolbar .tabs, .toolbar-end { display: contents; }
+    .toolbar-end app-search-box { flex: 1 0 100%; width: auto; margin-top: 4px; }
+}
+
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tabs button {
     display: inline-flex;

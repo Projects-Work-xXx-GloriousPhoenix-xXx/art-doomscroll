@@ -54,7 +54,7 @@
 
     <section class="card">
         <h2>Last year <span class="muted">{{ heatmap().total | number }} works added</span></h2>
-        <div class="heatmap-scroll">
+        <div #heatmapScroll class="heatmap-scroll">
             <div class="heatmap" (mouseleave)="hoveredDay.set(null)">
                 <div class="months">
                     @for (m of heatmap().months; track m.week) {

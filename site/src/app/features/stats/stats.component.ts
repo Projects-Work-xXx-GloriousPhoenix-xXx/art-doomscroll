@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, ArtistStatus, Stats, StatsOverview, WORK_STATUSES, WorkStatus } from '../../core/api.models';
@@ -31,6 +31,17 @@ export default class StatsComponent {
         url: `${environment.apiUrl}/me/stats/overview`,
         params: { tzOffset: -new Date().getTimezoneOffset() },
     }));
+
+    // A year of weeks is wider than a phone: the heatmap scrolls sideways, and opens at its end (the recent weeks).
+    private readonly heatmapScroll = viewChild<ElementRef<HTMLElement>>('heatmapScroll');
+
+    constructor() {
+        afterRenderEffect(() => {
+            this.heatmap();
+            const el = this.heatmapScroll()?.nativeElement;
+            if (el) el.scrollLeft = el.scrollWidth;
+        });
+    }
 
     protected readonly weekdays = ['Mon', '', 'Wed', '', 'Fri', '', ''];
 

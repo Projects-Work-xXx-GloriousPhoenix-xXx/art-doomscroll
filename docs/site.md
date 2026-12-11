@@ -340,7 +340,8 @@ chart library: CSS grid and flex bars.
 - **By status:** a bar split by share for works and for artists; the legend links to the Library or Artists tab.
 - **Last year:** a heatmap of 53 weeks × 7 days (Monday first), like GitHub's. Shade levels 1–4 come from the
   day's rank among active days, not from a linear scale, so one huge import day does not wash out the rest. Hovering
-  a day shows its date and counts by status under the chart. Scrolls sideways on narrow screens.
+  a day shows its date and counts by status under the chart. Scrolls sideways on narrow screens, opening at the
+  recent weeks.
 - **Added per month:** stacked bars (Liked on top), the last 24 months from the first one; hover shows the counts.
 - **Top artists:** the 10 artists with the most works in the library: avatar, name (opens their works in the
   Library), a bar (liked part highlighted), works and liked counts.
@@ -388,6 +389,24 @@ Refresh button details:
   the button. Not while typing in a field, not with Alt / Ctrl / Shift / Meta (Ctrl+R is the browser's reload), not on
   key repeat, not while loading. The tooltip shows `(R)`. One refresh button per page.
 - F5 is not intercepted: it stays the browser's full reload (a new site version, a way out of a broken state).
+
+## Phones
+
+One breakpoint, `max-width: 600px` (Artists rows switch at 700px, they need more room). Wider screens keep the
+desktop layout.
+
+- **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line.
+  Page padding drops from 24px to 12px.
+- **Toolbar (Library, Artists):** the tabs, refresh and search flow as one wrapping row (`display: contents` on
+  `.tabs` and `.toolbar-end`): refresh follows the last tab (Group, with its options when open), and the search box
+  takes a line of its own at full width (`app-search-box` sets its width on the host, 260px by default).
+- **Library:** tiles from 140px instead of 170px, so two fit side by side; smaller gaps and group padding. Both come
+  from `--tile-min` and `--group-gap` on the component's host, which `LibraryComponent` also reads to count the
+  grouped layout's columns. The status buttons are always shown on touch screens (`hover: none`).
+- **Artists:** no previews; the status and the works count stack next to the name; the note editor takes a row of
+  its own.
+- **Statistics:** tiles two per row (an odd last one takes the whole row); the heatmap scrolls sideways; the top
+  artists lose their bars.
 
 ## Images
 
