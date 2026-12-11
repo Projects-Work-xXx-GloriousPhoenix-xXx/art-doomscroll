@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
@@ -44,10 +44,12 @@ export default class LibraryComponent {
 
     constructor() {
         const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
-        const observer = new ResizeObserver(([entry]) => {
-            const width = entry.contentRect.width;
+        const measure = (width: number) =>
             this.columns.set(Math.max(1, Math.floor((width + GROUP_GAP) / (TILE_MIN + GROUP_GAP))));
-        });
+        // Read once after the first render (a ResizeObserver's first call waits for the tab to be shown), then on
+        // every resize.
+        afterNextRender(() => measure(host.getBoundingClientRect().width));
+        const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
         observer.observe(host);
         inject(DestroyRef).onDestroy(() => observer.disconnect());
     }

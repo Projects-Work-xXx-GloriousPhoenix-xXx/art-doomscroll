@@ -58,19 +58,28 @@
 .groups {
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-    gap: 16px;
+    gap: var(--group-gap);
     align-items: start;
+    --group-gap: 16px;
+    --group-pad: 10px;
 }
 .group {
     box-sizing: border-box;
     grid-column: span var(--span);
     min-width: 0;
-    padding: 10px 10px 12px;
+    padding: 10px var(--group-pad) 12px;
     border: 1px solid #262626;
     border-radius: 10px;
     background: #171717;
 }
-.group .grid { gap: 12px; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); }
+// Tiles inside a group are as far apart as tiles of neighbouring groups (the gap between boxes plus both sides'
+// padding and border): then every tile is one column minus the box's padding, the same size in a group of one or
+// of six.
+.group .grid {
+    column-gap: calc(var(--group-gap) + 2 * var(--group-pad) + 2px);
+    row-gap: 12px;
+    grid-template-columns: repeat(var(--span), minmax(0, 1fr));
+}
 // The header never widens the box: the name is cut with an ellipsis (whole in the tooltip).
 .group-head {
     display: flex;
