@@ -15,18 +15,32 @@
                 }
             </button>
         }
-        <div class="group-switch" role="radiogroup" aria-label="Group works">
-            <span class="group-label">Group</span>
-            @for (g of groupings; track g.value) {
-                <button
-                    type="button"
-                    role="radio"
-                    [attr.aria-checked]="group() === g.value"
-                    [class.active]="group() === g.value"
-                    [title]="g.title"
-                    (click)="setGroup(g.value)"
-                >{{ g.label }}</button>
-            }
+        <div class="group-menu-wrap" [class.open]="groupMenuOpen()">
+            <button
+                type="button"
+                class="group-button"
+                [class.active]="group() !== 'none'"
+                [attr.aria-expanded]="groupMenuOpen()"
+                aria-controls="group-options"
+                title="Group the works"
+                (click)="groupMenuOpen.set(!groupMenuOpen())"
+            >
+                Group@if (group() !== 'none' && !groupMenuOpen()) {<span class="group-current">: {{ groupLabel() }}</span>}
+            </button>
+            <!-- Slides out to the right of the button; always rendered so it can animate. -->
+            <div id="group-options" class="group-options" role="radiogroup" aria-label="Group works" [attr.aria-hidden]="!groupMenuOpen()">
+                @for (g of groupings; track g.value) {
+                    <button
+                        type="button"
+                        role="radio"
+                        [attr.aria-checked]="group() === g.value"
+                        [class.active]="group() === g.value"
+                        [attr.tabindex]="groupMenuOpen() ? null : -1"
+                        [title]="g.title"
+                        (click)="setGroup(g.value)"
+                    >{{ g.label }}</button>
+                }
+            </div>
         </div>
     </div>
     <div class="toolbar-end">

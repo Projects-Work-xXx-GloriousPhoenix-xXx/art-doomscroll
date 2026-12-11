@@ -36,19 +36,21 @@
     list-style: none;
 }
 
-// Group switch, next to the tabs: a small segmented control.
-.group-switch {
+// Group: a pill like the tabs (highlighted while grouping). A click slides the groupings out to its right, pills
+// too; a choice, a click outside or Escape slides them back.
+// No margin of its own: wrapped to the next line it starts flush with All.
+.group-menu-wrap { display: inline-flex; align-items: center; }
+.group-current { margin-left: -6px; }
+.group-options {
     display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    margin-left: 10px;
-    padding: 3px;
-    border: 1px solid #2a2a2a;
-    border-radius: 999px;
+    gap: 6px;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-width 0.3s ease, opacity 0.2s ease, margin-left 0.3s ease;
 }
-.group-label { padding: 0 6px 0 8px; color: #777; font-size: 12px; }
-.tabs .group-switch button { padding: 3px 10px; border: none; background: transparent; font-size: 13px; }
-.tabs .group-switch button.active { background: #2a2a2a; color: #fff; }
+.open .group-options { max-width: 420px; margin-left: 6px; opacity: 1; }
+.tabs .group-options button { white-space: nowrap; }
 
 // Groups as framed boxes on one page-wide grid: --cols columns (from the width, LibraryComponent.columns), a group
 // of n works spans n of them, at most a row. Six groups of one work line up with a group of six. A group that does

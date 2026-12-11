@@ -274,8 +274,10 @@ Only the button creates an account.
 - **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
   for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
   while it reloads. **R** does the same (see Refresh button details).
-- **Grouping** (`features/library/grouping.ts`): **Group** next to the tabs: None, Added (day added), Changed (day of
-  the last status change: when liked, on the Liked tab), Artist.
+- **Grouping** (`features/library/grouping.ts`): a **Group** pill next to the tabs (styled like them; "Group:
+  Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
+  added), Changed (day of the last status change: when liked, on the Liked tab), Artist (hints in the tooltips).
+  A choice, a click outside or Escape slides them back.
   - In `?group=` (so reload and Back keep it); without it, the last choice in this browser (`localStorage`
     `library.group`), else None. Changing it goes back to page 1.
   - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`); paging is unchanged (40 per

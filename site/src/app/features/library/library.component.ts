@@ -32,6 +32,7 @@ interface Tab {
     imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
+        '(document:click)': 'onDocumentClick($event)',
         '(window:beforeunload)': 'warnIfRemovalPending($event)',
     },
     templateUrl: './library.component.html',
@@ -73,6 +74,8 @@ export default class LibraryComponent {
 
     protected readonly groupings = GROUPINGS;
     protected readonly min = Math.min;
+    protected readonly groupMenuOpen = signal(false);
+    protected readonly groupLabel = computed(() => GROUPINGS.find((g) => g.value === this.group())?.label ?? '');
     // Grouped: the columns of the page-wide grid the groups sit on (a group of n works spans n of them, at most a
     // row), from the page's width, as many as the plain grid would have (tiles of at least TILE_MIN).
     protected readonly columns = signal(1);
@@ -163,6 +166,10 @@ export default class LibraryComponent {
 
     // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
     protected onKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Escape' && this.groupMenuOpen()) {
+            this.groupMenuOpen.set(false);
+            return;
+        }
         if (isUndoPress(event)) {
             if (this.removals.undoLast()) event.preventDefault();
             return;
@@ -247,7 +254,15 @@ export default class LibraryComponent {
         if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((w) => w.id !== id));
     }
 
+    // A click outside the Group menu closes it.
+    protected onDocumentClick(event: MouseEvent): void {
+        if (this.groupMenuOpen() && !(event.target as Element | null)?.closest('.group-menu-wrap')) {
+            this.groupMenuOpen.set(false);
+        }
+    }
+
     protected setGroup(group: Grouping): void {
+        this.groupMenuOpen.set(false);
         try {
             localStorage.setItem(GROUP_KEY, group);
         } catch {
