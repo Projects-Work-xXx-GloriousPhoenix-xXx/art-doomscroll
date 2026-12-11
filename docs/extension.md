@@ -639,4 +639,4 @@ Background handlers, actions, state and components need no changes.
 
 ## Roadmap
 
-- More platforms (X).
+- More platforms (X first). The project-wide list: [roadmap.md](roadmap.md).

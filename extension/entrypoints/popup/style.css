@@ -18,6 +18,16 @@ main {
     padding: 16px;
 }
 
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px 0;
+    font-weight: 600;
+}
+
+.brand img { display: block; }
+
 p { margin: 0; }
 
 .profile {

@@ -3,19 +3,19 @@ import { ShellComponent } from './layout/shell/shell.component';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
-    { path: 'sign-in', loadComponent: () => import('./features/sign-in/sign-in.component') },
+    { path: 'sign-in', title: 'Sign in · Art Doomscroll', loadComponent: () => import('./features/sign-in/sign-in.component') },
     // Public: Google's OAuth consent screen links to it.
-    { path: 'privacy', loadComponent: () => import('./features/privacy/privacy.component') },
+    { path: 'privacy', title: 'Privacy · Art Doomscroll', loadComponent: () => import('./features/privacy/privacy.component') },
     {
         path: '',
         component: ShellComponent,
         canActivate: [authGuard],
         children: [
             { path: '', pathMatch: 'full', redirectTo: 'library' },
-            { path: 'library', loadComponent: () => import('./features/library/library.component') },
-            { path: 'artists', loadComponent: () => import('./features/artists/artists.component') },
-            { path: 'statistics', loadComponent: () => import('./features/stats/stats.component') },
-            { path: 'settings', loadComponent: () => import('./features/settings/settings.component') },
+            { path: 'library', title: 'Library · Art Doomscroll', loadComponent: () => import('./features/library/library.component') },
+            { path: 'artists', title: 'Artists · Art Doomscroll', loadComponent: () => import('./features/artists/artists.component') },
+            { path: 'statistics', title: 'Statistics · Art Doomscroll', loadComponent: () => import('./features/stats/stats.component') },
+            { path: 'settings', title: 'Settings · Art Doomscroll', loadComponent: () => import('./features/settings/settings.component') },
         ],
     },
     { path: '**', redirectTo: '' },
