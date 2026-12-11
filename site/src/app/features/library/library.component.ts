@@ -1,9 +1,10 @@
 import { httpResource } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
@@ -25,7 +26,7 @@ interface Tab {
 
 @Component({
     selector: 'app-library',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(window:beforeunload)': 'warnIfRemovalPending($event)',
@@ -54,6 +55,12 @@ export default class LibraryComponent {
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
     // Artist id from the Artists page ("N works ›"); anything that is not a GUID is ignored.
     readonly artist = input(null, { transform: (v: string | undefined) => (v && GUID.test(v) ? v : null) });
+    // ?group=added|changed|artist|none; without it, the last choice in this browser (localStorage), else none.
+    readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
+
+    protected readonly groupings = GROUPINGS;
+    protected readonly relativeDay = relativeDay;
+    protected readonly group = computed<Grouping>(() => this.groupParam() ?? storedGrouping() ?? 'none');
 
     protected readonly tabs: Tab[] = [null, ...WORK_STATUSES].map((status) => {
         const label = status ?? 'All';
@@ -68,11 +75,39 @@ export default class LibraryComponent {
             params: {
                 page: this.page(),
                 pageSize: PAGE_SIZE,
+                sort: sortFor(this.group()),
                 ...(this.status() ? { status: this.status()! } : {}),
                 ...(search.length > 0 ? { search } : {}),
                 ...(this.artist() ? { artistId: this.artist()! } : {}),
             },
         };
+    });
+
+    // Grouped, from page 2 on: the last work of the previous page (page = its position, pageSize 1), so the first
+    // group of this page can say "continued" when it began there.
+    private readonly previousLast = httpResource<Page<Work>>(() => {
+        if (this.group() === 'none' || this.page() < 2) return undefined;
+        const search = searchVariants(this.q());
+        return {
+            url: `${environment.apiUrl}/works`,
+            params: {
+                page: (this.page() - 1) * PAGE_SIZE,
+                pageSize: 1,
+                sort: sortFor(this.group()),
+                ...(this.status() ? { status: this.status()! } : {}),
+                ...(search.length > 0 ? { search } : {}),
+                ...(this.artist() ? { artistId: this.artist()! } : {}),
+            },
+        };
+    });
+
+    // The page's works in groups (consecutive works with the same day or artist), or null when not grouping.
+    protected readonly groups = computed<WorkGroup[] | null>(() => {
+        const group = this.group();
+        const items = this.shown()?.items;
+        if (group === 'none' || !items) return null;
+        const before = this.previousLast.hasValue() ? (this.previousLast.value().items[0] ?? null) : null;
+        return groupWorks(items, group, before);
     });
 
     // The previous page stays on screen while the next one loads.
@@ -195,12 +230,36 @@ export default class LibraryComponent {
         if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((w) => w.id !== id));
     }
 
+    protected setGroup(group: Grouping): void {
+        try {
+            localStorage.setItem(GROUP_KEY, group);
+        } catch {
+            // Storage off (private mode): the URL still has it.
+        }
+        this.navigate({ group, page: null });
+    }
+
+    // "All works ›" in an artist group: the artist filter, as from the Artists page.
+    protected filterArtist(id: string): void {
+        this.navigate({ artist: id, page: null });
+    }
+
     protected clearArtist(): void {
         this.navigate({ artist: null, page: null });
     }
 
     private navigate(params: Params): void {
         this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge' });
+    }
+}
+
+const GROUP_KEY = 'library.group';
+
+function storedGrouping(): Grouping | null {
+    try {
+        return toGrouping(localStorage.getItem(GROUP_KEY) ?? undefined);
+    } catch {
+        return null;
     }
 }
 

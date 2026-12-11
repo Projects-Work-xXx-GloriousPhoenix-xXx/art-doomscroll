@@ -18,6 +18,7 @@ public static class ListWorks
         string? ThumbnailUrl,
         WorkStatus Status,
         DateTime AddedAt,
+        DateTime UpdatedAt,
         WorkArtistDto Artist);
 
     public record WorkArtistDto(
@@ -49,9 +50,17 @@ public static class ListWorks
 
         var totalCount = await query.CountAsync(ct);
 
-        var ordered = q.Sort == WorkSort.Oldest
-            ? query.OrderBy(uw => uw.AddedAt)
-            : query.OrderByDescending(uw => uw.AddedAt);
+        var ordered = q.Sort switch
+        {
+            WorkSort.Oldest => query.OrderBy(uw => uw.AddedAt),
+            WorkSort.Updated => query.OrderByDescending(uw => uw.UpdatedAt),
+            // Same-named artists stay apart (then by id); within an artist, newest first.
+            WorkSort.Artist => query
+                .OrderBy(uw => uw.Work.ArtistProfile.Artist.DisplayName)
+                .ThenBy(uw => uw.Work.ArtistProfile.ArtistId)
+                .ThenByDescending(uw => uw.AddedAt),
+            _ => query.OrderByDescending(uw => uw.AddedAt),
+        };
 
         var items = await Project(ordered
                 .ThenBy(uw => uw.WorkId)
@@ -111,6 +120,7 @@ public static class ListWorks
             ThumbnailUrl: uw.Work.ThumbnailUrl,
             Status: uw.Status,
             AddedAt: uw.AddedAt,
+            UpdatedAt: uw.UpdatedAt,
             Artist: new WorkArtistDto(
                 Id: uw.Work.ArtistProfile.ArtistId,
                 DisplayName: uw.Work.ArtistProfile.Artist.DisplayName,

@@ -23,6 +23,8 @@ export interface Work {
     thumbnailUrl: string | null;
     status: WorkStatus;
     addedAt: string;
+    // Last status change (or when added).
+    updatedAt: string;
     artist: {
         id: string;
         displayName: string;

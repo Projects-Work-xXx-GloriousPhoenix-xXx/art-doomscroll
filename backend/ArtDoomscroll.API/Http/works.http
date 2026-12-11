@@ -149,6 +149,14 @@ Authorization: Bearer {{dev.response.body.$.accessToken}}
 GET {{baseUrl}}/works?pageSize=1&page=2
 Authorization: Bearer {{dev.response.body.$.accessToken}}
 
+### Sort by last status change — expect updatedAt descending
+GET {{baseUrl}}/works?sort=Updated
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### Sort by artist — expect works of one artist together, artists by name
+GET {{baseUrl}}/works?sort=Artist
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
 ### Status — expect only "Night city"
 GET {{baseUrl}}/works?status=Liked
 Authorization: Bearer {{dev.response.body.$.accessToken}}

@@ -15,6 +15,19 @@
                 }
             </button>
         }
+        <div class="group-switch" role="radiogroup" aria-label="Group works">
+            <span class="group-label">Group</span>
+            @for (g of groupings; track g.value) {
+                <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="group() === g.value"
+                    [class.active]="group() === g.value"
+                    [title]="g.title"
+                    (click)="setGroup(g.value)"
+                >{{ g.label }}</button>
+            }
+        </div>
     </div>
     <div class="toolbar-end">
         <app-refresh-button label="Refresh library" [loading]="works.isLoading()" (refresh)="refresh()" />
@@ -59,11 +72,49 @@
             <p class="state">No works match your search.</p>
         }
     } @else {
-        <ul class="grid">
-            @for (work of result.items; track work.id) {
-                <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+        @if (groups(); as groups) {
+            @for (g of groups; track g.key) {
+                <section class="group">
+                    <h2 class="group-head">
+                        @if (g.artist; as a) {
+                            <span class="group-avatar">
+                                @if (a.avatarUrl | proxiedImage; as src) {
+                                    <img [src]="src" alt="" loading="lazy" />
+                                } @else {
+                                    {{ a.displayName.charAt(0) }}
+                                }
+                            </span>
+                            <a class="group-title" [href]="a.profileUrl" target="_blank" rel="noopener">{{ a.displayName }}</a>
+                            @if (!artist()) {
+                                <button type="button" class="group-link" (click)="filterArtist(a.id)">All works ›</button>
+                            }
+                        } @else {
+                            <span class="group-title">
+                                {{ relativeDay(g.day!) ?? (g.day! | date: 'EEE, d MMM y') }}
+                            </span>
+                            @if (relativeDay(g.day!)) {
+                                <span class="group-sub">{{ g.day! | date: 'd MMM y' }}</span>
+                            }
+                        }
+                        @if (g.continued) {
+                            <span class="group-sub">continued</span>
+                        }
+                        <span class="group-count">{{ g.works.length }}</span>
+                    </h2>
+                    <ul class="grid">
+                        @for (work of g.works; track work.id) {
+                            <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+                        }
+                    </ul>
+                </section>
             }
-        </ul>
+        } @else {
+            <ul class="grid">
+                @for (work of result.items; track work.id) {
+                    <ng-container *ngTemplateOutlet="tile; context: { $implicit: work }" />
+                }
+            </ul>
+        }
 
         <app-paginator [page]="result.pageNumber" [totalPages]="result.totalPages" (pageChange)="goTo($event)" />
     }
