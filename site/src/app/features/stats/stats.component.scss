@@ -116,4 +116,8 @@ h2 .muted { margin-left: 6px; font-weight: 400; }
 @media (max-width: 600px) {
     .top li { grid-template-columns: 22px 32px minmax(0, 1fr) auto; }
     .top-bar { display: none; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    // An odd last tile takes the whole row rather than leaving a hole.
+    .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .tile { padding: 12px 14px; }
 }

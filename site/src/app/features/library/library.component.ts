@@ -15,9 +15,6 @@ import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
 
 const PAGE_SIZE = 40;
-// The grouped layout's column: the smallest tile width and the gap between columns (library.component.scss).
-const TILE_MIN = 170;
-const GROUP_GAP = 16;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Tab {
@@ -44,8 +41,14 @@ export default class LibraryComponent {
 
     constructor() {
         const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
-        const measure = (width: number) =>
-            this.columns.set(Math.max(1, Math.floor((width + GROUP_GAP) / (TILE_MIN + GROUP_GAP))));
+        // The smallest tile and the gap between columns come from the stylesheet (--tile-min, --group-gap): they
+        // are smaller on phones.
+        const measure = (width: number) => {
+            const style = getComputedStyle(host);
+            const tileMin = parseFloat(style.getPropertyValue('--tile-min')) || 170;
+            const gap = parseFloat(style.getPropertyValue('--group-gap')) || 16;
+            this.columns.set(Math.max(1, Math.floor((width + gap) / (tileMin + gap))));
+        };
         // Read once after the first render (a ResizeObserver's first call waits for the tab to be shown), then on
         // every resize.
         afterNextRender(() => measure(host.getBoundingClientRect().width));

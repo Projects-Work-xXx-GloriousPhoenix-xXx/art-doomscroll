@@ -2,11 +2,6 @@
 
 What is planned, roughly in order. Done features are described in the other docs; this is only what is left.
 
-## Next
-
-- **Mobile layout for the site.** Only the image grids adapt now. The top bar, tabs, Group, search, Artists rows
-  and menus, Settings and Statistics need narrow-screen layouts.
-
 ## Platforms
 
 - **More platforms: X first, then others.** The extension is built for it ([extension.md](extension.md#adding-a-platform)):
