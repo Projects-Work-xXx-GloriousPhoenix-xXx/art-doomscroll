@@ -1,10 +1,11 @@
-using ArtDoomscroll.API.Auth;
+﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Errors;
 using ArtDoomscroll.API.Features.Artists;
 using ArtDoomscroll.API.Features.Authentication;
 using ArtDoomscroll.API.Features.Library;
 using ArtDoomscroll.API.Features.Me;
+using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Features.Works;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -155,6 +156,12 @@ SimilarWorks.Map(api);
 GetWork.Map(api);
 LookupWork.Map(api);
 DeleteWork.Map(api);
+FindWork.Map(api);
+
+MergeWorks.Map(api);
+MergeArtists.Map(api);
+UndoMerge.Map(api);
+ListConflicts.Map(api);
 
 LookupLibrary.Map(api);
 

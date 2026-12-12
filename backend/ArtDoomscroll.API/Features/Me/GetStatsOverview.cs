@@ -24,7 +24,8 @@ public static class GetStatsOverview
     {
         var userId = currentUser.UserId;
         var offset = TimeSpan.FromMinutes(Math.Clamp(q.TzOffset, -14 * 60, 14 * 60));
-        var works = db.UserWorks.Where(uw => uw.UserId == userId);
+        // A merged work counts once (its main entry).
+        var works = db.UserWorks.Where(uw => uw.UserId == userId && (uw.GroupId == null || uw.GroupId == uw.WorkId));
 
         var range = await works
             .GroupBy(_ => 1)

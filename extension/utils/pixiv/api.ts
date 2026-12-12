@@ -19,6 +19,8 @@ interface PixivIllust {
     urls: { thumb?: string; small?: string };
     // 0 illustration, 1 manga, 2 ugoira (an animation).
     illustType?: number;
+    // When the work was posted, ISO 8601 with Japan's offset.
+    createDate?: string;
 }
 
 export interface WorkPayload {
@@ -29,6 +31,9 @@ export interface WorkPayload {
     thumbnailUrl?: string;
     // Omitted: the API keeps what it has (Image for a new work).
     mediaType?: MediaType;
+    // When the work was posted on the platform (ISO 8601): the earliest copy of a merged work is its main
+    // (docs/duplicates.md).
+    publishedAt?: string;
     artist: {
         externalId: string;
         profileUrl: string;
@@ -67,8 +72,16 @@ export async function fetchWork(id: string): Promise<WorkPayload> {
         title: illust.illustTitle,
         thumbnailUrl: illust.urls.small ?? illust.urls.thumb,
         mediaType: pixivMediaType(illust.illustType),
+        publishedAt: isoDate(illust.createDate),
         artist
     };
+}
+
+// A date the API can read, or nothing.
+export function isoDate(value: string | undefined): string | undefined {
+    if (!value) return undefined;
+    const time = Date.parse(value);
+    return Number.isNaN(time) ? undefined : new Date(time).toISOString();
 }
 
 // Pixiv's illustType: 2 is an ugoira (frames played as an animation); illustrations and manga are images.

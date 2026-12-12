@@ -6,27 +6,30 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ```text
 /artists
 ├── POST   /artists                              [done]     add artist (find-or-create profile + UserArtist)
-├── GET    /artists                              [done]     my artists (paging, ?status, ?platform, ?search);
-│                                                           each with workCount and recentWorks (my latest 4 works by the artist)
+├── GET    /artists                              [done]     my artists (paging, ?status, ?platform, ?search), a merged artist once;
+│                                                           each with workCount and recentWorks (my latest 4 works by the artist),
+│                                                           sources (the merged artists, main first) and conflict
 ├── GET    /artists/similar                      [done]     similar results for ?search (pg_trgm): typos, other spellings
 │                                                           same filters as GET /artists, best first, not paged (?limit, default 20)
 ├── GET    /artists/{id}                         [done]     artist card: profiles, my library entry (or null), my work counts
 ├── PATCH  /artists/{id}/status                  [done]     change status (Queued / Watching / Seen)
 ├── PATCH  /artists/{id}/note                    [done]     set or clear my note on artist (null or empty clears, max 1024 chars)
-├── DELETE /artists/{id}                         [done]     remove artist from my library (deletes UserArtist, not Artist)
-├── POST   /artists/{id}/profiles                [backlog]  attach a profile from another platform (redesign: duplicates.md)
-└── POST   /artists/{id}/merge/{otherId}         [backlog]  merge two artists into one (redesign: duplicates.md)
+└── DELETE /artists/{id}                         [done]     remove artist from my library (deletes UserArtist, not Artist);
+                                                            ?group=true: the whole merged artist
 
-/duplicates, /admin                                         planned, see duplicates.md: report, vote, review queue
+/duplicates, /admin                                         planned, see duplicates.md (step 2): vote, review queue
                                                             (moderators, admins), roles (admins; read from the database per request)
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
-├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort)
+├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort),
+│                                                           a merged work once, with sources (main first) and conflict
+├── GET    /works/find?url=                      [done]     my work by its Pixiv or X link (Report duplicate); 400 not such a link,
+│                                                           404 not in my library
 ├── GET    /works/similar                        [done]     similar results for ?search (pg_trgm), as GET /artists/similar
 ├── GET    /works/{id}                           [done]     work card: my library entry (or null), artist
-├── PATCH  /works/{id}/status                    [done]     change status (Queued / Liked / Disliked)
-├── DELETE /works/{id}                           [done]     remove work from my library (deletes UserWork)
+├── PATCH  /works/{id}/status                    [done]     change status (Queued / Liked / Disliked) of the whole merged work
+├── DELETE /works/{id}                           [done]     remove work from my library (deletes UserWork); ?group=true: the whole merged work
 └── GET    /works/lookup                         [done]     "is this work / its artist in my library?" (for the extension)
            ?platform=&externalId=&artistExternalId=          artistExternalId optional; response { work, artist }, each may be null
 
@@ -47,6 +50,10 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
 ├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
+├── POST   /me/merges/works                      [done]     merge works of my library { workIds, mainWorkId? } → { mergeId, groupId, conflict }
+├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
+├── DELETE /me/merges/{id}                       [done]     undo a merge (409 if undone already)
+├── GET    /me/conflicts                         [done]     merged works and artists whose statuses differ { works, artists }
 ├── DELETE /me                                   [done]     schedule the account for deletion in 30 days; body { email } confirms
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
@@ -80,6 +87,12 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   separate `GET /artists/lookup`.
   `GET /works/lookup` resolves the artist by `artistExternalId` independently of the work,
   so a new, unsaved work by an artist I follow still reports the artist's status.
+- **Merged works and artists** (my library only, [duplicates.md](duplicates.md#step-1-groups-in-my-library)):
+  lists return one item per group, the main's, with `sources` (works: `id`, `platform`, `externalId`, `url`,
+  `mediaType`, `status`, `publishedAt`; artists: `id`, `displayName`, `status`; the main first) and `conflict`
+  (the statuses differ). A status change applies to the whole group. Migration `AddLibraryGroups`.
+- **Publish date.** `POST /works` takes `publishedAt` optionally (when the work was posted on the platform); it is
+  kept once known and picks the main of a merged work.
 - **Media type.** A work has `mediaType`: `Image` (default), `Animation` (Pixiv's ugoira, a GIF) or `Video`.
   `POST /works` takes it optionally (omitted: a new work is `Image`, an existing one keeps its type; given: it
   updates the shared work, so a work saved before the field existed gets its type when saved again). Returned by

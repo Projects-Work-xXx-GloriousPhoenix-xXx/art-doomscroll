@@ -13,14 +13,15 @@ public static class GetMyStats
     {
         var userId = currentUser.UserId;
 
+        // A merged work counts once, by its main entry's status (a conflict is settled before long).
         var works = await db.UserWorks
-            .Where(uw => uw.UserId == userId)
+            .Where(uw => uw.UserId == userId && (uw.GroupId == null || uw.GroupId == uw.WorkId))
             .GroupBy(uw => uw.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(ct);
 
         var artists = await db.UserArtists
-            .Where(ua => ua.UserId == userId)
+            .Where(ua => ua.UserId == userId && (ua.GroupId == null || ua.GroupId == ua.ArtistId))
             .GroupBy(ua => ua.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(ct);

@@ -36,6 +36,33 @@ export interface Work {
         avatarUrl: string | null;
         status: ArtistStatus | null;
     };
+    // Merged works (docs/duplicates.md): every source in my library, the main (this work) first; one when not
+    // merged. conflict: their statuses differ, until one is chosen (the Conflicts page).
+    sources: WorkSource[];
+    conflict: boolean;
+}
+
+export interface WorkSource {
+    id: string;
+    platform: string;
+    externalId: string;
+    url: string;
+    mediaType: MediaType;
+    status: WorkStatus;
+    publishedAt: string | null;
+}
+
+// POST /me/merges/works and /artists: the merge (for undo) and whether the statuses now differ.
+export interface MergeResult {
+    mergeId: string;
+    groupId: string;
+    conflict: boolean;
+}
+
+// GET /me/conflicts: merged works and artists of my library whose statuses differ.
+export interface Conflicts {
+    works: Work[];
+    artists: Artist[];
 }
 
 // An item of GET /artists: my library entry for the artist, their profiles, and a preview of my works by them.
@@ -59,6 +86,9 @@ export interface Artist {
         mediaType: MediaType;
         status: WorkStatus;
     }[];
+    // Merged artists: every artist of the group, the main (this one) first; profiles and works cover them all.
+    sources: { id: string; displayName: string; status: ArtistStatus }[];
+    conflict: boolean;
 }
 
 // An item of GET /me/sessions: where the user is signed in.

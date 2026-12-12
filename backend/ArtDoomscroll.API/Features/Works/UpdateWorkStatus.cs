@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Works;
 
+// The status is the group's (docs/duplicates.md): every source of a merged work gets it, which also settles a
+// conflict.
 public static class UpdateWorkStatus
 {
     public record Request(WorkStatus? Status);
@@ -35,10 +37,12 @@ public static class UpdateWorkStatus
                 detail: $"Work with id '{workId}' was not found in your library.");
         }
 
+        var key = userWork.GroupId ?? userWork.WorkId;
+        var now = DateTime.UtcNow;
+        await db.UserWorks
+            .Where(uw => uw.UserId == currentUser.UserId && (uw.GroupId ?? uw.WorkId) == key)
+            .ExecuteUpdateAsync(u => u.SetProperty(uw => uw.Status, status).SetProperty(uw => uw.UpdatedAt, now), ct);
         userWork.Status = status;
-        userWork.UpdatedAt = DateTime.UtcNow;
-
-        await db.SaveChangesAsync(ct);
         return Results.Ok(new Response(userWork.Status));
     }
 }

@@ -86,6 +86,34 @@ body {
     color: #fca5a5;
 }
 
+// A merged work or artist whose sources have different statuses, until one is chosen (the Conflicts page).
+.status-badge[data-status='Conflict'] { background: rgba(234, 88, 12, 0.9); }
+
+// A finished merge with its Undo (Library, Artists), above the list.
+.merge-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 8px 12px;
+    border: 1px solid #24497a;
+    border-radius: 8px;
+    background: #14223a;
+    color: #cfe0ff;
+}
+.merge-notice a { color: #fdba74; }
+.merge-notice button {
+    margin-left: auto;
+    padding: 4px 12px;
+    border: 1px solid #3b82f6;
+    border-radius: 6px;
+    background: transparent;
+    color: #cfe0ff;
+    font: inherit;
+    cursor: pointer;
+}
+.merge-notice button:hover { background: #1e3a66; }
+
 // The time left to undo a removal (Library tiles, Artists rows): a line that shrinks over --undo-seconds.
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes undo-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }

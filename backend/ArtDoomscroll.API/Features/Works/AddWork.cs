@@ -10,7 +10,7 @@ namespace ArtDoomscroll.API.Features.Works;
 public static class AddWork
 {
     public record Request(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl, WorkStatus? Status, ArtistData Artist,
-        MediaType? MediaType = null);
+        MediaType? MediaType = null, DateTime? PublishedAt = null);
     public record ArtistData(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName, string? AvatarUrl);
     public record Response(Guid WorkId, Guid ArtistId, WorkStatus Status, bool IsNew, ArtistStatus? ArtistStatus);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/works", Handle);
@@ -64,6 +64,7 @@ public static class AddWork
                 Title = req.Title,
                 ThumbnailUrl = req.ThumbnailUrl,
                 MediaType = req.MediaType ?? MediaType.Image,
+                PublishedAt = req.PublishedAt?.ToUniversalTime(),
                 ArtistProfile = profile
             };
 
@@ -74,6 +75,7 @@ public static class AddWork
             work.Title = req.Title ?? work.Title;
             work.ThumbnailUrl = req.ThumbnailUrl ?? work.ThumbnailUrl;
             work.MediaType = req.MediaType ?? work.MediaType;
+            work.PublishedAt ??= req.PublishedAt?.ToUniversalTime();
             work.Url = req.Url!;
         }
 
@@ -97,6 +99,17 @@ public static class AddWork
         }
 
         await db.SaveChangesAsync(ct);
+
+        // A status for a saved work is the group's: the other sources of a merged work get it too.
+        if (!isNew && req.Status is not null)
+        {
+            var key = userWork!.GroupId ?? userWork.WorkId;
+            var status = req.Status!.Value;
+            var now = DateTime.UtcNow;
+            await db.UserWorks
+                .Where(uw => uw.UserId == currentUser.UserId && (uw.GroupId ?? uw.WorkId) == key)
+                .ExecuteUpdateAsync(u => u.SetProperty(uw => uw.Status, status).SetProperty(uw => uw.UpdatedAt, now), ct);
+        }
 
         var artistStatus = profileIsNew
             ? null

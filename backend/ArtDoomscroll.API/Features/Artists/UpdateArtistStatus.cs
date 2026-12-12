@@ -36,10 +36,13 @@ public static class UpdateArtistStatus
                 detail: $"Artist with id '{artistId}' was not found in your library.");
         }
 
+        // The status is the group's: every artist of a merged one gets it (docs/duplicates.md).
+        var key = userArtist.GroupId ?? userArtist.ArtistId;
+        var now = DateTime.UtcNow;
+        await db.UserArtists
+            .Where(ua => ua.UserId == currentUser.UserId && (ua.GroupId ?? ua.ArtistId) == key)
+            .ExecuteUpdateAsync(u => u.SetProperty(ua => ua.Status, status).SetProperty(ua => ua.UpdatedAt, now), ct);
         userArtist.Status = status;
-        userArtist.UpdatedAt = DateTime.UtcNow;
-
-        await db.SaveChangesAsync(ct);
         return Results.Ok(new Response(userArtist.Status));
     }
 }

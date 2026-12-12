@@ -35,7 +35,7 @@ changed file and fix what went stale; say in the reply which docs were checked.
 | An endpoint, a request or response shape, an entity, a migration | `docs/api.md` |
 | A site page, route, the shell, shared components | `docs/site.md`, `docs/usage.md` (The site) |
 | What is collected, sent or stored, a new platform, an action taken on the user's account on a site, image hosts | the privacy policy (`site/src/app/features/privacy/privacy.component.html` and its `updated` date), `data_collection` in `extension/wxt.config.ts`, `README.md` (Privacy) |
-| A new platform | all of the above, plus `README.md`, `docs/roadmap.md`, a new `docs/<platform>-dependencies.md`, the proxy allowlist in `GetImage.cs` |
+| A new platform | all of the above, plus `README.md`, `docs/roadmap.md`, a new `docs/<platform>-dependencies.md`, the proxy allowlist in `GetImage.cs`, the platform's icon color in `site/src/app/shared/source-icons/` |
 | Duplicates, merging, roles, moderation | `docs/duplicates.md` |
 | Hosting, env vars, the Dockerfile, `render.yaml` | `docs/deployment.md` |
 | A feature done or newly planned | `docs/roadmap.md` (done items leave it) |

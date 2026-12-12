@@ -25,6 +25,16 @@
 @if (actionError(); as message) {
     <p class="action-error" role="alert">{{ message }}</p>
 }
+@if (lastMerge(); as merge) {
+    <p class="merge-notice" role="status">
+        <span>Merged into one artist.
+            @if (merge.conflict) {
+                Their statuses differ: pick one in the menu or in <a routerLink="/conflicts">Conflicts</a>.
+            }
+        </span>
+        <button type="button" (click)="undoMerge()">Undo</button>
+    </p>
+}
 
 @if (artists.error()) {
     <p class="state">Couldn't load your artists. Try the refresh button.</p>
@@ -75,8 +85,16 @@
 
         <div class="who">
             <a class="name" [href]="profile?.profileUrl" target="_blank" rel="noopener" [appFitMiddle]="artist.displayName"></a>
-            @if (profile?.handle) {
-                <div class="handle">&#64;{{ profile!.handle }}</div>
+            @if (profile?.handle || artist.sources.length > 1) {
+                <div class="handle-line">
+                    @if (profile?.handle) {
+                        <span class="handle">&#64;{{ profile!.handle }}</span>
+                    }
+                    @if (artist.sources.length > 1) {
+                        <!-- A merged artist: an icon per profile on the handle's line, the main one's first. -->
+                        <app-source-icons [sources]="profileLinks(artist)" />
+                    }
+                </div>
             }
             @if (artist.note && editingNote() !== artist.id) {
                 <button type="button" class="note" [title]="artist.note + ' (click to edit)'" (click)="editNote(artist)">
@@ -95,7 +113,11 @@
                 <span class="countdown"></span>
             </div>
         } @else {
-            <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
+            @if (artist.conflict) {
+                <span class="status-badge" data-status="Conflict" title="The merged artists have different statuses: pick one">Conflict</span>
+            } @else {
+                <span class="status-badge" [attr.data-status]="artist.status">{{ artist.status }}</span>
+            }
 
             <div class="previews">
                 @for (work of artist.recentWorks; track work.id) {
@@ -138,17 +160,20 @@
                             <button
                                 type="button"
                                 role="menuitemradio"
-                                [attr.aria-checked]="artist.status === action.status"
-                                [class.current]="artist.status === action.status"
+                                [attr.aria-checked]="!artist.conflict && artist.status === action.status"
+                                [class.current]="!artist.conflict && artist.status === action.status"
                                 (click)="changeStatus(artist, action.status)"
                             >
                                 <span class="icon">{{ action.icon }}</span>{{ action.label }}
-                                @if (artist.status === action.status) {
+                                @if (!artist.conflict && artist.status === action.status) {
                                     <span class="check" aria-hidden="true">●</span>
                                 }
                             </button>
                         }
                         <hr />
+                        <button type="button" role="menuitem" title="The same artist saved twice (another platform, another name)" (click)="startMerge(artist)">
+                            <span class="icon">⧉</span>Merge with…
+                        </button>
                         <button type="button" role="menuitem" (click)="editNote(artist)">
                             <span class="icon">✎</span>{{ artist.note ? 'Edit note' : 'Add note' }}
                         </button>
@@ -166,6 +191,38 @@
             </div>
         }
 
+
+        @if (mergingFrom()?.id === artist.id) {
+            <div class="merge-picker">
+                <input
+                    type="search"
+                    placeholder="Merge with which artist? Type a name"
+                    aria-label="Artist to merge with"
+                    [value]="mergeQuery()"
+                    (input)="onMergeQuery($any($event.target).value)"
+                />
+                @if (mergeMatches().length > 0) {
+                    <ul>
+                        @for (match of mergeMatches(); track match.id) {
+                            <li>
+                                <button type="button" (click)="merge(match)">
+                                    {{ match.displayName }}
+                                    @if (match.profiles[0]; as p) {
+                                        <span class="handle">{{ p.platform }}{{ p.handle ? ' @' + p.handle : '' }}</span>
+                                    }
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                } @else if (mergeQuery().trim().length >= 2) {
+                    <p class="hint">No other artist of yours by that name.</p>
+                }
+                <div class="note-buttons">
+                    <span class="hint">Only your library changes; Undo is offered after the merge.</span>
+                    <button type="button" (click)="mergingFrom.set(null)">Cancel</button>
+                </div>
+            </div>
+        }
 
         @if (editingNote() === artist.id) {
             <div class="note-editor">

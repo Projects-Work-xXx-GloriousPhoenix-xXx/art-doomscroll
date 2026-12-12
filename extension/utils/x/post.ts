@@ -1,6 +1,6 @@
 // X's post object (React props of article[data-testid="tweet"], read by the page-world bridge) → WorkPayload.
 // Pure: runs in the bridge (page world). See docs/x-dependencies.md for the fields.
-import type { WorkPayload } from '@/utils/pixiv/api';
+import { isoDate, type WorkPayload } from '@/utils/pixiv/api';
 import type { MediaType } from '@/utils/types';
 
 // The attribute the bridge puts on each post's article: this JSON (XPost), or "" for an article it could not read.
@@ -29,6 +29,8 @@ export interface XTweet {
     id_str?: string;
     full_text?: string;
     display_text_range?: [number, number];
+    // "Wed Oct 10 20:19:24 +0000 2018"
+    created_at?: string;
     user?: XUser;
     extended_entities?: { media?: XMedia[] };
     retweeted_status?: XTweet;
@@ -52,6 +54,7 @@ export function toXPost(tweet: XTweet): XPost | null {
         title: title(post),
         thumbnailUrl: first?.media_url_https ? thumbnail(first.media_url_https) : undefined,
         mediaType: media.length ? mediaType(media) : undefined,
+        publishedAt: isoDate(post.created_at),
         artist: {
             externalId: user.id_str,
             profileUrl: `https://x.com/i/user/${user.id_str}`,

@@ -3,7 +3,11 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { MergeResult, Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { ConflictCount } from '../../core/conflict-count';
+import { MergeDialogComponent } from '../../shared/merge-dialog/merge-dialog.component';
+import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
+import { RouterLink } from '@angular/router';
 import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
@@ -27,7 +31,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-library',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -39,6 +43,7 @@ import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.compon
 export default class LibraryComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
+    private readonly conflicts = inject(ConflictCount);
 
     constructor() {
         const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
@@ -68,6 +73,13 @@ export default class LibraryComponent {
     protected readonly removals = new PendingRemovals(inject(DestroyRef));
     // A failed change, shown above the grid until the next action.
     protected readonly actionError = signal<string | null>(null);
+    // Report duplicate: the work the dialog is open for; then the merge just made, with its Undo.
+    protected readonly mergeFor = signal<Work | null>(null);
+    // Picking the other copy in the grid: a click on a tile picks it instead of opening it (search and pages work
+    // meanwhile); then the dialog opens with both.
+    protected readonly pickingFor = signal<Work | null>(null);
+    protected readonly mergeOther = signal<Work | null>(null);
+    protected readonly lastMerge = signal<MergeResult | null>(null);
 
     // Bound from the URL (?status=&q=&page=&artist=) by withComponentInputBinding.
     readonly status = input(null, { transform: toStatus });
@@ -172,6 +184,10 @@ export default class LibraryComponent {
 
     // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
     protected onKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Escape' && this.pickingFor() && !this.mergeFor()) {
+            this.pickingFor.set(null);
+            return;
+        }
         if (event.key === 'Escape' && this.groupMenuOpen()) {
             this.groupMenuOpen.set(false);
             return;
@@ -212,15 +228,18 @@ export default class LibraryComponent {
     // The tile keeps its place with the new badge even when it no longer fits the tab (Liked on the Queued tab):
     // the grid does not jump under the cursor. It leaves on the next load (refresh, page, tab). Counts reload.
     protected async changeStatus(work: Work, status: WorkStatus): Promise<void> {
-        if (work.status === status || this.removals.has(work.id)) return;
+        if ((work.status === status && !work.conflict) || this.removals.has(work.id)) return;
         const before = work.status;
         this.actionError.set(null);
-        this.patchWork(work.id, { status });
+        // The status is the whole merged work's: every source gets it, and a conflict is settled.
+        const sources = work.sources;
+        this.patchWork(work.id, { status, conflict: false, sources: sources.map((s) => ({ ...s, status })) });
         try {
             await this.api.setWorkStatus(work.id, status);
             this.stats.reload();
+            if (work.conflict) void this.conflicts.refresh();
         } catch {
-            this.patchWork(work.id, { status: before });
+            this.patchWork(work.id, { status: before, conflict: work.conflict, sources });
             this.actionError.set(`Couldn't change “${work.title ?? 'Untitled'}”. Try again.`);
         }
     }
@@ -229,13 +248,79 @@ export default class LibraryComponent {
         this.actionError.set(null);
         this.removals.schedule(work.id, async () => {
             try {
-                await this.api.deleteWork(work.id);
+                await this.api.deleteWork(work.id, true);
                 this.dropWork(work.id);
                 this.stats.reload();
             } catch {
                 this.actionError.set(`Couldn't remove “${work.title ?? 'Untitled'}”. Try again.`);
             }
         });
+    }
+
+    // After Report duplicate: the list again (the two tiles are one now), the counts, the Conflicts link.
+    // A merged work's sources for the icons, the main first.
+    protected sourceLinks(work: Work): SourceLink[] {
+        return work.sources.map((s) => ({ platform: s.platform, url: s.url, label: `${s.platform} · ${s.status}` }));
+    }
+
+    protected startMerge(work: Work): void {
+        this.mergeOther.set(null);
+        this.pickingFor.set(work);
+    }
+
+    // From the dialog: paste a link instead of picking.
+    protected mergeByLink(): void {
+        const work = this.pickingFor();
+        this.pickingFor.set(null);
+        this.mergeOther.set(null);
+        this.mergeFor.set(work);
+    }
+
+    // From the dialog's "pick it in the library": back to picking.
+    protected pickInLibrary(): void {
+        const work = this.mergeFor();
+        this.mergeFor.set(null);
+        this.mergeOther.set(null);
+        this.pickingFor.set(work);
+    }
+
+    // A click on a tile while picking: that tile is the other copy (not the work itself, nor one already merged
+    // with it).
+    protected onTileClick(event: MouseEvent, work: Work): void {
+        const from = this.pickingFor();
+        if (!from) return;
+        event.preventDefault();
+        if (work.id === from.id) return;
+        this.mergeOther.set(work);
+        this.mergeFor.set(from);
+    }
+
+    protected closeMerge(): void {
+        this.mergeFor.set(null);
+        this.mergeOther.set(null);
+        this.pickingFor.set(null);
+    }
+
+    protected onMerged(result: MergeResult): void {
+        this.mergeFor.set(null);
+        this.mergeOther.set(null);
+        this.pickingFor.set(null);
+        this.lastMerge.set(result);
+        this.refresh();
+        void this.conflicts.refresh();
+    }
+
+    protected async undoMerge(): Promise<void> {
+        const merge = this.lastMerge();
+        if (!merge) return;
+        this.lastMerge.set(null);
+        try {
+            await this.api.undoMerge(merge.mergeId);
+        } catch {
+            this.actionError.set("Couldn't undo the merge. Try again.");
+        }
+        this.refresh();
+        void this.conflicts.refresh();
     }
 
     protected undoRemove(work: Work): void {

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ArtistStatus, WorkStatus } from './api.models';
+import { Artist, ArtistStatus, Conflicts, MergeResult, Work, WorkStatus } from './api.models';
 
 // Changes to my library from the Library and Artists pages: the same endpoints the extension uses (docs/api.md).
 @Injectable({ providedIn: 'root' })
@@ -14,8 +14,43 @@ export class LibraryApi {
         return firstValueFrom(this.http.patch(`${this.base}/works/${workId}/status`, { status }));
     }
 
-    deleteWork(workId: string): Promise<unknown> {
-        return firstValueFrom(this.http.delete(`${this.base}/works/${workId}`));
+    // A tile is a whole merged work: group removes every source of it.
+    deleteWork(workId: string, group = false): Promise<unknown> {
+        return firstValueFrom(
+            this.http.delete(`${this.base}/works/${workId}`, { params: group ? { group: true } : {} }),
+        );
+    }
+
+    // A work of my library by its Pixiv or X link (Report duplicate); 400 not such a link, 404 not in my library.
+    findWork(url: string): Promise<Work> {
+        return firstValueFrom(this.http.get<Work>(`${this.base}/works/find`, { params: { url } }));
+    }
+
+    // Merges in my library only (docs/duplicates.md); mainId: whose thumbnail and title the result shows.
+    mergeWorks(workIds: string[], mainWorkId?: string): Promise<MergeResult> {
+        return firstValueFrom(this.http.post<MergeResult>(`${this.base}/me/merges/works`, { workIds, mainWorkId }));
+    }
+
+    mergeArtists(artistIds: string[], mainArtistId?: string): Promise<MergeResult> {
+        return firstValueFrom(
+            this.http.post<MergeResult>(`${this.base}/me/merges/artists`, { artistIds, mainArtistId }),
+        );
+    }
+
+    undoMerge(mergeId: string): Promise<unknown> {
+        return firstValueFrom(this.http.delete(`${this.base}/me/merges/${mergeId}`));
+    }
+
+    conflicts(): Promise<Conflicts> {
+        return firstValueFrom(this.http.get<Conflicts>(`${this.base}/me/conflicts`));
+    }
+
+    // My artists matching a name (the merge picker).
+    async searchArtists(search: string): Promise<Artist[]> {
+        const page = await firstValueFrom(
+            this.http.get<{ items: Artist[] }>(`${this.base}/artists`, { params: { search, pageSize: 8 } }),
+        );
+        return page.items;
     }
 
     setArtistStatus(artistId: string, status: ArtistStatus): Promise<unknown> {
@@ -31,7 +66,9 @@ export class LibraryApi {
     }
 
     // Removes the artist from my artists; their works stay in the library.
-    deleteArtist(artistId: string): Promise<unknown> {
-        return firstValueFrom(this.http.delete(`${this.base}/artists/${artistId}`));
+    deleteArtist(artistId: string, group = false): Promise<unknown> {
+        return firstValueFrom(
+            this.http.delete(`${this.base}/artists/${artistId}`, { params: group ? { group: true } : {} }),
+        );
     }
 }
