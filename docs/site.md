@@ -1,8 +1,8 @@
 # Site
 
 Angular 22 web app for browsing and tidying my library: works and artists saved with the extension (change a
-status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv) stays in the
-extension, on Pixiv itself; see [extension.md](extension.md).
+status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv or X) stays in the
+extension, on the platform itself; see [extension.md](extension.md).
 
 Status: scaffold, Google sign-in, the Library and the Artists pages are done.
 
@@ -229,7 +229,7 @@ the request fails.
   shown and the counts reloaded. Undo drops it before anything is sent. The selection is copied when Remove is
   pressed and the checkboxes are disabled meanwhile. Leaving Settings inside the app sends the pending clear at once
   (it was confirmed); closing or reloading the tab asks first (`beforeunload`), and if the user leaves anyway
-  nothing is removed. Disabled while the selection has nothing to remove. Pixiv bookmarks are not touched.
+  nothing is removed. Disabled while the selection has nothing to remove. Pixiv and X (bookmarks, likes) are not touched.
 - **Delete account:** enabled once the account's email is typed (any case). `DELETE /me { email }` schedules the
   deletion 30 days ahead (see [api.md](api.md), Account deletion), then `AuthService.accountDeleted(deletionAt)`:
   clears the session and goes to `/sign-in` with `state: { signedOut: true, deletionAt }`, so Google's automatic
@@ -269,7 +269,7 @@ Only the button creates an account.
   katakana, as repeated `?search=` (`mi` → `mi`, `み`, `ミ`); the API matches any of them. Kana variants are added only
   when the whole query converts (`rem` stays `rem`). Long vowels follow wanakana: `ra-men` → `ラーメン`,
   `raamen` → `ラアメン`. Kanji cannot be found from romaji.
-- Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on Pixiv,
+- Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on its platform (Pixiv, X),
   the artist name to their profile. Status badges use the extension panel's colors. A video or an animation has a
   badge in the top right corner (`app-media-badge`): "▶ Video" on red or "⟳ Animation" on violet (not the
   status colors), the icon alone in a circle on tiles
@@ -286,7 +286,7 @@ Only the button creates an account.
     `library.group`), else None. Changing it goes back to page 1.
   - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`); paging is unchanged (40 per
     page). The page splits its works into groups of consecutive works with the same local day or artist; each group
-    has a header (day — Today / Yesterday / `Wed, 10 Dec 2026` — or the artist: avatar → Pixiv, name → their works
+    has a header (day — Today / Yesterday / `Wed, 10 Dec 2026` — or the artist: avatar → their profile on the platform (title "… on Pixiv / X"), name → their works
     in the Library; the count on this page) and its own grid.
   - Groups are framed boxes on one page-wide grid: as many columns as the plain grid would have (tiles of at least
     170px; `columns`, from a `ResizeObserver` on the page), a group of n works spans n of them, at most a row. So six
@@ -320,7 +320,7 @@ Only the button creates an account.
 - **Tabs:** All, Watching, Queued, Seen, counts from `/me/stats` (`artists`). Hotkeys A, W, Q, S, as on the Library page
   (the label's first letter).
 - **Row:** avatar (first profile's, through the image proxy; initial if none), name (middle-truncated) and handle,
-  both linking to the profile on Pixiv; status badge; up to 4 latest works (links to Pixiv); "N works ›" opens the
+  both linking to the profile on its platform; status badge; up to 4 latest works (links to the platform); "N works ›" opens the
   Library filtered to the artist.
 - The previews and the count come with `GET /artists` (`workCount`, `recentWorks`), not as a request per artist.
 - Rows are separate grids with fixed column widths, so the columns line up. Under 700px the previews and the count
@@ -360,7 +360,7 @@ chart library: CSS grid and flex bars.
 | `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow and R; spins and is disabled while loading |
 | `shared/keyboard.ts` | `isTyping`, `hasModifier`, `isPlainPress`, `isLetter`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
-| `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: Pixiv image URL through the API's image proxy |
+| `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: an image URL (Pixiv, X) through the API's image proxy |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
 | `styles.scss` | list page styles: toolbar, tabs, pager, states, status badges (`.status-badge[data-status]`) |
 
@@ -414,7 +414,7 @@ desktop layout.
 
 ## Images
 
-Pixiv images need a `Referer`, so the site loads them through the API's image proxy:
+Pixiv images need a `Referer`, so the site loads them through the API's image proxy (X images too, the same way):
 `${environment.apiUrl}/images?url=${encodeURIComponent(url)}` (see the Image proxy section of [api.md](api.md)).
 Google avatars (`lh3.googleusercontent.com`) load directly with `referrerpolicy="no-referrer"`.
 

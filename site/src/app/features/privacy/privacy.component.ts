@@ -12,5 +12,5 @@ import { RouterLink } from '@angular/router';
 export default class PrivacyComponent {
     protected readonly email = 'prikhodjko.roman@gmail.com';
     protected readonly issuesUrl = 'https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/issues';
-    protected readonly updated = '10 December 2026';
+    protected readonly updated = '12 December 2026';
 }

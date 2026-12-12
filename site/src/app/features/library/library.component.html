@@ -92,7 +92,7 @@
                 <section class="group" [style.--span]="min(g.works.length, columns())">
                     <h2 class="group-head">
                         @if (g.artist; as a) {
-                            <a class="group-avatar" [href]="a.profileUrl" target="_blank" rel="noopener" [title]="a.displayName + ' on Pixiv'">
+                            <a class="group-avatar" [href]="a.profileUrl" target="_blank" rel="noopener" [title]="a.displayName + ' on ' + g.works[0].platform">
                                 @if (a.avatarUrl | proxiedImage; as src) {
                                     <img [src]="src" alt="" loading="lazy" />
                                 } @else {
