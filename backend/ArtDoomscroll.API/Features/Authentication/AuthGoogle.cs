@@ -1,6 +1,7 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Enums;
 using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ public static class AuthGoogle
     public record Request(string? IdToken, bool Cookie = false, bool CreateAccount = true, bool Restore = false);
     public record Response(string AccessToken, DateTime AccessTokenExpiresAt, string? RefreshToken);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/google", Handle).AllowAnonymous();
-    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, IOptions<GoogleOptions> google, CancellationToken ct)
+    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, IOptions<GoogleOptions> google, IOptions<AdminOptions> admin, CancellationToken ct)
     {
         var validationErrors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(req.IdToken))
@@ -86,6 +87,12 @@ public static class AuthGoogle
         var issued = tokens.Issue(user.Id,
             tokens.NewSession(req.Cookie ? SessionClient.Site : SessionClient.Extension, http.Request));
         await db.SaveChangesAsync(ct);
+
+        // The admin is whoever Admin:Email names (docs/duplicates.md, Roles).
+        if (payload.EmailVerified && admin.Value.IsAdminEmail(email) && user.Role != Role.Admin)
+        {
+            await Roles.MakeAdminAsync(db, user.Id, ct);
+        }
 
         if (!req.Cookie)
         {
