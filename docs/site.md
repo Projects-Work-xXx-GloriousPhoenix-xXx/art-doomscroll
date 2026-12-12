@@ -270,7 +270,11 @@ Only the button creates an account.
   when the whole query converts (`rem` stays `rem`). Long vowels follow wanakana: `ra-men` → `ラーメン`,
   `raamen` → `ラアメン`. Kanji cannot be found from romaji.
 - Thumbnails go through the image proxy (`proxiedImage` pipe, `loading="lazy"`); a tile links to the work on Pixiv,
-  the artist name to their profile. Status badges use the extension panel's colors.
+  the artist name to their profile. Status badges use the extension panel's colors. A video or an animation has a
+  badge in the top right corner (`app-media-badge`): "▶ Video" on red or "⟳ Animation" on violet (not the
+  status colors), the icon alone in a circle on tiles
+  narrower than 190px (a container query, so it does not run into the status badge; the name stays in the tooltip).
+  Images have none. The Artists page's previews show the icon alone (`compact`).
 - **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
   for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
   while it reloads. **R** does the same (see Refresh button details).

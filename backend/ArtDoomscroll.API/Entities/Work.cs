@@ -12,5 +12,6 @@ public class Work : BaseEntity
     public required string Url { get; set; }
     public string? Title { get; set; }
     public string? ThumbnailUrl { get; set; }
+    public MediaType MediaType { get; set; } = MediaType.Image;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }

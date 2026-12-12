@@ -77,6 +77,12 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   separate `GET /artists/lookup`.
   `GET /works/lookup` resolves the artist by `artistExternalId` independently of the work,
   so a new, unsaved work by an artist I follow still reports the artist's status.
+- **Media type.** A work has `mediaType`: `Image` (default), `Animation` (Pixiv's ugoira, a GIF) or `Video`.
+  `POST /works` takes it optionally (omitted: a new work is `Image`, an existing one keeps its type; given: it
+  updates the shared work, so a work saved before the field existed gets its type when saved again). Returned by
+  `GET /works`, `GET /works/{id}`, `GET /works/similar` and in `recentWorks` of `GET /artists`. Stored as a string
+  (migration `AddWorkMediaType`, existing rows `Image`; `BackfillPixivUgoira` then marked Pixiv ugoira as `Animation`
+  by their thumbnail file name, which has no `_p<page>`).
 - Manual test requests live in `backend/ArtDoomscroll.API/Http/` (`artists.http`, `works.http`, `library.http`, `auth.http`, `me.http`, `images.http`).
 - `GET /me` returns `401` (not `404`) if the token is valid but the user no longer exists: the client should sign in again.
 - **`GET /me/stats/overview?tzOffset=<minutes east of UTC>`** (the site's Statistics page; counts by status are
@@ -91,7 +97,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - **Account data (Settings on the site).**
   - `GET /me/export`: `{ version: 1, exportedAt, user { displayName, email, createdAt }, works [...], artists [...] }` with
     `Content-Disposition: attachment; filename="art-doomscroll-<date>.json"`. A work has its platform, external id,
-    url, title, thumbnail, status, added/updated dates and its artist profile (external id, url, handle, name,
+    url, title, thumbnail, media type, status, added/updated dates and its artist profile (external id, url, handle, name,
     avatar); an artist has its name, status, note, dates and profiles (with `avatarUrl`). Oldest first. `version` is the file format
     (`ExportLibrary.FormatVersion`): raise it on an incompatible change, import checks it.
   - `POST /me/import?preferNewer=false&dryRun=false`, body: an export file →

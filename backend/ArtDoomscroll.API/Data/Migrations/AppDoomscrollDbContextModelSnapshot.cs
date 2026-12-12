@@ -16,13 +16,13 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210184041_AddAccountDeletion";
+    public override string LastMigrationId => "20261211195907_BackfillPixivUgoira";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "extensions", "pg_trgm");
@@ -269,6 +269,11 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<string>("MediaType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
 
                 b.Property<string>("Platform")
                     .IsRequired()

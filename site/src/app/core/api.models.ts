@@ -1,5 +1,7 @@
 export type WorkStatus = 'Queued' | 'Liked' | 'Disliked';
 export type ArtistStatus = 'Queued' | 'Watching' | 'Seen';
+// What a work is: a still image, an animation (Pixiv's ugoira, a GIF) or a video.
+export type MediaType = 'Image' | 'Animation' | 'Video';
 
 export const WORK_STATUSES: readonly WorkStatus[] = ['Liked', 'Queued', 'Disliked'];
 export const ARTIST_STATUSES: readonly ArtistStatus[] = ['Watching', 'Queued', 'Seen'];
@@ -21,6 +23,7 @@ export interface Work {
     url: string;
     title: string | null;
     thumbnailUrl: string | null;
+    mediaType: MediaType;
     status: WorkStatus;
     addedAt: string;
     // Last status change (or when added).
@@ -53,6 +56,7 @@ export interface Artist {
         id: string;
         url: string;
         thumbnailUrl: string | null;
+        mediaType: MediaType;
         status: WorkStatus;
     }[];
 }

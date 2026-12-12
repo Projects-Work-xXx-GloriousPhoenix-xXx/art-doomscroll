@@ -25,9 +25,10 @@ interface Tab {
     key: string;
 }
 
+import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-artists',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',

@@ -27,7 +27,7 @@ Content-Type: application/json
   "status": "Watching"
 }
 
-### Work 001 by artist A — A goes to the catalog only
+### Work 001 by artist A — A goes to the catalog only; an animation (mediaType: Image / Animation / Video, optional)
 # @name work001
 POST {{baseUrl}}/works
 Authorization: Bearer {{dev.response.body.$.accessToken}}
@@ -39,6 +39,7 @@ Content-Type: application/json
   "url": "https://www.pixiv.net/artworks/test-work-001",
   "title": "Test sunset",
   "thumbnailUrl": "https://example.com/thumb-001.jpg",
+  "mediaType": "Animation",
   "artist": {
     "externalId": "test-artist-A",
     "profileUrl": "https://www.pixiv.net/users/test-artist-A",

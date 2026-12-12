@@ -23,6 +23,7 @@ public static class GetWork
         string Url,
         string? Title,
         string? ThumbnailUrl,
+        MediaType MediaType,
         LibraryDto? Library,
         WorkArtistDto Artist);
 
@@ -38,6 +39,7 @@ public static class GetWork
                 w.Url,
                 w.Title,
                 w.ThumbnailUrl,
+                w.MediaType,
                 db.UserWorks
                     .Where(uw => uw.WorkId == w.Id && uw.UserId == currentUser.UserId)
                     .Select(uw => new LibraryDto(uw.Status, uw.AddedAt))

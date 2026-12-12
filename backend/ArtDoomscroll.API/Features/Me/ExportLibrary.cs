@@ -16,7 +16,7 @@ public static class ExportLibrary
     public record Response(int Version, DateTime ExportedAt, Account User, List<ExportedWork> Works, List<ExportedArtist> Artists);
     public record Account(string DisplayName, string Email, DateTime CreatedAt);
     public record ExportedWork(Platform Platform, string ExternalId, string Url, string? Title, string? ThumbnailUrl,
-        WorkStatus Status, DateTime AddedAt, DateTime UpdatedAt, WorkArtist Artist);
+        WorkStatus Status, DateTime AddedAt, DateTime UpdatedAt, WorkArtist Artist, MediaType MediaType);
     public record WorkArtist(string ExternalId, string ProfileUrl, string? Handle, string? DisplayName, string? AvatarUrl);
     public record ExportedArtist(string DisplayName, ArtistStatus Status, string? Note, DateTime AddedAt,
         DateTime UpdatedAt, List<Profile> Profiles);
@@ -42,7 +42,8 @@ public static class ExportLibrary
                 uw.Work.Platform, uw.Work.ExternalId, uw.Work.Url, uw.Work.Title, uw.Work.ThumbnailUrl,
                 uw.Status, uw.AddedAt, uw.UpdatedAt,
                 new WorkArtist(uw.Work.ArtistProfile.ExternalId, uw.Work.ArtistProfile.ProfileUrl,
-                    uw.Work.ArtistProfile.Handle, uw.Work.ArtistProfile.DisplayName, uw.Work.ArtistProfile.AvatarUrl)))
+                    uw.Work.ArtistProfile.Handle, uw.Work.ArtistProfile.DisplayName, uw.Work.ArtistProfile.AvatarUrl),
+                uw.Work.MediaType))
             .ToListAsync(ct);
 
         var artists = await db.UserArtists

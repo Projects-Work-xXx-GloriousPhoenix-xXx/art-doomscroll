@@ -33,10 +33,10 @@ They are undocumented and can change without notice.
 
 | Endpoint | Used in | Fields we read |
 |---|---|---|
-| `GET /ajax/illust/{id}` | `fetchWork` | `error`, `message`, `body.illustId`, `illustTitle`, `userId`, `userName`, `userAccount`, `urls.small`, `urls.thumb` |
+| `GET /ajax/illust/{id}` | `fetchWork` | `error`, `message`, `body.illustId`, `illustTitle`, `userId`, `userName`, `userAccount`, `urls.small`, `urls.thumb`, `illustType` (2: ugoira → `Animation`) |
 | `GET /ajax/user/{id}?full=0` | `fetchArtist` (artwork and profile pages) | `error`, `message`, `body.userId`, `name`, `pixivId` (handle), `imageBig` (170px avatar) |
 | `GET /ajax/user/extra` | `fetchMyUserId` (Import from Pixiv) | only the `x-userid` response header: my Pixiv user id, absent when signed out of Pixiv |
-| `GET /ajax/user/{me}/illusts/bookmarks?tag=&offset=&limit=100&rest=show\|hide` | `readBookmarks`, `fetchTotals` | `body.total`, `body.works[]`: `id`, `title`, `url` (square thumbnail), `userId`, `userName`, `pixivId`, `profileImageUrl`, `isMasked`, `bookmarkData.id` |
+| `GET /ajax/user/{me}/illusts/bookmarks?tag=&offset=&limit=100&rest=show\|hide` | `readBookmarks`, `fetchTotals` | `body.total`, `body.works[]`: `id`, `title`, `url` (square thumbnail), `userId`, `userName`, `pixivId`, `profileImageUrl`, `isMasked`, `bookmarkData.id`, `illustType` |
 | `GET /ajax/user/{me}/following?offset=&limit=100&rest=show` | `readFollowing`, `fetchTotals` | `body.total`, `body.users[]`: `userId`, `userName`, `pixivId`, `profileImageUrl` |
 
 - Both expect the shape `{ error, message, body }` and throw if `error` is true or the HTTP status is not 2xx.
