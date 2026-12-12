@@ -46,7 +46,8 @@ export interface LibraryStats {
     artists: Record<ArtistStatus, number>;
 }
 
-// GET /works/find: a work of my library by its link (Report duplicate). sources: the works it is already merged with.
+// GET /works/find: a work of my library by its link (Report duplicate). sources: every copy of its merged work (the
+// main first; one when not merged).
 export interface FoundWork {
     id: string;
     platform: Platform;
@@ -54,7 +55,7 @@ export interface FoundWork {
     title: string | null;
     thumbnailUrl: string | null;
     status: WorkStatus;
-    sources: { id: string }[];
+    sources: { id: string; platform: Platform; url: string; status: WorkStatus }[];
 }
 
 export type FindWorkResult =
@@ -85,6 +86,8 @@ interface ProtocolMap {
     findWork(data: { url: string }): FindWorkResult;
     mergeWorks(data: { workIds: string[] }): MergeResult;
     undoMerge(data: { mergeId: string }): void;
+    // POST /works/{id}/split: that copy becomes a work of its own again; undone with undoMerge.
+    splitWork(data: { workId: string }): { mergeId: string };
 
     // POST /me/import with a file in the export format (Import from Pixiv). dryRun: the preview, nothing saved.
     importLibrary(data: { file: unknown; dryRun: boolean }): ImportResult;

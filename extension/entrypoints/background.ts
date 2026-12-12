@@ -104,6 +104,11 @@ export default defineBackground(() => {
         return res.json();
     });
 
+    onMessage('splitWork', async ({ data }) => {
+        const res = await apiFetch(`/works/${data.workId}/split`, { method: 'POST' });
+        return res.json();
+    });
+
     onMessage('undoMerge', async ({ data }) => {
         await apiFetch(`/me/merges/${data.mergeId}`, { method: 'DELETE' });
     });

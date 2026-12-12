@@ -7,7 +7,7 @@ import { isUndoTarget, offerUndo } from '@/utils/undo';
 
 // Report duplicate from the panel (docs/duplicates.md, step 1): the open work and another copy of it in my library,
 // found by its link, become one work in my library. Only my library changes; Undo (the undo bar, Ctrl+Z) splits them
-// again.
+// again. For an open work already merged, its other copies with Split off (undone the same way).
 
 export type FindOutcome = { kind: 'found'; work: FoundWork } | { kind: 'error'; message: string };
 
@@ -30,6 +30,58 @@ export async function findOtherCopy(url: string): Promise<FindOutcome> {
     } catch (e) {
         if (isNotSignedIn(e)) setState({ signedOut: true });
         return { kind: 'error', message: 'Couldn’t look it up. Try again.' };
+    }
+}
+
+export type CopySource = FoundWork['sources'][number];
+
+// The open work's other copies in my library (it must be saved; none when not merged). Found by its own link.
+export async function loadCopies(): Promise<CopySource[]> {
+    const { work, save } = getState();
+    if (!work || save.kind !== 'saved') return [];
+    try {
+        const result = await sendMessage('findWork', { url: work.url });
+        if (result.kind !== 'found') return [];
+        return result.work.sources.filter((s) => s.id !== save.workId);
+    } catch {
+        return [];
+    }
+}
+
+// Takes that copy out of the open work's merged work. Returns an error message, or null when done.
+export async function splitCopy(copy: CopySource): Promise<string | null> {
+    const { work } = getState();
+    if (!work) return 'No work open.';
+    try {
+        const { mergeId } = await sendMessage('splitWork', { workId: copy.id });
+        const where = copy.platform === work.platform ? 'the other copy' : `the ${copy.platform} copy`;
+        offerUndo({
+            kind: 'work',
+            externalId: work.externalId,
+            text: `Split off ${where}`,
+            async revert() {
+                try {
+                    await sendMessage('undoMerge', { mergeId });
+                } catch (e) {
+                    showToast({ kind: 'error', title: 'Split not undone', subtitle: String(e) });
+                }
+            },
+        });
+        showToast({
+            key: `work:${work.externalId}`,
+            kind: 'undone',
+            icon: '⧉',
+            heading: 'Split off',
+            title: work.title || 'Untitled',
+            subtitle: `${where} is a work of its own again`,
+        });
+        return null;
+    } catch (e) {
+        if (isNotSignedIn(e)) {
+            setState({ signedOut: true });
+            return 'Signed out.';
+        }
+        return 'Couldn’t split it off. Try again.';
     }
 }
 

@@ -8,7 +8,7 @@ import { type ArtistState, type PageState, type SaveState, currentArtist, getSta
 import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
 import { artistWorksUrl } from '@/utils/site';
 import { sendMessage, type FoundWork } from '@/utils/messaging';
-import { findOtherCopy, mergeWithOpen } from '@/utils/merge';
+import { findOtherCopy, loadCopies, mergeWithOpen, splitCopy, type CopySource } from '@/utils/merge';
 
 
 export async function createPanel(ctx: ContentScriptContext) {
@@ -51,6 +51,10 @@ export async function createPanel(ctx: ContentScriptContext) {
                         <span class="row-status"></span>
                     </div>
                     <div class="merge-box" hidden>
+                        <div class="merge-copies" hidden>
+                            <div class="merge-copies-head">Merged with</div>
+                            <ul class="merge-copies-list"></ul>
+                        </div>
                         <div class="merge-hint">The same work saved elsewhere? Paste the link of the other copy (Pixiv or X) to merge them in your library.</div>
                         <form class="merge-form">
                             <input class="merge-url" type="url" placeholder="https://x.com/…/status/…" aria-label="Link to the other copy" />
@@ -158,7 +162,51 @@ export async function createPanel(ctx: ContentScriptContext) {
         const input = root.querySelector<HTMLInputElement>('.merge-url')!;
         input.value = '';
         showFound(null);
-        if (mergeFor) input.focus();
+        showCopies([]);
+        if (mergeFor) {
+            input.focus();
+            const forWork = mergeFor;
+            void loadCopies().then((copies) => { if (mergeFor === forWork) showCopies(copies); });
+        }
+    }
+
+    // The open work's other copies, each with Split off (a list built from DOM nodes, no innerHTML).
+    function showCopies(copies: CopySource[]) {
+        const root = ui.uiContainer;
+        root.querySelector<HTMLElement>('.merge-copies')!.hidden = copies.length === 0;
+        root.querySelector('.merge-hint')!.textContent = copies.length > 0
+            ? 'Another copy? Paste its link (Pixiv or X) to merge it too.'
+            : 'The same work saved elsewhere? Paste the link of the other copy (Pixiv or X) to merge them in your library.';
+        root.querySelector('.merge-copies-list')!.replaceChildren(...copies.map((copy) => {
+            const li = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = copy.url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = copy.platform;
+            const status = document.createElement('span');
+            status.className = 'merge-copy-status';
+            status.textContent = copy.status;
+            const split = document.createElement('button');
+            split.className = 'merge-split';
+            split.textContent = 'Split off';
+            split.title = 'Take this copy out: a work of its own again, with its status';
+            split.addEventListener('click', async () => {
+                if (mergeBusy) return;
+                setMergeBusy(true);
+                split.disabled = true;
+                const error = await splitCopy(copy);
+                setMergeBusy(false);
+                if (error) {
+                    split.disabled = false;
+                    showMergeError(error);
+                } else {
+                    toggleMerge(false);
+                }
+            });
+            li.append(link, status, split);
+            return li;
+        }));
     }
 
     function showFound(work: FoundWork | null) {
