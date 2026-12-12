@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Merges;
 
-// Undoes a merge of my library: every entry still there goes back to the group it was in before. Entries removed
-// since stay removed; a group whose old main is gone gets a new one.
+// Undoes a merge or a split of my library: every entry still there goes back to the group it was in before. Entries
+// removed since stay removed; a group whose old main is gone gets a new one.
 public static class UndoMerge
 {
     public static void Map(IEndpointRouteBuilder app) => app.MapDelete("/me/merges/{id:guid}", Handle);
@@ -31,7 +31,7 @@ public static class UndoMerge
         var previous = log.Items.ToDictionary(i => i.ItemId, i => i.PreviousGroupId);
         var itemIds = previous.Keys.ToList();
         List<Guid> gone;
-        if (log.Kind == MergeKind.Work)
+        if (MergeKind.IsWork(log.Kind))
         {
             var entries = await db.UserWorks.Where(uw => uw.UserId == userId && itemIds.Contains(uw.WorkId)).ToListAsync(ct);
             foreach (var e in entries) e.GroupId = previous[e.WorkId];
