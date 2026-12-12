@@ -54,8 +54,8 @@ const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/
 // - The add-on id is permanent: AMO ties every version to it, and the Google redirect URI
 //   https://<sha1 of the id>.extensions.allizom.org/ is derived from it. Never change it.
 // - data_collection_permissions: what leaves the browser (required by AMO for new add-ons, Firefox 140+): the
-//   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv works and artists the
-//   user saves (titles, links, thumbnails).
+//   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv and X works and artists
+//   the user saves (titles, links, thumbnails).
 function firefoxManifest() {
     return {
         browser_specific_settings: {

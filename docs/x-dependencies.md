@@ -1,0 +1,139 @@
+# X dependencies
+
+Everything in the extension that relies on X's (x.com) markup and page scripts, and therefore can break when X
+changes its site. Use it to triage reports like "the panel / buttons stopped working on X". Like
+[pixiv-dependencies.md](pixiv-dependencies.md) for Pixiv.
+
+All X-specific code lives in `extension/utils/x/`, `extension/entrypoints/x.content.ts` and
+`extension/entrypoints/x-bridge.content.ts`. Shared code (`actions`, `state`, `queue`, `messaging`, `background`,
+`components`) does not touch X's DOM. Checked on x.com on 2026-12-12, signed in.
+
+## How X is read
+
+X renders everything in the browser (React): the HTML the server sends has no posts. There is no same-origin JSON
+endpoint like Pixiv's `/ajax/illust` (X's GraphQL API needs its bearer token, a CSRF cookie and query ids that change
+with every deploy), so the extension reads the rendered page:
+
+- **Posts: React props, through a bridge.** Every post is an `article[data-testid="tweet"]`. Walking up its React
+  fiber (the `__reactFiber$…` property of the element, then `.return`) reaches a component whose
+  `memoizedProps.tweet` is X's post object (13 levels up when checked; the bridge looks up to 40). Fiber properties
+  exist only in the page's own JS world, which extension content scripts do not see, so
+  `entrypoints/x-bridge.content.ts` runs there (`world: 'MAIN'`). It writes each post as JSON (`XPost`:
+  `{ work: WorkPayload, isWork }`, built by `toXPost` in `utils/x/post.ts`) into the article's `data-ad-post`
+  attribute, and `x.content.ts` reads it (`readPost` in `utils/x/api.ts`). X reuses article elements for other
+  posts while scrolling: the bridge re-reads an article when its permalink (`data-ad-post-key`) changes.
+- **Profiles: the page's schema.org JSON** (`script[data-testid="UserProfileSchema-test"]`).
+- **Buttons and rows: the DOM** (`data-testid` attributes).
+
+## Quick triage
+
+| Symptom | Most likely cause | Look at |
+|---|---|---|
+| No panel and no Later buttons anywhere, articles have no `data-ad-post` | the bridge does not find the post object: React's fiber key or the prop name changed | `findTweet` in `entrypoints/x-bridge.content.ts` |
+| `data-ad-post` is `""` on articles | the post object is found but lacks `id_str` / `user.id_str` (X renamed fields) | `toXPost`, `XTweet` in `utils/x/post.ts` |
+| Saved works have no title / thumbnail, or the wrong type | `full_text`, `display_text_range`, `extended_entities.media` changed | `title`, `thumbnail`, `mediaType` in `utils/x/post.ts` |
+| Panel does not appear on a post page | post URL format changed, or the post's article is not found | `getStatusId` in `utils/x/urls.ts`, `waitForPost` in `utils/x/api.ts` |
+| Panel does not appear on a profile | profile URL format changed or the schema JSON changed | `getProfileHandle` (and its reserved-path list) in `utils/x/urls.ts`, `waitForProfile` in `utils/x/api.ts` |
+| Panel on an X page that is not a profile (`/explore`, …) | a new top-level X page looks like a handle | `RESERVED` in `utils/x/urls.ts` |
+| No Later buttons on posts | the media wrapper changed | `MEDIA_SELECTOR` in `utils/x/cards.ts` |
+| Later button off the media's corner, or scrolls away with a carousel | media / carousel markup changed | `mediaBox`, `CAROUSEL_SELECTOR` in `utils/x/cards.ts` |
+| No Later button on posts that quote another post | the quote box is no longer `div[role="link"]` | `QUOTE_SELECTOR`, `isInQuote` in `utils/x/cards.ts` |
+| Like / Bookmark no longer saves | button test ids changed | `LIKE_SELECTOR`, `BOOKMARK_SELECTOR` in `utils/x/facade.ts` |
+| Follow no longer saves the artist | follow button test id changed | `FOLLOW_SELECTOR` in `utils/x/facade.ts` |
+| Follow in "Who to follow" / a hover card saves nothing or a wrong name | user row markup changed | `USER_BOX_SELECTOR`, `artistFromBox` in `utils/x/facade.ts` |
+| Queue opens a post but no panel | `/i/status/<id>` no longer redirects to the post | `url` in `toXPost` |
+
+## Post object
+
+The fields of `memoizedProps.tweet` that are used (`utils/x/post.ts`):
+
+| Field | Use |
+|---|---|
+| `retweeted_status` | a repost (shown with "… reposted"): the work and the artist are this original post's |
+| `id_str` | work `externalId` |
+| `user.id_str` | artist `externalId` (numeric, permanent) |
+| `user.screen_name` | artist `handle` (can be renamed) |
+| `user.name` | artist `displayName` |
+| `user.profile_image_url_https` | avatar: `_normal` (48px) replaced by `_400x400` |
+| `extended_entities.media[]` | `type`: `photo`, `video`, `animated_gif`; `media_url_https`: `pbs.twimg.com/media/<id>.jpg`, a video's poster `pbs.twimg.com/amplify_video_thumb/…/<id>.jpg` |
+| `full_text`, `display_text_range` | title: the shown text (the range drops the trailing media link), other `t.co` links removed, `&amp;` etc. decoded, the first non-empty line, at most 120 characters |
+
+Not used yet: `quoted_status` (a quoted post is a box inside the post, `div[role="link"]`, not an article: the work
+is the quoting post), `favorited` / `bookmarked`.
+
+The work: a post with media (any `extended_entities.media`). `mediaType`: `Video` if any media is a video, else
+`Animation` for a GIF, else `Image`. The thumbnail is the first media at `?format=jpg&name=small` (~680px). One work
+per post, however many images it has.
+
+## URLs
+
+| Page | Pattern | Notes |
+|---|---|---|
+| Post | `/<handle>/status/<id>` | also `/photo/<n>`, `/video/<n>`, `/analytics` after it; `/i/status/<id>`, `/i/web/status/<id>` |
+| Stable post link | `https://x.com/i/status/<id>` | redirects to the post: stored as the work `url`, used by the queue |
+| Profile | `/<handle>` and its tabs (`/media`, `/with_replies`, `/reposts`, `/likes`, …) | handle: 1–15 letters, digits, `_`; case-insensitive |
+| Stable profile link | `https://x.com/i/user/<userId>` | redirects to the profile: stored as `profileUrl` |
+| Not profiles | `/home`, `/explore`, `/notifications`, `/messages`, `/search`, `/settings`, `/i/…`, … | `RESERVED` in `urls.ts` |
+| Images | `pbs.twimg.com/…?format=jpg&name=small\|medium\|large\|orig` | no Referer needed; allowed in the API's image proxy |
+
+## DOM selectors
+
+| What | Selector | Where |
+|---|---|---|
+| Post | `article[data-testid="tweet"]` | bridge, `api.ts`, `cards.ts` |
+| Post's permalink | the link around its `<time>`: `a[href*="/status/"] time` → parent | bridge (`data-ad-post-key`) |
+| Media | `[data-testid="tweetPhoto"]`: a photo (inside its `a[href*="/photo/"]`) or a video's player | `cards.ts` |
+| Several photos | `[data-testid="ScrollSnap-SwipeableList"]` around them (a horizontal carousel; profile tabs use the same test id outside posts) | `cards.ts` |
+| Quoted post | `div[role="link"]` inside the article | `cards.ts` (its media are skipped) |
+| Like | `[data-testid="like"]` (liked: `unlike`) | `facade.ts` |
+| Bookmark | `[data-testid="bookmark"]` (bookmarked: `removeBookmark`) | `facade.ts` |
+| Follow | `[data-testid="<userId>-follow"]` (following: `-unfollow`) | `facade.ts` |
+| Unfollow confirmation | `[data-testid="confirmationSheetConfirm"]` (the sheet after `-unfollow`) | `facade.ts` (toast only) |
+| User row / hover card | `[data-testid="UserCell"]`, `[data-testid="HoverCard"]`: profile link `/<handle>`, `[data-testid="User-Name"]`, `img[src*="/profile_images/"]` | `facade.ts` (`artistFromBox`) |
+| Profile data | `script[data-testid="UserProfileSchema-test"]`: `mainEntity.identifier` (user id), `name`, `additionalName` (handle), `image.contentUrl` (400px avatar) | `api.ts` (`waitForProfile`) |
+
+After navigating between profiles X keeps the previous profile's schema JSON for a moment (~0.3 s): only the one
+whose handle matches the URL counts.
+
+## Behaviour on X
+
+- **Panel**: on a post page with media, the post (work and artist); on a post page without media, its author; on a
+  profile, the artist. X renders the page after the URL changes, so the panel waits for the post or the profile
+  (up to 10 s).
+- **Later buttons** in the top left corner of the media of every post with media (feeds, profiles, search,
+  replies), as on Pixiv's thumbnails; not on the post open in the panel. The button sits in the carousel for several
+  photos (it stays while they scroll), in a photo's link box, or in a video's wrapper; the media of a quoted post
+  are skipped.
+- **Facade**: X's Like saves the work as Liked; Bookmark saves it as Later only if it is not in the library yet;
+  Follow saves the artist as Watching (the open artist, or the one in a user row / hover card). Unlike, removing a
+  bookmark and unfollowing change nothing. The extension never clicks X's buttons itself. A save of anything but
+  the open post or artist (a Like in the home feed) is confirmed with a toast in the top right corner. Unlike,
+  removing a bookmark and a confirmed unfollow show a grey "↺ … on X" toast: "library unchanged".
+- **Hotkeys** yield to X's own shortcuts (`L` like, `N` new post, …): a key is the extension's only when it has
+  something to act on (the open work, the artist, `N` on a queued work). Shift+←/→ are always the queue's.
+- Quoted posts are not handled: a quote's Later / Like belongs to the quoting post.
+
+## Diagnosing
+
+In DevTools of an x.com page (Console, top frame):
+
+```js
+// The bridge's output: each post's JSON ("" if it could not read it).
+[...document.querySelectorAll('article[data-testid="tweet"]')].map(a => a.getAttribute('data-ad-post'))
+// The fiber walk by hand (the page's own console sees React's properties).
+const a = document.querySelector('article[data-testid="tweet"]');
+let f = a[Object.keys(a).find(k => k.startsWith('__reactFiber$'))], d = 0;
+while (f && !f.memoizedProps?.tweet) { f = f.return; d++; }
+d, f?.memoizedProps?.tweet
+document.querySelector('script[data-testid="UserProfileSchema-test"]')?.textContent
+document.querySelectorAll('[data-testid="like"], [data-testid="bookmark"], [data-testid$="-follow"]')
+```
+
+- No `tweet` prop up the chain: look at the `memoizedProps` keys along the way for the new name.
+- The prop is there but the JSON is wrong: compare its fields with the table above.
+
+## When fixing
+
+- Keep selectors as constants at the top of the file.
+- Prefer `data-testid` and `href` over structure and styles.
+- Update this file and the X section of [extension.md](extension.md).

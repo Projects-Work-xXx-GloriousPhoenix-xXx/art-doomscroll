@@ -1,7 +1,7 @@
 # Browser extension
 
 Chrome extension (WXT, TypeScript, Manifest V3) for saving works and artists while browsing.
-Currently supports Pixiv:
+Supports Pixiv (below) and X (see [X](#x)):
 
 - **Panel** on an artwork page (`/artworks/{id}`, `/en/artworks/{id}`): the work and its artist,
   their status in my library, buttons to set or remove both.
@@ -196,6 +196,11 @@ Pixiv page                                          Extension
 | `utils/pixiv/api.ts` | `getArtworkId(url)`, `fetchWork(id)`, `fetchArtist(userId)`: Pixiv data mapped to `WorkPayload` |
 | `utils/pixiv/facade.ts` | `handleFacadeClick`: Pixiv's bookmark / Follow buttons (artwork and carousels) call actions |
 | `utils/pixiv/cards.ts` | `observeRecommendations`: injects Later buttons into thumbnails and artist cards |
+| `entrypoints/x.content.ts` | X content script: the same wiring as Pixiv's, the panel for a post or a profile (see [X](#x)) |
+| `entrypoints/x-bridge.content.ts` | Runs in x.com's page world: reads each post's React props into a `data-ad-post` attribute |
+| `utils/x/post.ts` | `toXPost`: X's post object → `WorkPayload` (pure, used by the bridge) |
+| `utils/x/api.ts`, `urls.ts` | `readPost`, `waitForPost`, `waitForProfile`; `getStatusId`, `getProfileHandle` |
+| `utils/x/cards.ts`, `facade.ts` | Later buttons on posts; X's Like / Bookmark / Follow call actions |
 | `utils/hotkeys.ts` | `bindings`, `handleHotkey`, `describeBinding`, `UNDO_HINT` |
 | `utils/undo.ts` | one-step undo for the panel: `offerUndo`, `undoLast`, `settleUndo`, `cancelPendingRemoval`, `onUndoChange` |
 | `utils/actions.ts` | User actions (see below) |
@@ -205,6 +210,7 @@ Pixiv page                                          Extension
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
 | `components/panel/` | Panel UI: renders state, forwards clicks to `toggle*` actions |
+| `components/toast/` | `showToast(input)`: notifications in the top right corner (own shadow root, up to 3, 3.5 s, hover keeps them); `utils/toasts.ts` builds a work's |
 | `components/quick-button/` | `createQuickButton(label, onClick)` → `{ element, markSaved, setStatus }`: small button in its own shadow root, with undo |
 
 Actions:
@@ -367,6 +373,9 @@ artist's works. On a queued work Pixiv's arrows are taken over, including page s
   `Ctrl+Z` / `Cmd+Z`, taken only while an undo is offered (see [Undo](#undo)).
 - Listened to in the capture phase on `window`, and our keys call `stopPropagation`: Pixiv has shortcuts of its own
   (`L` sends `POST /ajax/illusts/like`), and without this both would fire. Other keys still reach Pixiv.
+- On X (`handleHotkey(e, 'X', { yieldToPage: true })`) a key is ours only when it has something to act on: a work
+  key with a work open, an artist key with an artist, `N` / `Shift+N` on a queued work. Otherwise it goes to X,
+  whose shortcuts use the same letters (`L` like, `N` new post). `Shift+←` / `Shift+→` are always ours.
 - Hotkeys only set statuses, they never remove: pressing a key twice is harmless. A status change by hotkey can be
   undone.
 
@@ -429,6 +438,12 @@ Capture-phase click listener on `document`; Pixiv's own action still happens (no
   (`rgb(255, 64, 96)` = bookmarked). The listener runs in the capture phase, before Pixiv, so it sees the state
   before the click.
 - Requests are fire-and-forget; failures are logged to the page console as `[art-doomscroll] facade: ...`.
+- **Toasts**: a save of a work or artist that is not the open one (a carousel on Pixiv, any post or user row on X)
+  has no panel to show it, so a toast in the top right corner confirms it: "♥ Liked", "⏱ Queued", "★ Now following"
+  with the thumbnail or avatar, the title and the artist, in the panel's status colors ("Already in library · …" for a
+  bookmark on a saved work, "⚠ Not saved" on failure). Saves of the open work or artist show in the panel instead.
+  On X, taking an action back (unlike, remove bookmark, confirmed unfollow) shows a grey "↺ Unliked on X" toast with
+  "library unchanged", for any post or artist: the library is never changed by it.
 - Signed out, the facade does nothing; Pixiv's bookmark and Follow still work.
 
 ## Cards (Later buttons)
@@ -622,6 +637,25 @@ All API handlers go through `apiFetch`, which throws `ApiError` (`API {status}: 
 `NotSignedInError` without a session; the caller catches it and sets `error` state or `signedOut`.
 `DELETE` returns `204 No Content`, so its handlers do not call `res.json()`.
 
+## X
+
+On x.com (`entrypoints/x.content.ts`), with the same panel, hotkeys, queue and undo as on Pixiv. Every selector, field
+and assumption, with a triage table: [x-dependencies.md](x-dependencies.md).
+
+- **Data**: X has no same-origin JSON for a post. `entrypoints/x-bridge.content.ts` runs in the page's own world
+  (`world: 'MAIN'`), reads each post's object from React's props and writes it into the article as JSON
+  (`data-ad-post`); the content script reads that attribute. Profiles come from the page's schema.org JSON.
+- **Work**: a post with media (photos, video, GIF; `mediaType` Image / Video / Animation), one per post. A repost
+  is the original post. Title: the first line of the text; thumbnail: the first media (a video's poster), small size.
+  Links stored: `x.com/i/status/<id>` and `x.com/i/user/<userId>` (they survive a renamed handle).
+- **Panel**: a post page with media shows the work and its author; without media, the author; a profile, the
+  artist. It waits for X to render the page (up to 10 s).
+- **Later buttons** in the top left corner of the media of posts anywhere on X, as on Pixiv (`utils/x/cards.ts`).
+- **Facade** (`utils/x/facade.ts`): X's Like → the work Liked; Bookmark → Later if not in the library yet; Follow →
+  the artist Watching (also in "Who to follow" rows and hover cards). Undoing them on X changes nothing. The
+  extension does not click X's buttons (no bookmark sync as on Pixiv).
+- **Queue** on X goes through `x.com/i/status/<id>` (the X queue is separate from Pixiv's).
+
 ## Adding a platform
 
 1. Add the value to `Platform` in `utils/types.ts` (must match the backend `Platform` enum).
@@ -641,4 +675,4 @@ Background handlers, actions, state and components need no changes.
 
 ## Roadmap
 
-- More platforms (X first). The project-wide list: [roadmap.md](roadmap.md).
+- More platforms. The project-wide list: [roadmap.md](roadmap.md).

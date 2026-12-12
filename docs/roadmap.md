@@ -4,7 +4,8 @@ What is planned, roughly in order. Done features are described in the other docs
 
 ## Platforms
 
-- **More platforms: X first, then others.** The extension is built for it ([extension.md](extension.md#adding-a-platform)):
+- **More platforms.** X is done ([x-dependencies.md](x-dependencies.md)); next: Danbooru, DeviantArt, ArtStation.
+  The extension is built for it ([extension.md](extension.md#adding-a-platform)):
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the
   platform on every work and artist. Each platform needs its image hosts in the proxy allowlist
   ([api.md](api.md)) and its endpoints in a `*-dependencies.md` like [pixiv-dependencies.md](pixiv-dependencies.md).
