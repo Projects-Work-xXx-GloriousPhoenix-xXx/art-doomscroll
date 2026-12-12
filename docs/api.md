@@ -17,6 +17,9 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /artists/{id}/profiles                [backlog]  attach a profile from another platform (redesign: duplicates.md)
 └── POST   /artists/{id}/merge/{otherId}         [backlog]  merge two artists into one (redesign: duplicates.md)
 
+/duplicates, /admin                                         planned, see duplicates.md: report, vote, review queue
+                                                            (moderators, admins), roles (admins; read from the database per request)
+
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
 ├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort)

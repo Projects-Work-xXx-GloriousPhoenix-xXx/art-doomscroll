@@ -4,7 +4,8 @@ Angular 22 web app for browsing and tidying my library: works and artists saved 
 status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv or X) stays in the
 extension, on the platform itself; see [extension.md](extension.md).
 
-Status: scaffold, Google sign-in, the Library and the Artists pages are done.
+Status: Google sign-in, the Library, Artists, Statistics and Settings pages are done. Planned: Conflicts,
+Moderation and Users pages ([duplicates.md](duplicates.md)).
 
 ## Setup
 
@@ -89,6 +90,7 @@ src/app/
 | `/` | redirects to `/library` | `authGuard` |
 | `/library` | `LibraryComponent` in the shell | `authGuard` |
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
+| `/statistics` | `StatsComponent` in the shell | `authGuard` |
 | anything else | redirects to `/` | |
 
 - Pages are lazy (`loadComponent`): each is its own chunk, downloaded on first navigation. Their components are
@@ -435,3 +437,6 @@ warnings come from Google's pages in Firefox and are harmless.
 
 - Deployed on Render together with the API ([deployment.md](deployment.md)). A domain of our own would only change
   the address.
+- Duplicates and merging ([duplicates.md](duplicates.md)): merged works as one tile with platform icons, Report
+  Duplicate, Confirm Duplicates on tiles, a Conflicts page (in the header while there are conflicts), a Moderation
+  page (moderators and admins) and a Users page for roles (admins).

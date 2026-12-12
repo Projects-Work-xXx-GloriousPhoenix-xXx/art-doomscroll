@@ -1,14 +1,15 @@
 # User guide
 
-How to use art-doomscroll: the extension on Pixiv and the [site](https://art-doomscroll.onrender.com).
+How to use art-doomscroll: the extension on Pixiv and X, and the [site](https://art-doomscroll.onrender.com).
 Installation is in the [README](../README.md#install).
 
 - [Signing in](#signing-in)
 - [Statuses](#statuses)
-- [The panel on Pixiv](#the-panel-on-pixiv)
+- [The panel](#the-panel)
 - [Hotkeys](#hotkeys)
 - [Later buttons on thumbnails](#later-buttons-on-thumbnails)
-- [Pixiv's own buttons](#pixivs-own-buttons)
+- [The sites' own buttons](#the-sites-own-buttons)
+- [Notifications](#notifications)
 - [Undo](#undo)
 - [Queue mode](#queue-mode)
 - [The site](#the-site)
@@ -33,9 +34,9 @@ starts. The popup shows that it is waiting.
 
 Dislike and Seen are worth setting too: the site shows them, so you know what you have already been through.
 
-## The panel on Pixiv
+## The panel
 
-On an artwork page a panel appears in the bottom-right corner:
+On a Pixiv artwork page, or an X post with a picture or a video, a panel appears in the bottom-right corner:
 
 ```text
 ┌──────────────────────────────────────────┐
@@ -49,7 +50,8 @@ On an artwork page a panel appears in the bottom-right corner:
 - Click a status to set it; the active one is highlighted. Click it again to remove the work (or artist) from
   your library.
 - The panel already knows what you have saved: open a work you liked last week and **♥ Like** is lit.
-- On an artist's profile page only the artist row is shown.
+- On an artist's profile page only the artist row is shown. On X, a post without media shows its author the same
+  way.
 - **In library ›** appears once the artist is saved and opens their works on the site.
 
 ## Hotkeys
@@ -62,19 +64,34 @@ On an artwork page a panel appears in the bottom-right corner:
 - `N` / `Shift+N` (or `Shift+→` / `Shift+←`): next / previous work in the [queue](#queue-mode).
 - `Ctrl+Z`: [undo](#undo) the last change, while the undo bar is shown.
 - Hotkeys work in any keyboard layout and are ignored while you type (comments, search).
+- On X a key is the extension's only when there is something for it (a work or an artist in the panel, a queue);
+  otherwise X's own shortcuts work as usual.
 - Pressing a status key twice does not remove anything; removing is a click on the active button.
 
 ## Later buttons on thumbnails
 
-Thumbnails and artist cards all over Pixiv (recommendations, the author's other works, feeds, profiles) get a small
-**⏱ Later** button: save a work or an artist for later without opening it. Clicking **✓ Queued** right after undoes
+Thumbnails and artist cards all over Pixiv (recommendations, the author's other works, feeds, profiles), and the
+pictures and videos of posts all over X (feeds, profiles, search, replies), get a small **⏱ Later** button in the
+top left corner: save a work or an artist for later without opening it. Clicking **✓ Queued** right after undoes
 it. Thumbnails of works already in your library show their status (**✓ Liked**).
 
-## Pixiv's own buttons
+## The sites' own buttons
 
-Pixiv's bookmark (♥) and **Follow** buttons save to your library too: bookmarking a work makes it **Liked**,
+**Pixiv:** the bookmark (♥) and **Follow** buttons save to your library too: bookmarking a work makes it **Liked**,
 following an artist sets **★ Follow**. The other way round, **♥ Like** in the panel (or `L`) also bookmarks
 the work on Pixiv. Dislike and removing a Like do not touch Pixiv's bookmarks.
+
+**X:** **Like** makes a work **Liked** (also the Like under a full-size picture or video), **Bookmark** saves it
+for **Later** if it is not in your library yet, **Follow** sets **★ Follow** (also in "Who to follow" and the card
+that shows when you point at a name). Removing a Like moves a liked work back to **Later**; removing a bookmark and
+unfollowing change nothing in your library. The extension never presses X's buttons itself.
+
+## Notifications
+
+What the sites' own buttons saved is confirmed in the top right corner: **♥ Liked**, **⏱ Queued**,
+**★ Now following**, with the picture or avatar. "· already in library" means nothing changed; a grey **↺** one
+means an action was taken back on X and your library kept what it had. At most three are shown; point at one to
+keep it, click to close it.
 
 ## Undo
 
@@ -87,12 +104,12 @@ After a change in the panel an undo bar shows for 8 seconds:
 ```
 
 **Undo** or `Ctrl+Z` puts things back: the previous status, or the work is removed if it was just saved, or a
-removed work comes back with its dates (and an artist with their note). Changes made with Pixiv's own buttons
-have no undo: it would not undo the bookmark on Pixiv.
+removed work comes back with its dates (and an artist with their note). Changes made with the sites' own buttons
+have no undo: it would not undo the bookmark or like on the site.
 
 ## Queue mode
 
-Everything saved as **⏱ Later** forms a queue, oldest first. When it is not empty, a bar above the panel shows it:
+Everything saved as **⏱ Later** forms a queue, oldest first, one per site (Pixiv's on Pixiv, X's on X). When it is not empty, a bar above the panel shows it:
 
 ```text
 ┌──────────────────────────────────────────┐
@@ -109,7 +126,7 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
 (or use **Open library** in the extension's popup).
 
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
-  pages. A tile opens the work on Pixiv. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
+  pages. A tile opens the work on Pixiv or X; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
   8 seconds to undo a removal (**Undo** or `Ctrl+Z`). **Group** splits the pages by the day added, the day of
   the last change (when you liked it) or by artist; the choice is remembered.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
@@ -151,8 +168,10 @@ You need to be signed in to both Pixiv and the extension. Importing again later 
 
 ## Questions
 
-**The panel does not appear.** Reload the Pixiv tab once after installing or updating the extension. The panel is
-shown on artwork and profile pages only.
+**The panel does not appear.** Reload the Pixiv or X tab once after installing or updating the extension. The panel
+is shown on artwork, post and profile pages only.
+
+**A picture from X does not show on the site.** An ad blocker may hide some X video previews; allow the site in it.
 
 **The buttons are replaced with "Sign in via the extension popup".** You are signed out (or the session was ended
 from Settings → Sessions). Sign in from the popup.

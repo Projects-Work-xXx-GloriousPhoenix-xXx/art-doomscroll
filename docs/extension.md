@@ -1,13 +1,15 @@
 # Browser extension
 
-Chrome extension (WXT, TypeScript, Manifest V3) for saving works and artists while browsing.
+Browser extension (WXT, TypeScript, Manifest V3; Chrome, Edge, Opera, Brave, Firefox) for saving works and artists
+while browsing.
 Supports Pixiv (below) and X (see [X](#x)):
 
 - **Panel** on an artwork page (`/artworks/{id}`, `/en/artworks/{id}`): the work and its artist,
   their status in my library, buttons to set or remove both.
   On an artist profile (`/users/{id}` and its tabs): the artist only.
 - **Hotkeys** for the same actions.
-- **Facade**: Pixiv's own bookmark and Follow buttons (on the artwork and in carousels) also save to my library.
+- **Facade**: Pixiv's own bookmark and Follow buttons (on the artwork and in carousels) also save to my library,
+  confirmed by toasts (see [Facade](#facade)).
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
@@ -675,7 +677,12 @@ Background handlers, actions, state and components need no changes.
   internal endpoint and assumption, with a triage table.
 - Pixiv images (`i.pximg.net`, thumbnails and avatars) require a `Referer` header, so the site loads them through
   the API's image proxy (see [api.md](api.md) and [site.md](site.md)).
+- X is read from React props through a MAIN-world bridge and from `data-testid` attributes; an X redesign can
+  break it. See [x-dependencies.md](x-dependencies.md).
+- Ad blockers on the site can hide X video thumbnails (`amplify_video_thumb` in the proxied URL).
 
 ## Roadmap
 
+- Duplicates and merging ([duplicates.md](duplicates.md)): Confirm Duplicates ("Similar to …: Same / Not same")
+  and Report Duplicate in the panel.
 - More platforms. The project-wide list: [roadmap.md](roadmap.md).

@@ -106,16 +106,58 @@ Features/Artists/MergeArtists.cs, Features/Works/MergeWorks.cs   (and their undo
 
 1. **Groups and personal merges:** the model for reversible groups of works and of artists (artists already have
    profiles: a profile from another platform is attached), merging in my library, Report Duplicate, the merge log
-   and undo.
-2. **Votes and catalog merges:** votes, thresholds, automatic catalog merge, the admin review queue.
+   and undo, Conflicts.
+2. **Roles, votes and catalog merges:** roles, votes, thresholds, automatic catalog merge, the review queue.
 3. **Detection:** hashes, the background worker, Confirm Duplicates in the panel and on the site, artist
    suggestions.
 
+## Decisions
+
+### Votes: when the catalog merges
+
+`yes` and `no` are the votes on a pair (one per user; Same and a manual report are `yes`, Not same is `no`).
+
+- **Merge** when `no = 0` and `yes ≥ 5` (few people have the work: a single `no` stops it), or when
+  `yes + no ≥ 10` and `yes / (yes + no) ≥ 90%` (many people: a few mistaken `no` do not block it).
+- **Reject** (not a duplicate, never suggested again) the mirror way: `yes = 0` and `no ≥ 5`, or `yes + no ≥ 10` and
+  `no / (yes + no) ≥ 90%`.
+- **Disputed** otherwise once `yes + no ≥ 5` and both are above 0: it goes to the review queue.
+- **Manual reports** always go to the review queue too, unless votes merge the pair first.
+- The review queue: manual reports first, then disputed pairs by vote count. A moderator's decision overrides the
+  votes and is logged with the reviewer.
+- Thresholds are settings, not constants: tuned once there are real votes.
+
+### Roles
+
+| Role | Can |
+|---|---|
+| User | vote, report, merge in their library |
+| Moderator | + the review queue: merge or reject pairs in the catalog, undo catalog merges |
+| Admin | + give and take roles |
+
+- A `Role` on the user. The first admin is set outside the app (an `AdminEmails` setting read at sign-in, or SQL);
+  after that roles are given on the site.
+- The site gets a Moderation page (moderators and admins) and a Users page (admins).
+- Checked on the server in every endpoint that needs it, never only hidden in the UI.
+- **Read from the database per request**, not put in the JWT: a role given or taken works at once, without
+  waiting for a token refresh. Moderators are few, the extra query is cheap.
+
+### Conflicts
+
+A merge can join entries of my library with different statuses: a work Liked on Pixiv and Queued on X, an artist
+Watching and Seen. This happens on my own merge and, more often, on a catalog merge that I did not make.
+
+- The merged entry is not decided silently: it goes to **Conflicts**, a page next to Library and Artists, shown in
+  the header only while its count is above 0.
+- Conflicts lists the works and artists whose statuses differ, side by side; I pick the status (details later).
+- Until I pick, the entry keeps its statuses as they were (each source keeps its own), so nothing is lost.
+
+### A merged work in the library
+
+- One tile. The thumbnail, title and date come from the earliest posted source (usually the original).
+- Small platform icons on the tile: the tile opens the main source, an icon opens that platform's.
+- A merged artist the same way: one row, the name and avatar of the earliest profile, profile icons.
+
 ## Open questions
 
-- Vote thresholds for an automatic catalog merge: start with 3 for works and 5 for artists?
-- An admin role: none exists yet (a flag on the user and checks in the endpoints) — for manual reports and disputed
-  pairs.
-- How a merged group shows in the library: one tile with platform icons, which thumbnail and title win.
-- What a status conflict means when merging (Liked on Pixiv, Queued on X): the stronger one (Liked > Queued >
-  Disliked?) or ask.
+- Conflicts page details: how the choice looks, whether a default (the stronger status) can be applied to all.

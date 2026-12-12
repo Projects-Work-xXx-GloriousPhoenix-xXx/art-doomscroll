@@ -2,10 +2,10 @@
 
 # art-doomscroll
 
-**Save the art you scroll past on Pixiv — and come back to it.**
+**Save the art you scroll past on Pixiv and X — and come back to it.**
 
-A browser extension adds a small panel to Pixiv: like, dislike or save a work for later, follow an artist, all with
-one key. Everything goes into your own library, which you browse, search and filter on the
+A browser extension adds a small panel to Pixiv and X: like, dislike or save a work for later, follow an artist, all
+with one key. Everything goes into your own library, which you browse, search and filter on the
 [site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one.
 
 [![Latest release](https://img.shields.io/github/package-json/v/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll?filename=extension%2Fpackage.json&label=extension&color=3b82f6)](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/releases/latest)
@@ -52,6 +52,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
 
 - **On Pixiv:** open any artwork. The panel in the bottom-right corner saves the work and its artist; hotkeys
   `L` like, `D` dislike, `Q` later, `Shift+F` follow the artist. Thumbnails get **⏱ Later** buttons.
+- **On X:** open a post with a picture or a video; the same panel and hotkeys. Posts in the feed get **⏱ Later**
+  buttons on their media. X's own Like, Bookmark and Follow save too.
 - **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
   by status, with search. Settings has export, import and account deletion.
 
@@ -59,7 +61,7 @@ Everything else — queue mode, undo, all hotkeys, the site — is in the **[use
 
 ## Privacy
 
-The extension reads only Pixiv pages and sends only what you save. See the
+The extension reads only Pixiv and X pages and sends only what you save. See the
 [privacy policy](https://art-doomscroll.onrender.com/privacy).
 
 ## For developers
