@@ -1,4 +1,4 @@
-import type { Platform } from "../types";
+import type { MediaType, Platform } from "../types";
 
 export function getUserId(url: string): string | null {
     const match = new URL(url).pathname.match(/^\/(?:en\/)?users\/(\d+)/);
@@ -17,6 +17,8 @@ interface PixivIllust {
     userName: string;
     userAccount?: string;
     urls: { thumb?: string; small?: string };
+    // 0 illustration, 1 manga, 2 ugoira (an animation).
+    illustType?: number;
 }
 
 export interface WorkPayload {
@@ -25,6 +27,8 @@ export interface WorkPayload {
     url: string;
     title?: string;
     thumbnailUrl?: string;
+    // Omitted: the API keeps what it has (Image for a new work).
+    mediaType?: MediaType;
     artist: {
         externalId: string;
         profileUrl: string;
@@ -62,8 +66,14 @@ export async function fetchWork(id: string): Promise<WorkPayload> {
         url: `https://www.pixiv.net/artworks/${illust.illustId}`,
         title: illust.illustTitle,
         thumbnailUrl: illust.urls.small ?? illust.urls.thumb,
+        mediaType: pixivMediaType(illust.illustType),
         artist
     };
+}
+
+// Pixiv's illustType: 2 is an ugoira (frames played as an animation); illustrations and manga are images.
+export function pixivMediaType(illustType: number | undefined): MediaType {
+    return illustType === 2 ? 'Animation' : 'Image';
 }
 
 export async function fetchArtist(userId: string): Promise<WorkPayload['artist']> {

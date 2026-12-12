@@ -2,6 +2,9 @@
 // content script on pixiv.net: these ajax endpoints answer only with the user's Pixiv session (same-origin cookies).
 // See docs/pixiv-dependencies.md for the fields used.
 
+import type { MediaType } from '@/utils/types';
+import { pixivMediaType } from '@/utils/pixiv/api';
+
 const PAGE_SIZE = 100;
 // Between requests, so a long import does not look like flooding: 7 000 bookmarks are ~70 requests, ~30 s.
 const DELAY_MS = 300;
@@ -19,6 +22,7 @@ interface PixivBookmarkWork {
     profileImageUrl?: string;
     isMasked?: boolean;
     bookmarkData?: { id: string; private: boolean } | null;
+    illustType?: number; // 2: ugoira
 }
 
 interface PixivFollowedUser {
@@ -32,6 +36,7 @@ export interface BookmarkedWork {
     externalId: string;
     title: string;
     thumbnailUrl: string | null;
+    mediaType: MediaType;
     bookmarkId: number;
     artist: Profile;
 }
@@ -88,6 +93,7 @@ export async function readBookmarks(userId: string, rest: Rest, signal: AbortSig
                 externalId: String(w.id),
                 title: w.title,
                 thumbnailUrl: thumbnail(w.url),
+                mediaType: pixivMediaType(w.illustType),
                 bookmarkId: Number(w.bookmarkData?.id ?? 0),
                 artist: {
                     externalId: artistId,
@@ -184,6 +190,7 @@ export function buildImportFile(bookmarked: BookmarkedWork[], followed: Profile[
             url: `https://www.pixiv.net/artworks/${w.externalId}`,
             title: w.title,
             thumbnailUrl: w.thumbnailUrl,
+            mediaType: w.mediaType,
             status: 'Liked',
             addedAt: new Date(now - i).toISOString(),
             artist: profile(w.artist),
