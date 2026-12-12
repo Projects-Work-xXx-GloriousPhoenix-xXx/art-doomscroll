@@ -3,8 +3,11 @@
 // See docs/x-dependencies.md.
 import type { WorkPayload } from '@/utils/pixiv/api';
 import { POST_ATTR, type XPost } from '@/utils/x/post';
+import { getStatusId } from '@/utils/x/urls';
 
 export const ARTICLE_SELECTOR = 'article[data-testid="tweet"]';
+// The media viewer: a modal over the page.
+const VIEWER_SELECTOR = '[role="dialog"][aria-modal="true"]';
 const PROFILE_SCHEMA_SELECTOR = 'script[data-testid="UserProfileSchema-test"]';
 // X renders the page after the URL changes: how long to wait for the post or the profile to appear.
 const WAIT_MS = 10_000;
@@ -20,21 +23,28 @@ export function readPost(article: Element): XPost | null {
     }
 }
 
+// The post an element (a Like, a Bookmark) belongs to: its article, or in the media viewer (/status/<id>/photo/1,
+// /video/1: the post's media full size, with its own action bar under them and the post beside), the URL's post.
 export function postOf(el: Element): XPost | null {
     const article = el.closest(ARTICLE_SELECTOR);
-    return article ? readPost(article) : null;
+    if (article) return readPost(article);
+    if (!el.closest(VIEWER_SELECTOR)) return null;
+    const id = getStatusId(location.href);
+    return id ? findPost(id) : null;
 }
 
 // The post with this id on the page (a post page shows it as one of its articles).
+export function findPost(id: string): XPost | null {
+    for (const article of document.querySelectorAll(ARTICLE_SELECTOR)) {
+        const post = readPost(article);
+        // A repost of it counts too: the post is the original.
+        if (post?.work.externalId === id) return post;
+    }
+    return null;
+}
+
 export function waitForPost(id: string, signal?: AbortSignal): Promise<XPost | null> {
-    return waitFor(() => {
-        for (const article of document.querySelectorAll(ARTICLE_SELECTOR)) {
-            const post = readPost(article);
-            // A repost of it counts too: the post is the original.
-            if (post?.work.externalId === id) return post;
-        }
-        return null;
-    }, signal);
+    return waitFor(() => findPost(id), signal);
 }
 
 interface ProfileSchema {

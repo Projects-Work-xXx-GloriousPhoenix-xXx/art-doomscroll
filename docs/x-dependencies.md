@@ -39,6 +39,7 @@ with every deploy), so the extension reads the rendered page:
 | Later button off the media's corner, or scrolls away with a carousel | media / carousel markup changed | `mediaBox`, `CAROUSEL_SELECTOR` in `utils/x/cards.ts` |
 | No Later button on posts that quote another post | the quote box is no longer `div[role="link"]` | `QUOTE_SELECTOR`, `isInQuote` in `utils/x/cards.ts` |
 | Like / Bookmark no longer saves | button test ids changed | `LIKE_SELECTOR`, `BOOKMARK_SELECTOR` in `utils/x/facade.ts` |
+| Like under a full-size photo / video saves nothing | the viewer is no longer an `aria-modal` dialog | `VIEWER_SELECTOR`, `postOf` in `utils/x/api.ts` |
 | Follow no longer saves the artist | follow button test id changed | `FOLLOW_SELECTOR` in `utils/x/facade.ts` |
 | Follow in "Who to follow" / a hover card saves nothing or a wrong name | user row markup changed | `USER_BOX_SELECTOR`, `artistFromBox` in `utils/x/facade.ts` |
 | Queue opens a post but no panel | `/i/status/<id>` no longer redirects to the post | `url` in `toXPost` |
@@ -86,6 +87,7 @@ per post, however many images it has.
 | Several photos | `[data-testid="ScrollSnap-SwipeableList"]` around them (a horizontal carousel; profile tabs use the same test id outside posts) | `cards.ts` |
 | Quoted post | `div[role="link"]` inside the article | `cards.ts` (its media are skipped) |
 | Like | `[data-testid="like"]` (liked: `unlike`) | `facade.ts` |
+| Media viewer | `[role="dialog"][aria-modal="true"]` (`/status/<id>/photo/1`, `/video/1`): a second action bar under the media, outside any article; its post is the URL's | `api.ts` (`postOf`, `VIEWER_SELECTOR`) |
 | Bookmark | `[data-testid="bookmark"]` (bookmarked: `removeBookmark`) | `facade.ts` |
 | Follow | `[data-testid="<userId>-follow"]` (following: `-unfollow`) | `facade.ts` |
 | Unfollow confirmation | `[data-testid="confirmationSheetConfirm"]` (the sheet after `-unfollow`) | `facade.ts` (toast only) |
