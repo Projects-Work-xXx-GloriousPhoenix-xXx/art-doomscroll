@@ -31,3 +31,6 @@ services:
         sync: false
       - key: Jwt__SigningKey
         sync: false
+      # Not a secret, but a personal email: kept out of the repository too. The admin (docs/deployment.md).
+      - key: Admin__Email
+        sync: false

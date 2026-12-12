@@ -228,11 +228,16 @@ page lists them with **Same** and **Not same**.
 |---|---|
 | User | vote, report, merge in their library |
 | Moderator | + the review queue: merge or reject pairs in the catalog, undo catalog merges |
-| Admin | + give and take roles |
+| Admin | + make and unmake moderators; one admin, set in the server's settings |
 
-- A `Role` on the user. The first admin is set outside the app (an `AdminEmails` setting read at sign-in, or SQL);
-  after that roles are given on the site.
-- The site gets a Moderation page (moderators and admins) and a Users page (admins).
+Built (the first part of step 2):
+
+- `User.Role`. **One admin**, named by the `Admin:Email` setting: a Google sign-in with that verified email makes the
+  user the admin, and the previous admin (if the setting changed) becomes a moderator; a unique filtered index
+  (`IX_Users_OneAdmin`) keeps it to one. Admin is never given on the site.
+- The admin makes moderators and takes it back on the site's **Users** page (from the account menu):
+  `GET /admin/users`, `PATCH /admin/users/{id}/role` with `User` or `Moderator`; the admin's own row is fixed.
+- Planned with votes: a Moderation page (moderators and admins).
 - Checked on the server in every endpoint that needs it, never only hidden in the UI.
 - **Read from the database per request**, not put in the JWT: a role given or taken works at once, without
   waiting for a token refresh. Moderators are few, the extra query is cheap.

@@ -72,7 +72,10 @@ Keep it only in Render (and a password manager); never in the repository or `app
 1. Sign up at render.com with GitHub and give it access to the repository.
 2. **New → Blueprint** → the repository. Render reads `render.yaml` and asks for the `sync: false` values:
    - `ConnectionStrings__DefaultConnection`: the string from step 2;
-   - `Jwt__SigningKey`: the key from step 3.
+   - `Jwt__SigningKey`: the key from step 3;
+   - `Admin__Email`: the Google email of the admin (there is one). Optional; on a service created before it, add it
+     in the dashboard (Environment). Changing it moves the admin role at the new admin's next sign-in. The admin makes
+     moderators on the site (Users page).
 3. The region is `frankfurt` in `render.yaml`: the closest Render region to the database (Supabase `eu-west-1`,
    Ireland); without it Render uses `oregon` and every query crosses the Atlantic. A region can be chosen only
    when the service is created.
