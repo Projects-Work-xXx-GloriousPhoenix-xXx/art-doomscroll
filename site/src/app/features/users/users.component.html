@@ -1,0 +1,59 @@
+<h1>Users</h1>
+<p class="intro">
+    <b>Moderators</b> review reported and disputed duplicates and merge or reject them for everyone. Make someone a
+    moderator or take it back here; it works at once. There is one <b>admin</b>, set in the server's settings.
+</p>
+
+<input class="search" type="search" placeholder="Search by name or email" aria-label="Search users"
+    [value]="search()" (input)="onSearch($any($event.target).value)" />
+
+@if (error(); as message) {
+    <p class="action-error" role="alert">{{ message }}</p>
+}
+
+@if (data(); as d) {
+    @if (d.items.length === 0) {
+        <p class="state">No users found.</p>
+    } @else {
+        <ul class="list">
+            @for (user of d.items; track user.id) {
+                <li class="user">
+                    <span class="avatar">
+                        @if (user.avatarUrl) {
+                            <img [src]="user.avatarUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
+                        } @else {
+                            {{ user.displayName.charAt(0) }}
+                        }
+                    </span>
+                    <div class="who">
+                        <div class="name">{{ user.displayName }}</div>
+                        <div class="email">{{ user.email }}</div>
+                    </div>
+                    <div class="meta">
+                        {{ user.workCount }} works · {{ user.artistCount }} artists<br />
+                        since {{ user.createdAt | date: 'd MMM y' }}
+                    </div>
+                    @if (user.role === 'Admin') {
+                        <span class="role-fixed" title="Set by the server's Admin:Email setting">Admin</span>
+                    } @else {
+                        <select #select [attr.aria-label]="'Role of ' + user.displayName" [value]="user.role"
+                            [disabled]="busy() === user.id" (change)="setRole(user, $any(select.value), select)">
+                            @for (role of roles; track role) {
+                                <option [value]="role" [selected]="role === user.role">{{ role }}</option>
+                            }
+                        </select>
+                    }
+                </li>
+            }
+        </ul>
+        @if (d.totalPages > 1) {
+            <nav class="pager">
+                <button type="button" [disabled]="!d.hasPrevious" (click)="go(d.pageNumber - 1)">‹ Previous</button>
+                <span>{{ d.pageNumber }} / {{ d.totalPages }}</span>
+                <button type="button" [disabled]="!d.hasNext" (click)="go(d.pageNumber + 1)">Next ›</button>
+            </nav>
+        }
+    }
+} @else if (!error()) {
+    <p class="state">Loading…</p>
+}

@@ -47,7 +47,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 └── GET    /health                               [done]     200 without touching the database (Render's health check)
 
 /me
-├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt
+├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt, role
 ├── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none)
 ├── GET    /me/stats/overview                    [done]     works added per local day by status, top 10 artists (?tzOffset)
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
@@ -68,6 +68,11 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
 └── POST   /me/sessions/end-others               [done]     end every session but the current one → { ended, currentKept }
+
+/admin                                                      the admin (403 for others; the role is read from the DB per request)
+├── GET    /admin/users                          [done]     users, staff first then newest, 50 a page (?search= name or email, ?role=, ?page=):
+│                                                           { id, displayName, email, avatarUrl, role, createdAt, workCount, artistCount }
+└── PATCH  /admin/users/{id}/role                [done]     { role: User | Moderator } → 204; 400 for Admin, 409 for the admin, 404 unknown user
 
 /auth                                                       anonymous; all other endpoints require a token
 ├── POST   /auth/google                          [done]     sign in with a Google ID token, issue tokens (creates the user on first sign-in)
@@ -247,6 +252,11 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes), `Google:ClientIds` (validated on startup) and
   `Cors:Origins` (development only: site origins allowed to call the API with credentials).
   `Jwt:SigningKey` lives in User Secrets (production: env var `Jwt__SigningKey`), never in `appsettings.json`.
+- **Roles** (`User`, `Moderator`, `Admin`; docs/duplicates.md): `User.Role`, read from the database on every request
+  by `RequireRole(Role)` (`Auth/Roles.cs`), not put in the token, so a change works at once. One admin: a Google sign-in
+  with the verified email in `Admin:Email` (User Secrets; production `Admin__Email`) makes the user the admin and the
+  previous one a moderator (`Roles.MakeAdminAsync`; unique index `IX_Users_OneAdmin`). `/auth/dev` does the same
+  for `dev@localhost`.
   Google client ids are public and live in `appsettings.json`.
 - Manual tests: run `POST /auth/dev` first in each `.http` file; `auth.http` covers rotation, reuse detection and logout.
 

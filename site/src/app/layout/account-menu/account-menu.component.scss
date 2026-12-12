@@ -55,3 +55,13 @@
     cursor: pointer;
 }
 .sign-out:hover { background: #353535; }
+
+.role {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border-radius: 9px;
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+    font-size: 12px;
+}

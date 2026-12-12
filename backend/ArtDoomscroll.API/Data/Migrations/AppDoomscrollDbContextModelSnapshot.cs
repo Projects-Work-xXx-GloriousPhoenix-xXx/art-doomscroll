@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212192537_AddDuplicateSuggestions";
+    public override string LastMigrationId => "20261212224832_OneAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -261,7 +261,19 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasDefaultValueSql("'User'");
+
                 b.HasKey("Id");
+
+                b.HasIndex("Role")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Users_OneAdmin")
+                    .HasFilter("\"Role\" = 'Admin'");
 
                 b.ToTable("Users");
             });

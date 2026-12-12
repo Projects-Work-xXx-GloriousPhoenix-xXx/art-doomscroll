@@ -87,6 +87,7 @@ src/app/
 | `/sign-in` | `SignInComponent`, no shell; links to the privacy policy | none |
 | `/privacy` | `PrivacyComponent`, no shell: the privacy policy Google's consent screen links to | none |
 | `/settings` | `SettingsComponent` in the shell (from the account menu) | `authGuard` |
+| `/users` | `UsersComponent` in the shell (account menu → Users, the admin only) | `authGuard`, `roleGuard('Admin')` |
 | `/` | redirects to `/library` | `authGuard` |
 | `/library` | `LibraryComponent` in the shell | `authGuard` |
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
@@ -196,12 +197,20 @@ For requests to `environment.apiUrl` (others pass untouched, so the token never 
 ### Sign out
 
 In the account menu (top right, `layout/account-menu/`): the avatar (the name's first letter if there is none or it
-fails to load) opens a panel with the name, the email (both middle-truncated), links to Settings and the privacy
-policy, and Sign out. The panel closes on a click outside it, on Esc (focus goes back to the avatar), on a link and
+fails to load) opens a panel with the name, the email (both middle-truncated), the role if not User, links to
+Settings, Users (the admin) and the privacy policy, and Sign out. The panel closes on a click outside it, on Esc (focus goes back to the avatar), on a link and
 on Sign out.
 
 Sign out clears the session, `POST /auth/logout` (revokes the token and clears the cookie), then `/sign-in`, even if
 the request fails.
+
+## Users page
+
+`features/users/` (`/users`, the admin; `core/admin-api.ts`): every user with avatar, name, email, works and artists
+saved and since when, staff first, 50 a page, search by name or email (300 ms after typing). The role is a select of
+User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admin's row shows "Admin" without one
+(set by the server's `Admin:Email`). `roleGuard`
+(`core/auth.guard.ts`, `AuthService.hasRole`) only keeps others out of the page: the server checks the role itself.
 
 ## Settings page
 

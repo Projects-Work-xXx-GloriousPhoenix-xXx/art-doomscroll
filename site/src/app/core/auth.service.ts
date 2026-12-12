@@ -5,12 +5,16 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { takeHandoffCode } from './handoff';
 
+// What a user may do beyond their library (docs/duplicates.md, Roles); in this order, each can do the ones before.
+export type Role = 'User' | 'Moderator' | 'Admin';
+
 export interface Me {
     id: string;
     displayName: string;
     email: string;
     avatarUrl: string | null;
     createdAt: string;
+    role: Role;
 }
 
 interface TokenResponse {
@@ -29,6 +33,8 @@ export class DeletionScheduledError extends Error {
 // Why the last session ended without a Sign out here; the sign-in page says so and keeps automatic sign-in off.
 export type EndedReason = 'remotely' | 'accountDeleted';
 
+const ROLES: readonly Role[] = ['User', 'Moderator', 'Admin'];
+
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
 const REFRESH_LOCK = 'art-doomscroll-refresh';
 
@@ -43,6 +49,12 @@ export class AuthService {
     private restoring: Promise<boolean> | null = null;
 
     readonly user = signal<Me | null>(null);
+
+    // Whether the signed-in user has at least this role.
+    hasRole(role: Role): boolean {
+        const mine = this.user()?.role ?? 'User';
+        return ROLES.indexOf(mine) >= ROLES.indexOf(role);
+    }
     // The session was ended elsewhere: from another device (Settings → Sessions there) or by deleting the account in
     // another tab. The refresh said so. The sign-in page then keeps Google's automatic sign-in off and says why,
     // instead of signing straight back in.

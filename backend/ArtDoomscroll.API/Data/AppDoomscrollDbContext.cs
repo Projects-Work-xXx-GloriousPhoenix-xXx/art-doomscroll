@@ -50,6 +50,10 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
             d.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<User>().Property(x => x.DuplicatesScanKey).HasMaxLength(128);
+        // Rows written by code that does not know the column (the deployed version while the migration is applied).
+        b.Entity<User>().Property(x => x.Role).HasDefaultValueSql("'User'").HasSentinel(Role.User);
+        // One admin (docs/duplicates.md, Roles).
+        b.Entity<User>().HasIndex(x => x.Role).IsUnique().HasFilter("\"Role\" = 'Admin'").HasDatabaseName("IX_Users_OneAdmin");
 
         b.Entity<UserLogin>().HasIndex(x => new { x.Provider, x.ProviderKey }).IsUnique();
         b.Entity<RefreshToken>(t =>
@@ -71,6 +75,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         configurationBuilder.Properties<Platform>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<ArtistStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<WorkStatus>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<Role>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<MediaType>().HaveConversion<string>().HaveMaxLength(32);
     }
 }

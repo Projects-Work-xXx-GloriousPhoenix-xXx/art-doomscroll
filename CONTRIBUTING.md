@@ -34,6 +34,7 @@ project).
    cd backend/ArtDoomscroll.API
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<your connection string>"
    dotnet user-secrets set "Jwt:SigningKey" "<a random string of 32+ characters>"
+   dotnet user-secrets set "Admin:Email" "<your Google email>"  # optional: you become the admin at sign-in
    dotnet ef database update
    dotnet run --launch-profile http
    ```

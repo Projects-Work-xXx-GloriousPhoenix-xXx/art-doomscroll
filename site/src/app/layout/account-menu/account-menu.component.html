@@ -21,9 +21,15 @@
             <div class="who">
                 <span class="name" [appFitMiddle]="user.displayName"></span>
                 <span class="email" [appFitMiddle]="user.email"></span>
+                @if (user.role !== 'User') {
+                    <span class="role">{{ user.role }}</span>
+                }
             </div>
             <nav class="links">
                 <a routerLink="/settings" (click)="open.set(false)">Settings</a>
+                @if (user.role === 'Admin') {
+                    <a routerLink="/users" (click)="open.set(false)">Users</a>
+                }
                 <a routerLink="/privacy" (click)="open.set(false)">Privacy policy</a>
             </nav>
             <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
