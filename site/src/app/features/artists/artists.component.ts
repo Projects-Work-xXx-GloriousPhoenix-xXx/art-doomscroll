@@ -3,7 +3,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { ARTIST_STATUSES, Artist, ArtistStatus, Page, Stats } from '../../core/api.models';
+import { ARTIST_STATUSES, Artist, ArtistStatus, MergeResult, Page, Stats } from '../../core/api.models';
+import { ConflictCount } from '../../core/conflict-count';
+import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
@@ -28,7 +30,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-artists',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -40,6 +42,7 @@ import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.compon
 export default class ArtistsComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
+    private readonly conflicts = inject(ConflictCount);
 
     // The row menu (⋯): statuses in the extension's labels, the note, removal.
     protected readonly actions: { status: ArtistStatus; icon: string; label: string }[] = [
@@ -56,6 +59,12 @@ export default class ArtistsComponent {
     protected readonly noteDraft = signal('');
     protected readonly savingNote = signal(false);
     protected readonly actionError = signal<string | null>(null);
+    // "Merge with…": the artist the picker is open for, its query and matches; then the merge made, with its Undo.
+    protected readonly mergingFrom = signal<Artist | null>(null);
+    protected readonly mergeQuery = signal('');
+    protected readonly mergeMatches = signal<Artist[]>([]);
+    protected readonly lastMerge = signal<MergeResult | null>(null);
+    private mergeSearch: ReturnType<typeof setTimeout> | undefined;
 
     // Bound from the URL (?status=&q=&page=) by withComponentInputBinding, as on the Library page.
     readonly status = input(null, { transform: toStatus });
@@ -115,6 +124,10 @@ export default class ArtistsComponent {
             this.menuFor.set(null);
             return;
         }
+        if (event.key === 'Escape' && this.mergingFrom()) {
+            this.mergingFrom.set(null);
+            return;
+        }
         if (isUndoPress(event)) {
             if (this.removals.undoLast()) event.preventDefault();
             return;
@@ -158,15 +171,18 @@ export default class ArtistsComponent {
 
     protected async changeStatus(artist: Artist, status: ArtistStatus): Promise<void> {
         this.menuFor.set(null);
-        if (artist.status === status || this.removals.has(artist.id)) return;
+        if ((artist.status === status && !artist.conflict) || this.removals.has(artist.id)) return;
         const before = artist.status;
         this.actionError.set(null);
-        this.patchArtist(artist.id, { status });
+        // The status is the whole merged artist's: a conflict is settled.
+        const sources = artist.sources;
+        this.patchArtist(artist.id, { status, conflict: false, sources: sources.map((s) => ({ ...s, status })) });
         try {
             await this.api.setArtistStatus(artist.id, status);
             this.stats.reload();
+            if (artist.conflict) void this.conflicts.refresh();
         } catch {
-            this.patchArtist(artist.id, { status: before });
+            this.patchArtist(artist.id, { status: before, conflict: artist.conflict, sources });
             this.actionError.set(`Couldn't change ${artist.displayName}. Try again.`);
         }
     }
@@ -216,13 +232,77 @@ export default class ArtistsComponent {
         this.actionError.set(null);
         this.removals.schedule(artist.id, async () => {
             try {
-                await this.api.deleteArtist(artist.id);
+                await this.api.deleteArtist(artist.id, true);
                 this.dropArtist(artist.id);
                 this.stats.reload();
             } catch {
                 this.actionError.set(`Couldn't remove ${artist.displayName}. Try again.`);
             }
         });
+    }
+
+    // A merged artist's profiles for the icons, the main one's first.
+    protected profileLinks(artist: Artist): SourceLink[] {
+        return artist.profiles.map((p) => ({
+            platform: p.platform,
+            url: p.profileUrl,
+            label: p.handle ? `${p.platform} @${p.handle}` : p.platform,
+        }));
+    }
+
+    // Merge with…: my other artists by name, picked from a short list (docs/duplicates.md, step 1).
+    protected startMerge(artist: Artist): void {
+        this.menuFor.set(null);
+        this.mergingFrom.set(artist);
+        this.mergeQuery.set('');
+        this.mergeMatches.set([]);
+        setTimeout(() => document.querySelector<HTMLInputElement>('.merge-picker input')?.focus());
+    }
+
+    protected onMergeQuery(query: string): void {
+        this.mergeQuery.set(query);
+        clearTimeout(this.mergeSearch);
+        const from = this.mergingFrom();
+        if (!from || query.trim().length < 2) {
+            this.mergeMatches.set([]);
+            return;
+        }
+        this.mergeSearch = setTimeout(async () => {
+            try {
+                const found = await this.api.searchArtists(query.trim());
+                const own = new Set(from.sources.map((s) => s.id));
+                this.mergeMatches.set(found.filter((a) => !own.has(a.id)));
+            } catch {
+                this.mergeMatches.set([]);
+            }
+        }, 250);
+    }
+
+    protected async merge(other: Artist): Promise<void> {
+        const from = this.mergingFrom();
+        if (!from) return;
+        this.mergingFrom.set(null);
+        this.actionError.set(null);
+        try {
+            this.lastMerge.set(await this.api.mergeArtists([from.id, other.id]));
+            this.refresh();
+            void this.conflicts.refresh();
+        } catch {
+            this.actionError.set(`Couldn't merge ${from.displayName} and ${other.displayName}. Try again.`);
+        }
+    }
+
+    protected async undoMerge(): Promise<void> {
+        const merge = this.lastMerge();
+        if (!merge) return;
+        this.lastMerge.set(null);
+        try {
+            await this.api.undoMerge(merge.mergeId);
+        } catch {
+            this.actionError.set("Couldn't undo the merge. Try again.");
+        }
+        this.refresh();
+        void this.conflicts.refresh();
     }
 
     protected undoRemove(artist: Artist): void {

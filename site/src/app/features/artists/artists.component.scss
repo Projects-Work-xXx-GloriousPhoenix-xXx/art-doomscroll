@@ -226,3 +226,33 @@
     .row > .removed { grid-area: 1 / 3 / 3 / 5; }
     .row > .note-editor { grid-area: 3 / 1 / 4 / 5; }
 }
+
+// "Merge with…": a name search under the row, like the note editor.
+.merge-picker { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.merge-picker input {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #111;
+    color: #eee;
+    font: inherit;
+}
+.merge-picker ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.merge-picker li button {
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #1c1c1c;
+    color: #ddd;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.merge-picker li button:hover { background: #262626; color: #fff; }
+.merge-picker .handle { margin-left: 6px; color: #888; font-size: 12px; }
+.merge-picker .hint { margin: 0; color: #888; font-size: 12px; }
+
+// The handle and, for a merged artist, the profile icons (app-source-icons), on one line.
+.handle-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.handle-line .handle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

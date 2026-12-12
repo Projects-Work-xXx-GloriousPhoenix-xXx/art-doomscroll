@@ -1,0 +1,43 @@
+:host { display: block; max-width: 760px; }
+h1 { margin: 0 0 6px; font-size: 22px; }
+h2 { margin: 24px 0 10px; font-size: 16px; color: #ccc; }
+.intro { margin: 0 0 16px; color: #999; }
+.state { color: #888; }
+.state a { color: #93c5fd; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.item {
+    display: flex;
+    gap: 14px;
+    padding: 10px;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    background: #161616;
+}
+.thumb {
+    flex: 0 0 96px;
+    height: 96px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #111;
+}
+.thumb.avatar { flex-basis: 64px; height: 64px; border-radius: 50%; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.body { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.name { color: #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by { color: #888; }
+.sources-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.sources-list li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #bbb; }
+.sources-list a { color: #93c5fd; }
+.choices { display: flex; gap: 6px; }
+.choices button {
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid #333;
+    background: #222;
+    color: #888;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.choices button.present { color: #eee; border-color: #555; }
+.choices button:hover { background: #2a2a2a; color: #fff; }

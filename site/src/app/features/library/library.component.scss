@@ -234,5 +234,14 @@ button.group-title:hover { text-decoration: underline; }
 }
 
 .title { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.byline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.byline .artist { flex: 1 1 auto; min-width: 0; }
 .artist { display: block; font-size: 12px; color: #999; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist:hover { color: #ddd; }
+
+// Picking the other copy for a merge: tiles are targets, the work being merged is marked.
+.tile.pickable .thumb { cursor: copy; outline: 2px dashed transparent; outline-offset: 2px; transition: outline-color 0.15s; }
+.tile.pickable .thumb:hover { outline-color: #3b82f6; }
+.tile.picked-from .thumb { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.merge-notice.picking { position: sticky; top: 8px; z-index: 5; }
+.merge-notice .plain { margin-left: 0; border-color: transparent; }

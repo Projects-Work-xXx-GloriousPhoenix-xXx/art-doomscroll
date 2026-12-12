@@ -1,0 +1,75 @@
+<h1>Conflicts</h1>
+<p class="intro">
+    These were merged while their copies had different statuses. Pick the one to keep: it applies to the whole merged
+    work or artist.
+</p>
+
+@if (error(); as message) {
+    <p class="action-error" role="alert">{{ message }}</p>
+}
+
+@if (data(); as d) {
+    @if (d.works.length === 0 && d.artists.length === 0) {
+        <p class="state">No conflicts left. <a routerLink="/library">Back to the library</a></p>
+    }
+
+    @if (d.works.length > 0) {
+        <h2>Works</h2>
+        <ul class="list">
+            @for (work of d.works; track work.id) {
+                <li class="item">
+                    <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
+                        @if (work.thumbnailUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
+                    </a>
+                    <div class="body">
+                        <div class="name">{{ work.title ?? 'Untitled' }} <span class="by">· {{ work.artist.displayName }}</span></div>
+                        <ul class="sources-list">
+                            @for (source of work.sources; track source.id) {
+                                <li>
+                                    <a [href]="source.url" target="_blank" rel="noopener">{{ source.platform }}</a>
+                                    <span class="status-badge" [attr.data-status]="source.status">{{ source.status }}</span>
+                                </li>
+                            }
+                        </ul>
+                        <div class="choices">
+                            @for (status of workStatuses; track status) {
+                                <button type="button" [class.present]="has(work.sources, status)" (click)="pickWork(work, status)">{{ status }}</button>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (d.artists.length > 0) {
+        <h2>Artists</h2>
+        <ul class="list">
+            @for (artist of d.artists; track artist.id) {
+                <li class="item">
+                    <a class="thumb avatar" [href]="artist.profiles[0]?.profileUrl" target="_blank" rel="noopener">
+                        @if (artist.profiles[0]?.avatarUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
+                    </a>
+                    <div class="body">
+                        <div class="name">{{ artist.displayName }}</div>
+                        <ul class="sources-list">
+                            @for (source of artist.sources; track source.id) {
+                                <li>
+                                    <span>{{ source.displayName }}</span>
+                                    <span class="status-badge" [attr.data-status]="source.status">{{ source.status }}</span>
+                                </li>
+                            }
+                        </ul>
+                        <div class="choices">
+                            @for (status of artistStatuses; track status) {
+                                <button type="button" [class.present]="has(artist.sources, status)" (click)="pickArtist(artist, status)">{{ status }}</button>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+} @else if (!error()) {
+    <p class="state">Loading…</p>
+}

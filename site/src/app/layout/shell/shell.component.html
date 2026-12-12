@@ -4,6 +4,9 @@
         <a routerLink="/library" routerLinkActive="active">Library</a>
         <a routerLink="/artists" routerLinkActive="active">Artists</a>
         <a routerLink="/statistics" routerLinkActive="active">Statistics</a>
+        @if (conflicts.count() > 0) {
+            <a routerLink="/conflicts" routerLinkActive="active" class="conflicts">Conflicts <span class="count">{{ conflicts.count() }}</span></a>
+        }
     </nav>
     @if (auth.user()) {
         <app-account-menu class="account" />
