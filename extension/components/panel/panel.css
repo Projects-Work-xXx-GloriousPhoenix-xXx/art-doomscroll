@@ -74,7 +74,7 @@
 .undo-timer { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #3b82f6; }
 @keyframes undo-countdown { from { width: 100%; } to { width: 0; } }
 
-.title  { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 20px; }
+.title  { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 44px; }
 .artist-line { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
 .artist { color: #aaa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-link { flex-shrink: 0; margin-left: auto; font-size: 12px; color: #7aa2f7; text-decoration: none; }
@@ -110,6 +110,35 @@
 .dislike.active { background: #3a3a3a; border-color: #888;    color: #fff; }
 
 .help { position: absolute; top: 8px; right: 10px; color: #777; cursor: default; }
+/* Report duplicate: next to the help mark, in the title's right padding. */
+.report {
+    position: absolute; top: 7px; right: 30px;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; padding: 0;
+    border: 0; border-radius: 4px; background: none; color: #777; cursor: pointer;
+}
+.report:hover, .report.active { color: #ddd; background: #2a2a2a; }
+
+.merge-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid #333; max-width: 300px; font-size: 13px; }
+.merge-hint { color: #aaa; font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
+.merge-form { display: flex; gap: 6px; }
+.merge-url {
+    flex: 1; min-width: 0; padding: 6px 8px;
+    border: 1px solid #444; border-radius: 6px; background: #151515; color: #eee; font: inherit;
+}
+.merge-url:focus { outline: none; border-color: #3b82f6; }
+.merge-find, .merge-go {
+    padding: 6px 12px; border: 1px solid #3b82f6; border-radius: 6px;
+    background: #1e3a5f; color: #fff; font: inherit; cursor: pointer; white-space: nowrap;
+}
+.merge-find:hover:not(:disabled), .merge-go:hover:not(:disabled) { background: #24497a; }
+.merge-find:disabled, .merge-go:disabled { opacity: 0.6; cursor: default; }
+.merge-found { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.merge-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.merge-found-text { flex: 1; min-width: 0; }
+.merge-found-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.merge-found-sub { color: #888; font-size: 12px; }
+.merge-error { margin-top: 6px; color: #fca5a5; font-size: 12px; line-height: 1.4; }
 .help:hover { color: #ddd; }
 .help-popup {
     display: none;

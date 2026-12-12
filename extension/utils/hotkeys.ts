@@ -35,7 +35,7 @@ export const bindings: Binding[] = [
 // yieldToPage (X, whose own shortcuts use L, N, …): a key is ours only when it has something to act on here (the
 // open work, the artist, a queued work for N); otherwise it goes to the page. Shift+arrows are always ours.
 export function handleHotkey(e: KeyboardEvent, platform: Platform, { yieldToPage = false } = {}) {
-    if (isTyping(e.target) || isPixivImportOpen()) return;
+    if (isTyping(e) || isPixivImportOpen()) return;
     // Ctrl+Z (Cmd+Z): ours only while the undo bar is shown; otherwise the page keeps it.
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && currentUndo()) {
         e.preventDefault();
@@ -68,7 +68,9 @@ function hasTarget(b: Binding): boolean {
     return b.code.startsWith('Arrow') || isQueuedWorkOpen(s);
 }
 
-function isTyping(target: EventTarget | null): boolean {
+// The real target, also inside a shadow root (the panel's Report duplicate field): e.target is the shadow host there.
+function isTyping(e: KeyboardEvent): boolean {
+    const target = e.composedPath()[0] ?? e.target;
     if (!(target instanceof HTMLElement)) return false;
     return target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
 }

@@ -3,6 +3,7 @@
 // Newest at the bottom, at most MAX_TOASTS: a new one pushes the oldest (top) out at once. A toast with the same key
 // (the same work or artist) replaces the earlier one, so liking and unliking a post leaves one toast, the last.
 // "undone": the site's action was taken back (an unlike); the library keeps what it had, and the toast says so.
+// The same free-form toast (an icon and a heading) says "⧉ Merged" after Report duplicate.
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
 import styles from './toast.css?inline';
 

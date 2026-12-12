@@ -3,6 +3,7 @@ import { onMessage } from '@/utils/messaging';
 import { QUEUE_CACHE_KEY } from '@/utils/queue';
 import { storage } from 'wxt/utils/storage';
 import { isSiteUrl } from '@/utils/site';
+import { ApiError } from '@/utils/errors';
 
 // How long "Open library" waits for a handoff code. A sleeping server (Render's free plan) takes about a minute to
 // wake up: rather than a click that does nothing for that long, the site opens without the code and signs in as
@@ -80,6 +81,31 @@ export default defineBackground(() => {
             body: JSON.stringify({ platform: data.platform, works: data.works, artists: data.artists }),
         });
         return res.json();
+    });
+
+    // 400 and 404 are answers here, not failures: the panel says what was wrong with the link.
+    onMessage('findWork', async ({ data }) => {
+        try {
+            const res = await apiFetch(`/works/find?${new URLSearchParams({ url: data.url })}`);
+            return { kind: 'found' as const, work: await res.json() };
+        } catch (e) {
+            if (e instanceof ApiError && e.status === 400) return { kind: 'notLink' as const };
+            if (e instanceof ApiError && e.status === 404) return { kind: 'notSaved' as const };
+            throw e;
+        }
+    });
+
+    onMessage('mergeWorks', async ({ data }) => {
+        const res = await apiFetch('/me/merges/works', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workIds: data.workIds }),
+        });
+        return res.json();
+    });
+
+    onMessage('undoMerge', async ({ data }) => {
+        await apiFetch(`/me/merges/${data.mergeId}`, { method: 'DELETE' });
     });
 
     onMessage('importLibrary', async ({ data }) => {

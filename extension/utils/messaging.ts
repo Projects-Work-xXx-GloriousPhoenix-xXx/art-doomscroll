@@ -46,6 +46,25 @@ export interface LibraryStats {
     artists: Record<ArtistStatus, number>;
 }
 
+// GET /works/find: a work of my library by its link (Report duplicate). sources: the works it is already merged with.
+export interface FoundWork {
+    id: string;
+    platform: Platform;
+    url: string;
+    title: string | null;
+    thumbnailUrl: string | null;
+    status: WorkStatus;
+    sources: { id: string }[];
+}
+
+export type FindWorkResult =
+    | { kind: 'found'; work: FoundWork }
+    // notLink: not a Pixiv artwork or X post link; notSaved: not in my library.
+    | { kind: 'notLink' }
+    | { kind: 'notSaved' };
+
+export interface MergeResult { mergeId: string; groupId: string; conflict: boolean }
+
 export interface ImportCounts { added: number; updated: number; unchanged: number; skipped: number }
 export interface ImportResult { dryRun: boolean; works: ImportCounts; artists: ImportCounts }
 
@@ -61,6 +80,11 @@ interface ProtocolMap {
     deleteArtist(data: { artistId: string }): void;
     
     lookupLibrary(data: { platform: Platform; works: string[]; artists: string[] }): LookupLibraryResult;
+
+    // Report duplicate (docs/duplicates.md): find the other copy, merge in my library, undo the merge.
+    findWork(data: { url: string }): FindWorkResult;
+    mergeWorks(data: { workIds: string[] }): MergeResult;
+    undoMerge(data: { mergeId: string }): void;
 
     // POST /me/import with a file in the export format (Import from Pixiv). dryRun: the preview, nothing saved.
     importLibrary(data: { file: unknown; dryRun: boolean }): ImportResult;
