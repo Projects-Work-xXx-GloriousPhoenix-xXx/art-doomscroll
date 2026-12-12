@@ -27,7 +27,13 @@ public static class MergeWorks
             });
         }
 
-        var userId = currentUser.UserId;
+        return await MergeAsync(db, currentUser.UserId, ids, req.MainWorkId, ct);
+    }
+
+    // The merge itself, shared with Same on a possible duplicate (Features/Duplicates). ids: at least two, distinct.
+    internal static async Task<IResult> MergeAsync(AppDoomscrollDbContext db, Guid userId, List<Guid> ids,
+        Guid? mainWorkId, CancellationToken ct)
+    {
         var given = await db.UserWorks
             .Where(uw => uw.UserId == userId && ids.Contains(uw.WorkId))
             .Select(uw => new { uw.WorkId, Key = uw.GroupId ?? uw.WorkId })
@@ -50,7 +56,7 @@ public static class MergeWorks
             .Select(uw => new { Entry = uw, uw.Work.PublishedAt })
             .ToListAsync(ct);
 
-        var main = req.MainWorkId is { } mainId && members.Any(m => m.Entry.WorkId == mainId)
+        var main = mainWorkId is { } mainId && members.Any(m => m.Entry.WorkId == mainId)
             ? members.First(m => m.Entry.WorkId == mainId)
             : LibraryGroups.PickMain(members, m => m.PublishedAt, m => m.Entry.AddedAt, m => m.Entry.WorkId);
         var groupId = main.Entry.WorkId;

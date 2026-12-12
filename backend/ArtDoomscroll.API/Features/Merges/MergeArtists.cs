@@ -25,7 +25,13 @@ public static class MergeArtists
             });
         }
 
-        var userId = currentUser.UserId;
+        return await MergeAsync(db, currentUser.UserId, ids, req.MainArtistId, ct);
+    }
+
+    // The merge itself, shared with Same on a possible duplicate (Features/Duplicates). ids: at least two, distinct.
+    internal static async Task<IResult> MergeAsync(AppDoomscrollDbContext db, Guid userId, List<Guid> ids,
+        Guid? mainArtistId, CancellationToken ct)
+    {
         var given = await db.UserArtists
             .Where(ua => ua.UserId == userId && ids.Contains(ua.ArtistId))
             .Select(ua => new { ua.ArtistId, Key = ua.GroupId ?? ua.ArtistId })
@@ -47,7 +53,7 @@ public static class MergeArtists
             .Where(ua => ua.UserId == userId && keys.Contains(ua.GroupId ?? ua.ArtistId))
             .ToListAsync(ct);
 
-        var main = req.MainArtistId is { } mainId && members.Any(m => m.ArtistId == mainId)
+        var main = mainArtistId is { } mainId && members.Any(m => m.ArtistId == mainId)
             ? members.First(m => m.ArtistId == mainId)
             : members.OrderBy(m => m.AddedAt).ThenBy(m => m.ArtistId).First();
         var groupId = main.ArtistId;

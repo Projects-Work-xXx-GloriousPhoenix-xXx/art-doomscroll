@@ -8,6 +8,8 @@ public class User : BaseEntity
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
     // Set by Settings → Delete account: when the account will be deleted (see AccountDeletion). Null otherwise.
     public DateTime? DeletionScheduledAt { get; set; }
+    // What the library looked like at the last scan for possible duplicates (DuplicateScanner); null: never scanned.
+    public string? DuplicatesScanKey { get; set; }
 
     public ICollection<UserLogin> Logins { get; init; } = [];
     public ICollection<RefreshToken> RefreshTokens { get; init; } = [];

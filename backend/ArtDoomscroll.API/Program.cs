@@ -5,6 +5,7 @@ using ArtDoomscroll.API.Features.Artists;
 using ArtDoomscroll.API.Features.Authentication;
 using ArtDoomscroll.API.Features.Library;
 using ArtDoomscroll.API.Features.Me;
+using ArtDoomscroll.API.Features.Duplicates;
 using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Features.Works;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -162,6 +163,10 @@ MergeWorks.Map(api);
 MergeArtists.Map(api);
 SplitWork.Map(api);
 SplitArtist.Map(api);
+
+ListDuplicates.Map(api);
+CountDuplicates.Map(api);
+AnswerDuplicate.Map(api);
 UndoMerge.Map(api);
 ListConflicts.Map(api);
 

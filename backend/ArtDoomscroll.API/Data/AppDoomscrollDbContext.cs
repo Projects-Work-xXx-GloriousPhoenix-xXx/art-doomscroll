@@ -16,6 +16,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
     public DbSet<UserLogin> UserLogins => Set<UserLogin>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<MergeLog> MergeLogs => Set<MergeLog>();
+    public DbSet<DuplicateSuggestion> DuplicateSuggestions => Set<DuplicateSuggestion>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -36,7 +37,19 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
             m.HasIndex(x => new { x.UserId, x.CreatedAt });
             m.Property(x => x.Kind).HasMaxLength(16);
             m.ComplexCollection(x => x.Items, i => i.ToJson());
+            // Deleting an account deletes its merge log too.
+            m.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        b.Entity<DuplicateSuggestion>(d =>
+        {
+            d.HasIndex(x => new { x.UserId, x.Kind, x.AId, x.BId }).IsUnique();
+            d.Property(x => x.Kind).HasMaxLength(16);
+            d.Property(x => x.Decision).HasMaxLength(16);
+            d.Property(x => x.Reason).HasMaxLength(128);
+            d.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<User>().Property(x => x.DuplicatesScanKey).HasMaxLength(128);
 
         b.Entity<UserLogin>().HasIndex(x => new { x.Provider, x.ProviderKey }).IsUnique();
         b.Entity<RefreshToken>(t =>
