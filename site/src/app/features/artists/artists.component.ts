@@ -4,7 +4,7 @@ import { Component, DestroyRef, inject, input, linkedSignal, signal } from '@ang
 import { Params, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, Artist, ArtistStatus, MergeResult, Page, Stats } from '../../core/api.models';
-import { ConflictCount } from '../../core/conflict-count';
+import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
@@ -43,6 +43,7 @@ export default class ArtistsComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
     private readonly conflicts = inject(ConflictCount);
+    private readonly duplicates = inject(DuplicateCount);
 
     // The row menu (⋯): statuses in the extension's labels, the note, removal.
     protected readonly actions: { status: ArtistStatus; icon: string; label: string }[] = [
@@ -233,6 +234,7 @@ export default class ArtistsComponent {
         this.removals.schedule(artist.id, async () => {
             try {
                 await this.api.deleteArtist(artist.id, true);
+                void this.duplicates.refresh();
                 this.dropArtist(artist.id);
                 this.stats.reload();
             } catch {
@@ -287,6 +289,7 @@ export default class ArtistsComponent {
             this.lastMerge.set(await this.api.mergeArtists([from.id, other.id]));
             this.refresh();
             void this.conflicts.refresh();
+            void this.duplicates.refresh();
         } catch {
             this.actionError.set(`Couldn't merge ${from.displayName} and ${other.displayName}. Try again.`);
         }
@@ -300,6 +303,7 @@ export default class ArtistsComponent {
             this.lastMerge.set(await this.api.splitArtist(artistId));
             this.refresh();
             void this.conflicts.refresh();
+            void this.duplicates.refresh();
         } catch {
             this.actionError.set("Couldn't split the artist off. Try again.");
         }
@@ -316,6 +320,7 @@ export default class ArtistsComponent {
         }
         this.refresh();
         void this.conflicts.refresh();
+        void this.duplicates.refresh();
     }
 
     protected undoRemove(artist: Artist): void {

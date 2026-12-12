@@ -1,8 +1,8 @@
 # Duplicates and merging
 
 Design of finding and merging duplicate works and artists, agreed before writing code. Step 1 (merges in my
-library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library); steps 2 and 3 are
-planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
+library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library), with Possible
+duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); steps 2 and 3 are planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
 duplicates.
 
 ## The problem
@@ -76,9 +76,8 @@ again):
   `street fighter summer` and `street fighter summer スト…`);
 - publish dates close together (hours or days) as a tie-breaker, not alone.
 
-Computed by the same background worker as hashes later (DB as the queue), per user, after new works are saved; the
-pairs are stored, not computed per request. Hashes then add pairs the text misses and raise confidence for the
-rest. Only suggestions: nothing is merged without a click.
+Built as [step 1.5](#step-15-possible-duplicates-from-text). Hashes (step 3) then add pairs the text misses and
+raise confidence for the rest. Only suggestions: nothing is merged without a click.
 
 ### Artists: mostly text
 
@@ -165,7 +164,7 @@ entry.
   `ListConflicts`),
   `Features/Works/FindWork.cs`.
 
-**Ways in.** On the site: **Report duplicate** on a Library tile (click the other tile in the grid, or paste the
+**Ways in.** On the site: **Same** on a [possible duplicate](#step-15-possible-duplicates-from-text), **Report duplicate** on a Library tile (click the other tile in the grid, or paste the
 link of the other copy; it must be in my library), **Merge with…** in an artist's menu (pick by name). In the
 extension: **⧉** in the panel (paste the link of the other copy; an unsaved open work is saved with its status
 first). Undo right after the merge (on the site a notice, in the extension the undo bar); later, **Split off** in the
@@ -177,6 +176,35 @@ The Conflicts page when the statuses differ. Confirm Duplicates in the panel com
 - Export and import do not carry groups: an imported library has no merges.
 - A source removed and saved again comes back on its own, not into its old group.
 - A work in my library only: a link to a work I have not saved is not found (step 2 adds the catalog).
+
+## Step 1.5: possible duplicates from text
+
+Built. The server suggests pairs in my library from titles and names, without images; the site's **Duplicates N**
+page lists them with **Same** and **Not same**.
+
+- **Works:** two entries of different groups, on different platforms, by "the same artist" (the same artist or
+  merged artists, or the same normalized handle or display name on another platform), with similar titles. Titles
+  are compared normalized (NFKC, lower case, letters and digits only): equal = 1, one containing the other (≥ 5
+  letters; an X title is the post's text) = 0.9, else the share of common three-letter pieces; suggested from 0.6.
+  Short and generic titles ("Untitled", 無題, イラスト, sketch…) are skipped. Posted within 3 days adds 0.1. Per pair
+  of groups the best pair of their entries.
+- **Artists:** the same normalized handle (score 1) or name (0.9) on another platform. One platform is left out on
+  purpose: there the same name is more often two people.
+- **When:** on request, not by a worker. `GET /me/duplicates` and `/count` compare `User.DuplicatesScanKey` (the
+  counts of my works and artists and the latest additions, the merge log, plus the detector's version) with the library; if it
+  changed, the whole library is loaded and the detector (`DuplicateDetector`, pure C#) runs in memory, under a row
+  lock on the user. A library of thousands is a few queries and milliseconds of string work, so a queue is not worth
+  it yet; hashes in step 3 bring the worker. Status changes do not rescan; merges, splits and undo do (a split can
+  bring a pair back).
+- **Stored** in `DuplicateSuggestions` (user, `Work`/`Artist`, `AId` < `BId`, score, reason, decision): pending rows
+  are replaced on each scan; answered ones stay, and a pair of groups answered before is not suggested again.
+  Deleted with the account.
+- **Same** merges as `POST /me/merges/…` (main picked the usual way; undo with `DELETE /me/merges/{id}`); a 409 (merged
+  already) still records Same. **Not same** is remembered; step 2 can count both as votes. `DELETE
+  /me/duplicates/{id}/answer` takes an answer back (the page's Undo).
+- **Code:** `Features/Duplicates/` (`DuplicateDetector`, `DuplicateScanner`, `ListDuplicates`, `CountDuplicates`,
+  `AnswerDuplicate`); the merges share `MergeWorks.MergeAsync` / `MergeArtists.MergeAsync`.
+- **Raise `DuplicateScanner.Version`** when the detector changes, so every library is scanned again.
 
 ## Decisions
 
@@ -232,4 +260,4 @@ Watching and Seen. This happens on my own merge and, more often, on a catalog me
 ## Open questions
 
 - Conflicts: whether a default (the stronger status) can be applied to all at once.
-- Possible duplicates from text: whether to ship it before hashes (a step 1.5) or with them in step 3.
+- Possible duplicates: tune the title threshold and the generic titles on the real library.

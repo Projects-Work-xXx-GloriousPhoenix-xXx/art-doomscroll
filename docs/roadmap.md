@@ -8,9 +8,8 @@ What is planned, roughly in order. Done features are described in the other docs
   person two artists. Designed in [duplicates.md](duplicates.md): Report Duplicate (manual) and Confirm Duplicates
   (the system suggests by perceptual hash) are two ways into one system; a "same" merges at once in my library and
   counts as a vote for the shared catalog; every merge is reversible. Steps: groups and personal merges → votes and
-  catalog merges → detection. Step 1 is built (merges in my library on the site and in the panel, Conflicts, undo);
-  left: "Possible duplicates" suggested by the server from titles and artist names
-  ([duplicates.md](duplicates.md#suggestions-in-my-library-text-first)), then steps 2 and 3.
+  catalog merges → detection. Step 1 is built (merges in my library on the site and in the panel, Conflicts, undo,
+  Possible duplicates from titles and names); left: steps 2 and 3.
 - **More platforms.** X is done ([x-dependencies.md](x-dependencies.md)); next: Danbooru, DeviantArt, ArtStation.
   The extension is built for it ([extension.md](extension.md#adding-a-platform)):
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the

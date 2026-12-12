@@ -1,0 +1,110 @@
+<h1>Possible duplicates</h1>
+<p class="intro">
+    Works and artists in your library that look like the same one on another platform: the same artist and a similar
+    title, or the same name. <b>Same</b> merges them into one in your library; <b>Not same</b> is remembered and not
+    asked again.
+</p>
+
+@if (error(); as message) {
+    <p class="action-error" role="alert">{{ message }}</p>
+}
+
+<ng-template #answered let-id="id" let-answer="answer">
+    <div class="answered" role="status">
+        @if (answer.same) {
+            <span>Merged into one.
+                @if (answer.conflict) {
+                    Their statuses differ: pick one in <a routerLink="/conflicts">Conflicts</a>.
+                }
+            </span>
+        } @else {
+            <span>Not the same: won't be suggested again.</span>
+        }
+        <button type="button" [disabled]="busy() === id" (click)="undo(id)">Undo</button>
+    </div>
+</ng-template>
+
+@if (data(); as d) {
+    @if (d.works.length === 0 && d.artists.length === 0) {
+        <p class="state">Nothing looks duplicated right now. <a routerLink="/library">Back to the library</a></p>
+    }
+
+    @if (d.works.length > 0) {
+        <h2>Works</h2>
+        <ul class="list">
+            @for (pair of d.works; track pair.id) {
+                @let answer = answers().get(pair.id);
+                <li class="pair" [class.done]="answer">
+                    <div class="sides">
+                        @for (work of [pair.a, pair.b]; track work.id) {
+                            <div class="side">
+                                <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
+                                    @if (work.thumbnailUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
+                                    <span class="status-badge" [attr.data-status]="work.conflict ? 'Conflict' : work.status">{{ work.conflict ? 'Conflict' : work.status }}</span>
+                                    <app-media-badge class="media-badge" [type]="work.mediaType" compact />
+                                </a>
+                                <div class="name" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
+                                <div class="byline">
+                                    <span class="by">{{ work.artist.displayName }}</span>
+                                    <app-source-icons [sources]="workLinks(work)" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="footer">
+                        <span class="reason">{{ pair.reason }}</span>
+                        @if (answer) {
+                            <ng-container *ngTemplateOutlet="answered; context: { id: pair.id, answer }" />
+                        } @else {
+                            <button type="button" class="same" [disabled]="busy() === pair.id" (click)="same(pair.id)">Same</button>
+                            <button type="button" [disabled]="busy() === pair.id" (click)="notSame(pair.id)">Not same</button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (d.artists.length > 0) {
+        <h2>Artists</h2>
+        <ul class="list">
+            @for (pair of d.artists; track pair.id) {
+                @let answer = answers().get(pair.id);
+                <li class="pair" [class.done]="answer">
+                    <div class="sides">
+                        @for (artist of [pair.a, pair.b]; track artist.id) {
+                            <div class="side artist">
+                                <a class="avatar" [href]="artist.profiles[0]?.profileUrl" target="_blank" rel="noopener">
+                                    @if (artist.profiles[0]?.avatarUrl | proxiedImage; as src) {
+                                        <img [src]="src" alt="" loading="lazy" />
+                                    } @else {
+                                        <span>{{ artist.displayName.charAt(0) }}</span>
+                                    }
+                                </a>
+                                <div class="who">
+                                    <div class="name">{{ artist.displayName }}</div>
+                                    <div class="byline">
+                                        <span class="status-badge" [attr.data-status]="artist.conflict ? 'Conflict' : artist.status">{{ artist.conflict ? 'Conflict' : artist.status }}</span>
+                                        <app-source-icons [sources]="artistLinks(artist)" />
+                                    </div>
+                                    <div class="by">{{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }}</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="footer">
+                        <span class="reason">{{ pair.reason }}</span>
+                        @if (answer) {
+                            <ng-container *ngTemplateOutlet="answered; context: { id: pair.id, answer }" />
+                        } @else {
+                            <button type="button" class="same" [disabled]="busy() === pair.id" (click)="same(pair.id)">Same</button>
+                            <button type="button" [disabled]="busy() === pair.id" (click)="notSame(pair.id)">Not same</button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+} @else if (!error()) {
+    <p class="state">Looking through your library…</p>
+}

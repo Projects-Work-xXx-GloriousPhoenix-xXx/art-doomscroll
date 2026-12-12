@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212153346_AddLibraryGroups";
+    public override string LastMigrationId => "20261212192537_AddDuplicateSuggestions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -89,6 +89,52 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ArtistProfiles");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicateSuggestion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("BId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Decision")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<double>("Score")
+                    .HasColumnType("double precision");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "Kind", "AId", "BId")
+                    .IsUnique();
+
+                b.ToTable("DuplicateSuggestions");
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.MergeLog", b =>
@@ -206,6 +252,10 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("DisplayName")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<string>("DuplicatesScanKey")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
 
                 b.Property<string>("Email")
                     .IsRequired()
@@ -366,6 +416,24 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Artist");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicateSuggestion", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.MergeLog", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.RefreshToken", b =>
