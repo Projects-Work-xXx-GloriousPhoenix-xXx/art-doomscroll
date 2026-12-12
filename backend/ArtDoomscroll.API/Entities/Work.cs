@@ -14,4 +14,7 @@ public class Work : BaseEntity
     public string? ThumbnailUrl { get; set; }
     public MediaType MediaType { get; set; } = MediaType.Image;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
+    // When the platform published it (sent by the extension; null for works saved before it was). The earliest
+    // published source of a merged group is its main one.
+    public DateTime? PublishedAt { get; set; }
 }

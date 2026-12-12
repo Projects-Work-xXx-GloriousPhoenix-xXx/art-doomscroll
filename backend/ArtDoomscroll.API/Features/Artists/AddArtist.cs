@@ -67,6 +67,17 @@ public static class AddArtist
 
         await db.SaveChangesAsync(ct);
 
+        // A status for a saved artist is the group's: the other artists of a merged one get it too.
+        if (!isNew && req.Status is not null)
+        {
+            var key = userArtist!.GroupId ?? userArtist.ArtistId;
+            var status = req.Status.Value;
+            var now = DateTime.UtcNow;
+            await db.UserArtists
+                .Where(ua => ua.UserId == currentUser.UserId && (ua.GroupId ?? ua.ArtistId) == key)
+                .ExecuteUpdateAsync(u => u.SetProperty(ua => ua.Status, status).SetProperty(ua => ua.UpdatedAt, now), ct);
+        }
+
         var response = new Response(profile.ArtistId, profile.Id, userArtist!.Status, isNew);
         return isNew
             ? Results.Created($"/artists/{profile.ArtistId}", response)

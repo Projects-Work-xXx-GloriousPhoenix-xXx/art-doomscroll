@@ -20,7 +20,20 @@ public static class ListWorks
         WorkStatus Status,
         DateTime AddedAt,
         DateTime UpdatedAt,
-        WorkArtistDto Artist);
+        WorkArtistDto Artist,
+        // Merged works (docs/duplicates.md): every source of the group, the main first; one for an ordinary work.
+        // Conflict: the sources' statuses differ (after a merge, until one status is chosen).
+        List<WorkSourceDto> Sources,
+        bool Conflict);
+
+    public record WorkSourceDto(
+        Guid Id,
+        Platform Platform,
+        string ExternalId,
+        string Url,
+        MediaType MediaType,
+        WorkStatus Status,
+        DateTime? PublishedAt);
 
     public record WorkArtistDto(
         Guid Id,
@@ -46,8 +59,9 @@ public static class ListWorks
         var page = Math.Max(q.Page, 1);
         var pageSize = Math.Clamp(q.PageSize, 1, 100);
 
-        var query = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId);
-        query = WhereSearch(query, SqlLike.ContainsPatterns(q.Search));
+        var matching = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId);
+        matching = WhereSearch(matching, SqlLike.ContainsPatterns(q.Search));
+        var query = Groups(db, currentUser.UserId, matching);
 
         var totalCount = await query.CountAsync(ct);
 
@@ -74,6 +88,16 @@ public static class ListWorks
 
     // The building blocks below are shared with SimilarWorks, so both lists filter and look the same.
 
+    // One row per group of my library (its main entry), for the groups with an entry in `matching`: a merged work
+    // is one item, found by any of its sources (a conflict shows under every status it has).
+    internal static IQueryable<UserWork> Groups(AppDoomscrollDbContext db, Guid userId, IQueryable<UserWork> matching)
+    {
+        var keys = matching.Select(uw => uw.GroupId ?? uw.WorkId);
+        return db.UserWorks
+            .AsNoTracking()
+            .Where(m => m.UserId == userId && (m.GroupId == null || m.GroupId == m.WorkId) && keys.Contains(m.WorkId));
+    }
+
     // My works, narrowed by the tab (status), platform and artist filters.
     internal static IQueryable<UserWork> Filter(AppDoomscrollDbContext db, Guid userId,
         WorkStatus? status, Platform? platform, Guid? artistId)
@@ -94,7 +118,15 @@ public static class ListWorks
 
         if (artistId is not null)
         {
-            query = query.Where(uw => uw.Work.ArtistProfile.ArtistId == artistId);
+            // The artist and, if merged in my library, every artist of its group.
+            var key = db.UserArtists
+                .Where(ua => ua.UserId == userId && ua.ArtistId == artistId)
+                .Select(ua => ua.GroupId ?? ua.ArtistId);
+            var group = db.UserArtists
+                .Where(ua => ua.UserId == userId && key.Contains(ua.GroupId ?? ua.ArtistId))
+                .Select(ua => ua.ArtistId);
+            query = query.Where(uw =>
+                uw.Work.ArtistProfile.ArtistId == artistId || group.Contains(uw.Work.ArtistProfile.ArtistId));
         }
 
         return query;
@@ -110,7 +142,7 @@ public static class ListWorks
                 patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Artist.DisplayName, p)) ||
                 patterns.Any(p => EF.Functions.ILike(uw.Work.ArtistProfile.Handle!, p)));
 
-    // The response shape; the artist's status is mine (a subquery per row, sent as one SQL query).
+    // The response shape of a group's main entry; the artist's status is mine (subqueries per row, one SQL query).
     internal static IQueryable<WorkDto> Project(IQueryable<UserWork> query, AppDoomscrollDbContext db, Guid userId) =>
         query.Select(uw => new WorkDto(
             Id: uw.Work.Id,
@@ -133,5 +165,19 @@ public static class ListWorks
                     .AsNoTracking()
                     .Where(ua => ua.UserId == userId && ua.ArtistId == uw.Work.ArtistProfile.ArtistId)
                     .Select(ua => (ArtistStatus?)ua.Status)
-                    .FirstOrDefault())));
+                    .FirstOrDefault()),
+            Sources: db.UserWorks
+                .Where(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId)
+                .OrderBy(s => s.WorkId != uw.WorkId)
+                .ThenBy(s => s.Work.PublishedAt == null)
+                .ThenBy(s => s.Work.PublishedAt)
+                .ThenBy(s => s.AddedAt)
+                .Select(s => new WorkSourceDto(s.WorkId, s.Work.Platform, s.Work.ExternalId, s.Work.Url,
+                    s.Work.MediaType, s.Status, s.Work.PublishedAt))
+                .ToList(),
+            Conflict: db.UserWorks
+                .Where(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId)
+                .Select(s => s.Status)
+                .Distinct()
+                .Count() > 1));
 }

@@ -1,4 +1,4 @@
-using ArtDoomscroll.API.Auth;
+﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Enums;
 using ArtDoomscroll.API.Shared;
@@ -35,11 +35,12 @@ public static class SimilarWorks
 
         var userId = currentUser.UserId;
         var filtered = Filter(db, userId, q.Status, q.Platform, q.ArtistId);
-        var exact = WhereSearch(filtered, SqlLike.ContainsPatterns(q.Search)).Select(uw => uw.WorkId);
+        // Groups GET /works already found (by any source) are not "similar".
+        var exact = WhereSearch(filtered, SqlLike.ContainsPatterns(q.Search)).Select(uw => uw.GroupId ?? uw.WorkId);
 
         // Score: the best of every term against every field (GREATEST skips a NULL title or handle).
         var scored = filtered
-            .Where(uw => !exact.Contains(uw.WorkId))
+            .Where(uw => !exact.Contains(uw.GroupId ?? uw.WorkId))
             .Select(uw => new
             {
                 UserWork = uw,
@@ -53,10 +54,13 @@ public static class SimilarWorks
             .OrderByDescending(x => x.Score)
             .ThenByDescending(x => x.UserWork.AddedAt)
             .ThenBy(x => x.UserWork.WorkId)
-            .Take(Math.Clamp(q.Limit, 1, MaxLimit))
-            .Select(x => x.UserWork);
+            .Take(Math.Clamp(q.Limit, 1, MaxLimit) * 2)
+            .Select(x => x.UserWork.GroupId ?? x.UserWork.WorkId);
 
-        var items = await Project(scored, db, userId).ToListAsync(ct);
-        return Results.Ok(items);
+        // A merged work once, at its best source's place (the scored keys are in order).
+        var keys = (await scored.ToListAsync(ct)).Distinct().Take(Math.Clamp(q.Limit, 1, MaxLimit)).ToList();
+        var groups = db.UserWorks.AsNoTracking().Where(m => m.UserId == userId && keys.Contains(m.WorkId));
+        var byKey = (await Project(groups, db, userId).ToListAsync(ct)).ToDictionary(w => w.Id);
+        return Results.Ok(keys.Where(byKey.ContainsKey).Select(k => byKey[k]).ToList());
     }
 }

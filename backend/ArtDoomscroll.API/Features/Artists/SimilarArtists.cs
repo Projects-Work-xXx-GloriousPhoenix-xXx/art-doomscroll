@@ -34,12 +34,13 @@ public static class SimilarArtists
 
         var userId = currentUser.UserId;
         var filtered = Filter(db, userId, q.Status, q.Platform);
-        var exact = WhereSearch(filtered, SqlLike.ContainsPatterns(q.Search)).Select(ua => ua.ArtistId);
+        // Groups GET /artists already found (by any artist of the group) are not "similar".
+        var exact = WhereSearch(filtered, SqlLike.ContainsPatterns(q.Search)).Select(ua => ua.GroupId ?? ua.ArtistId);
 
         // Score: the best of every term against the artist's name and every profile's name and handle
         // (GREATEST skips NULLs; an artist without profiles is scored by the name alone).
         var scored = filtered
-            .Where(ua => !exact.Contains(ua.ArtistId))
+            .Where(ua => !exact.Contains(ua.GroupId ?? ua.ArtistId))
             .Select(ua => new
             {
                 UserArtist = ua,
@@ -53,10 +54,13 @@ public static class SimilarArtists
             .OrderByDescending(x => x.Score)
             .ThenByDescending(x => x.UserArtist.AddedAt)
             .ThenBy(x => x.UserArtist.ArtistId)
-            .Take(Math.Clamp(q.Limit, 1, MaxLimit))
-            .Select(x => x.UserArtist);
+            .Take(Math.Clamp(q.Limit, 1, MaxLimit) * 2)
+            .Select(x => x.UserArtist.GroupId ?? x.UserArtist.ArtistId);
 
-        var items = await Project(scored, db, userId).ToListAsync(ct);
-        return Results.Ok(items);
+        // A merged artist once, at its best match's place (the scored keys are in order).
+        var keys = (await scored.ToListAsync(ct)).Distinct().Take(Math.Clamp(q.Limit, 1, MaxLimit)).ToList();
+        var groups = db.UserArtists.AsNoTracking().Where(m => m.UserId == userId && keys.Contains(m.ArtistId));
+        var byKey = (await Project(groups, db, userId).ToListAsync(ct)).ToDictionary(a => a.Id);
+        return Results.Ok(keys.Where(byKey.ContainsKey).Select(k => byKey[k]).ToList());
     }
 }

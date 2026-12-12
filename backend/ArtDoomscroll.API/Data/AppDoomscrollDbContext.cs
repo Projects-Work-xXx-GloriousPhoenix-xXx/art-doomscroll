@@ -15,6 +15,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
     public DbSet<UserWork> UserWorks => Set<UserWork>();
     public DbSet<UserLogin> UserLogins => Set<UserLogin>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<MergeLog> MergeLogs => Set<MergeLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -28,6 +29,14 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
 
         b.Entity<UserArtist>().HasKey(x => new { x.UserId, x.ArtistId });
         b.Entity<UserWork>().HasKey(x => new { x.UserId, x.WorkId });
+        b.Entity<UserWork>().HasIndex(x => new { x.UserId, x.GroupId });
+        b.Entity<UserArtist>().HasIndex(x => new { x.UserId, x.GroupId });
+        b.Entity<MergeLog>(m =>
+        {
+            m.HasIndex(x => new { x.UserId, x.CreatedAt });
+            m.Property(x => x.Kind).HasMaxLength(16);
+            m.ComplexCollection(x => x.Items, i => i.ToJson());
+        });
 
         b.Entity<UserLogin>().HasIndex(x => new { x.Provider, x.ProviderKey }).IsUnique();
         b.Entity<RefreshToken>(t =>

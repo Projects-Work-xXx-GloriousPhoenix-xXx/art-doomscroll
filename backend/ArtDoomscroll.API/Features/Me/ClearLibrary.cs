@@ -1,6 +1,7 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Me;
@@ -30,12 +31,23 @@ public static class ClearLibrary
         var userId = currentUser.UserId;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        var worksDeleted = workStatuses.Length == 0 ? 0 : await db.UserWorks
+        var removedWorks = workStatuses.Length == 0 ? [] : await db.UserWorks
             .Where(uw => uw.UserId == userId && workStatuses.Contains(uw.Status))
+            .Select(uw => uw.WorkId)
+            .ToListAsync(ct);
+        var worksDeleted = removedWorks.Count == 0 ? 0 : await db.UserWorks
+            .Where(uw => uw.UserId == userId && removedWorks.Contains(uw.WorkId))
             .ExecuteDeleteAsync(ct);
-        var artistsDeleted = artistStatuses.Length == 0 ? 0 : await db.UserArtists
+        var removedArtists = artistStatuses.Length == 0 ? [] : await db.UserArtists
             .Where(ua => ua.UserId == userId && artistStatuses.Contains(ua.Status))
+            .Select(ua => ua.ArtistId)
+            .ToListAsync(ct);
+        var artistsDeleted = removedArtists.Count == 0 ? 0 : await db.UserArtists
+            .Where(ua => ua.UserId == userId && removedArtists.Contains(ua.ArtistId))
             .ExecuteDeleteAsync(ct);
+        // Merged groups that lost their main get a new one (a conflict can lose only some of its sources).
+        await LibraryGroups.RepairWorkGroupsAsync(db, userId, removedWorks, ct);
+        await LibraryGroups.RepairArtistGroupsAsync(db, userId, removedArtists, ct);
 
         await transaction.CommitAsync(ct);
         return Results.Ok(new Response(worksDeleted, artistsDeleted));

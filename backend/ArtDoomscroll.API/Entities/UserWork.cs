@@ -12,4 +12,7 @@ public class UserWork
     public WorkStatus Status { get; set; } = WorkStatus.Queued;
     public DateTime AddedAt { get; init; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    // The group in my library this entry belongs to (docs/duplicates.md): the WorkId of the group's main entry.
+    // Null: a group of its own (the main is the entry itself). Use LibraryGroups.WorkKey for the effective group.
+    public Guid? GroupId { get; set; }
 }
