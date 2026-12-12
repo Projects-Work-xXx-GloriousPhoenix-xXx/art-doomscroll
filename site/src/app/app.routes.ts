@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { ShellComponent } from './layout/shell/shell.component';
-import { authGuard } from './core/auth.guard';
+import { authGuard, roleGuard } from './core/auth.guard';
 
 export const routes: Routes = [
     { path: 'sign-in', title: 'Sign in · Art Doomscroll', loadComponent: () => import('./features/sign-in/sign-in.component') },
@@ -17,6 +17,7 @@ export const routes: Routes = [
             { path: 'duplicates', title: 'Possible duplicates · Art Doomscroll', loadComponent: () => import('./features/duplicates/duplicates.component') },
             { path: 'conflicts', title: 'Conflicts · Art Doomscroll', loadComponent: () => import('./features/conflicts/conflicts.component') },
             { path: 'statistics', title: 'Statistics · Art Doomscroll', loadComponent: () => import('./features/stats/stats.component') },
+            { path: 'users', title: 'Users · Art Doomscroll', canActivate: [roleGuard('Admin')], loadComponent: () => import('./features/users/users.component') },
             { path: 'settings', title: 'Settings · Art Doomscroll', loadComponent: () => import('./features/settings/settings.component') },
         ],
     },
