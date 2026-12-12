@@ -1,0 +1,54 @@
+.stack {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2147483647;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    font: 14px system-ui, sans-serif;
+}
+
+.toast {
+    --accent: #888;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 280px;
+    padding: 10px 12px;
+    border: 1px solid #333;
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    background: #1f1f1f;
+    color: #ddd;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+    cursor: default;
+    animation: enter 0.18s ease-out;
+}
+.toast.leaving { opacity: 0; transform: translateX(12px); transition: opacity 0.2s, transform 0.2s; }
+
+/* The panel's status colors. */
+.toast[data-status='Liked']    { --accent: #ff4d6d; }
+.toast[data-status='Queued']   { --accent: #3b82f6; }
+.toast[data-status='Disliked'] { --accent: #888; }
+.toast[data-status='Watching'] { --accent: #f5b301; }
+.toast[data-status='Seen']     { --accent: #22c55e; }
+.toast[data-status='error']    { --accent: #f59e0b; }
+.toast[data-status='undone']   { --accent: #555; }
+.toast[data-status='undone'] .image { filter: grayscale(1); opacity: 0.6; }
+
+.image { flex: none; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: #2a2a2a; }
+.image.avatar { border-radius: 50%; }
+
+.text { min-width: 0; flex: 1; }
+.heading { font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon { color: var(--accent); }
+.line, .sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { color: #888; font-size: 12px; }
+
+@keyframes enter {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: none; }
+}

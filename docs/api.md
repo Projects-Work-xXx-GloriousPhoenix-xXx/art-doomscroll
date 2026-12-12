@@ -32,7 +32,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
            { platform, works: [externalId], artists: [externalId] }  max 100 each; response maps externalId → { id, status }
 
 /images                                                     anonymous
-└── GET    /images?url=                          [done]     image proxy for hosts that need a Referer (i.pximg.net)
+└── GET    /images?url=                          [done]     image proxy (i.pximg.net with a Referer, pbs.twimg.com)
 
 /health                                                     anonymous
 └── GET    /health                               [done]     200 without touching the database (Render's health check)
@@ -235,8 +235,9 @@ with the right `Referer` and streams it back.
 - **SSRF protection.** The URL must be absolute `https`, on the default port, with a host from the allowlist
   (exact match after parsing, so `https://i.pximg.net@evil.com/` is rejected). The `HttpClient` does not follow
   redirects, which would otherwise bypass the allowlist. Only `image/*` responses are passed through.
-- **Allowlist** lives in `GetImage.AllowedHosts`: host → `Referer` to send (`null` for none). Add a platform's image
-  host there.
+- **Allowlist** lives in `GetImage.AllowedHosts`: host → `Referer` to send (`null` for none): `i.pximg.net`
+  (Pixiv's Referer), `pbs.twimg.com` (X: post images, video posters, avatars; none needed, proxied so the site loads
+  every image the same way). Add a platform's image host there.
 - **Responses:** `200` with the upstream `Content-Type` and `Cache-Control: public, max-age=604800, immutable`
   (Pixiv image URLs contain the upload date and never change); `400` invalid or not allowed URL; `404` not found
   upstream; `502` upstream error or not an image; `504` upstream timeout (10 s).

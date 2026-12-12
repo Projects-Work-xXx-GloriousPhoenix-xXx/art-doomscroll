@@ -7,6 +7,8 @@ public static class GetImage
     private static readonly Dictionary<string, string?> AllowedHosts = new(StringComparer.OrdinalIgnoreCase)
     {
         ["i.pximg.net"] = "https://www.pixiv.net/",
+        // X: post images, video posters, avatars; no Referer needed.
+        ["pbs.twimg.com"] = null,
     };
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/images", Handle).AllowAnonymous();

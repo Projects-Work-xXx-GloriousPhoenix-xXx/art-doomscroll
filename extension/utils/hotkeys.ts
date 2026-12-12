@@ -1,7 +1,7 @@
 import type { ArtistStatus, Platform, WorkStatus } from "@/utils/types";
 import { setArtistStatus, setWorkStatus } from "@/utils/actions";
 import { isQueuedWorkOpen, openQueued } from "@/utils/queue";
-import { getState } from "@/utils/state";
+import { currentArtist, getState } from "@/utils/state";
 import { currentUndo, undoLast, UNDO_MS } from "@/utils/undo";
 import { isPixivImportOpen } from "@/components/pixiv-import/pixiv-import";
 
@@ -32,7 +32,9 @@ export const bindings: Binding[] = [
     { code: 'ArrowLeft',  shift: false, target: 'queue', step: -1, inQueueOnly: true },
 ];
 
-export function handleHotkey(e: KeyboardEvent, platform: Platform) {
+// yieldToPage (X, whose own shortcuts use L, N, …): a key is ours only when it has something to act on here (the
+// open work, the artist, a queued work for N); otherwise it goes to the page. Shift+arrows are always ours.
+export function handleHotkey(e: KeyboardEvent, platform: Platform, { yieldToPage = false } = {}) {
     if (isTyping(e.target) || isPixivImportOpen()) return;
     // Ctrl+Z (Cmd+Z): ours only while the undo bar is shown; otherwise the page keeps it.
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && currentUndo()) {
@@ -46,6 +48,7 @@ export function handleHotkey(e: KeyboardEvent, platform: Platform) {
     const binding = bindings.find((b) => b.code === e.code && b.shift === e.shiftKey);
     if (!binding) return;
     if (binding.target === 'queue' && binding.inQueueOnly && !isQueuedWorkOpen(getState())) return;
+    if (yieldToPage && !hasTarget(binding)) return;
 
     e.preventDefault();
     e.stopPropagation();
@@ -56,6 +59,13 @@ export function handleHotkey(e: KeyboardEvent, platform: Platform) {
     } else {
         setArtistStatus(binding.status);
     }
+}
+
+function hasTarget(b: Binding): boolean {
+    const s = getState();
+    if (b.target === 'work') return s.work !== null;
+    if (b.target === 'artist') return currentArtist(s) !== null;
+    return b.code.startsWith('Arrow') || isQueuedWorkOpen(s);
 }
 
 function isTyping(target: EventTarget | null): boolean {
