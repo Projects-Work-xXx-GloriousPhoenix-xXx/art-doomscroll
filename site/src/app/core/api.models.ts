@@ -61,6 +61,13 @@ export interface MergeResult {
     split?: boolean;
 }
 
+// GET /me/duplicates: pairs the server thinks may be the same (by titles and names), each side as the list shows
+// it (the whole merged work or artist), best first.
+export interface Duplicates {
+    works: { id: string; score: number; reason: string; a: Work; b: Work }[];
+    artists: { id: string; score: number; reason: string; a: Artist; b: Artist }[];
+}
+
 // GET /me/conflicts: merged works and artists of my library whose statuses differ.
 export interface Conflicts {
     works: Work[];

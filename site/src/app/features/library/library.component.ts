@@ -4,7 +4,7 @@ import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, i
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { MergeResult, Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
-import { ConflictCount } from '../../core/conflict-count';
+import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { MergeDialogComponent } from '../../shared/merge-dialog/merge-dialog.component';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
 import { RouterLink } from '@angular/router';
@@ -44,6 +44,7 @@ export default class LibraryComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
     private readonly conflicts = inject(ConflictCount);
+    private readonly duplicates = inject(DuplicateCount);
 
     constructor() {
         const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
@@ -249,6 +250,7 @@ export default class LibraryComponent {
         this.removals.schedule(work.id, async () => {
             try {
                 await this.api.deleteWork(work.id, true);
+                void this.duplicates.refresh();
                 this.dropWork(work.id);
                 this.stats.reload();
             } catch {
@@ -310,6 +312,7 @@ export default class LibraryComponent {
         this.lastMerge.set(result);
         this.refresh();
         void this.conflicts.refresh();
+        void this.duplicates.refresh();
     }
 
     protected async undoMerge(): Promise<void> {
@@ -323,6 +326,7 @@ export default class LibraryComponent {
         }
         this.refresh();
         void this.conflicts.refresh();
+        void this.duplicates.refresh();
     }
 
     protected undoRemove(work: Work): void {

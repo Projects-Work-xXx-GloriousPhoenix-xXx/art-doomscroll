@@ -4,6 +4,9 @@
         <a routerLink="/library" routerLinkActive="active">Library</a>
         <a routerLink="/artists" routerLinkActive="active">Artists</a>
         <a routerLink="/statistics" routerLinkActive="active">Statistics</a>
+        @if (duplicates.count() > 0) {
+            <a routerLink="/duplicates" routerLinkActive="active" class="duplicates" title="Possible duplicates in your library">Duplicates <span class="count">{{ duplicates.count() }}</span></a>
+        }
         @if (conflicts.count() > 0) {
             <a routerLink="/conflicts" routerLinkActive="active" class="conflicts">Conflicts <span class="count">{{ conflicts.count() }}</span></a>
         }

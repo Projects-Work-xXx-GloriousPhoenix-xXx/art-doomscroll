@@ -17,3 +17,19 @@ export class ConflictCount {
         }
     }
 }
+
+// How many possible duplicates wait for an answer: the Duplicates link in the top bar shows only while there are
+// some. The server scans the library when it changed, so this also finds pairs among works just saved.
+@Injectable({ providedIn: 'root' })
+export class DuplicateCount {
+    private readonly api = inject(LibraryApi);
+    readonly count = signal(0);
+
+    async refresh(): Promise<void> {
+        try {
+            this.count.set(await this.api.duplicateCount());
+        } catch {
+            // Offline or signed out: keep the last count.
+        }
+    }
+}

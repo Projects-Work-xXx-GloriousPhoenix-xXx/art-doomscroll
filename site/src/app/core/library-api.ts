@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Artist, ArtistStatus, Conflicts, MergeResult, Work, WorkStatus } from './api.models';
+import { Artist, ArtistStatus, Conflicts, Duplicates, MergeResult, Work, WorkStatus } from './api.models';
 
 // Changes to my library from the Library and Artists pages: the same endpoints the extension uses (docs/api.md).
 @Injectable({ providedIn: 'root' })
@@ -50,6 +50,28 @@ export class LibraryApi {
 
     undoMerge(mergeId: string): Promise<unknown> {
         return firstValueFrom(this.http.delete(`${this.base}/me/merges/${mergeId}`));
+    }
+
+    // Possible duplicates (docs/duplicates.md): the list, its size, and the answers. Same merges (undo: undoMerge,
+    // then reopenDuplicate); Not same is remembered (undo: reopenDuplicate).
+    duplicates(): Promise<Duplicates> {
+        return firstValueFrom(this.http.get<Duplicates>(`${this.base}/me/duplicates`));
+    }
+
+    async duplicateCount(): Promise<number> {
+        return (await firstValueFrom(this.http.get<{ count: number }>(`${this.base}/me/duplicates/count`))).count;
+    }
+
+    sameDuplicate(id: string): Promise<MergeResult> {
+        return firstValueFrom(this.http.post<MergeResult>(`${this.base}/me/duplicates/${id}/same`, {}));
+    }
+
+    notSameDuplicate(id: string): Promise<unknown> {
+        return firstValueFrom(this.http.post(`${this.base}/me/duplicates/${id}/not-same`, {}));
+    }
+
+    reopenDuplicate(id: string): Promise<unknown> {
+        return firstValueFrom(this.http.delete(`${this.base}/me/duplicates/${id}/answer`));
     }
 
     conflicts(): Promise<Conflicts> {

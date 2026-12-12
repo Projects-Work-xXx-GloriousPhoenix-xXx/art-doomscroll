@@ -14,6 +14,7 @@ export const routes: Routes = [
             { path: '', pathMatch: 'full', redirectTo: 'library' },
             { path: 'library', title: 'Library · Art Doomscroll', loadComponent: () => import('./features/library/library.component') },
             { path: 'artists', title: 'Artists · Art Doomscroll', loadComponent: () => import('./features/artists/artists.component') },
+            { path: 'duplicates', title: 'Possible duplicates · Art Doomscroll', loadComponent: () => import('./features/duplicates/duplicates.component') },
             { path: 'conflicts', title: 'Conflicts · Art Doomscroll', loadComponent: () => import('./features/conflicts/conflicts.component') },
             { path: 'statistics', title: 'Statistics · Art Doomscroll', loadComponent: () => import('./features/stats/stats.component') },
             { path: 'settings', title: 'Settings · Art Doomscroll', loadComponent: () => import('./features/settings/settings.component') },

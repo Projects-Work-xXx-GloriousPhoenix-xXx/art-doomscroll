@@ -11,6 +11,8 @@ nav { display: flex; gap: 16px; }
 nav a { color: #aaa; text-decoration: none; }
 nav a.active, nav a:hover { color: #fff; }
 nav a.conflicts { color: #fdba74; }
+nav a.duplicates { color: #93c5fd; }
+nav a.duplicates .count { background: rgba(59, 130, 246, 0.9); }
 nav .count {
     padding: 0 6px;
     border-radius: 9px;
