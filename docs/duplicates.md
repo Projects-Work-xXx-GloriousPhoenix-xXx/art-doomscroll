@@ -161,8 +161,10 @@ entry.
   `Features/Works/FindWork.cs`.
 
 **Ways in.** On the site: **Report duplicate** on a Library tile (click the other tile in the grid, or paste the
-link of the other copy; it must be in my library), **Merge with…** in an artist's menu (pick by name). Undo right after the merge; the Conflicts page when the
-statuses differ. Not yet in the extension's panel (step 3 brings Confirm Duplicates there).
+link of the other copy; it must be in my library), **Merge with…** in an artist's menu (pick by name). In the
+extension: **⧉** in the panel (paste the link of the other copy; an unsaved open work is saved with its status
+first). Undo right after the merge (on the site a notice, in the extension the undo bar); the Conflicts page when the
+statuses differ. Confirm Duplicates in the panel comes with step 3.
 
 **Known limits.**
 

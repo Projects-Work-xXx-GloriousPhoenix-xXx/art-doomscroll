@@ -331,6 +331,25 @@ status to an existing library entry.
 
 Removing an artist deletes the whole `UserArtist`, including its note (once the undo has expired).
 
+### Report duplicate
+
+The **⧉** button next to ⌨ (an open work, signed in) opens a box under the buttons ([duplicates.md](duplicates.md),
+step 1; `utils/merge.ts`): a field for the link of the other copy and **Find**.
+
+- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork or an X post", 404 → "not in
+  your library, save it there first". This work itself, or a copy already merged with it, is refused. Found: its
+  title, platform and status (a thumbnail only from the same platform: a page may not load the other platform's
+  images) and **Merge**.
+- **Merge:** an unsaved open work is saved first with the other copy's status (so there is no conflict), then
+  `mergeWorks` (`POST /me/merges/works`; the server picks the main by the publish date). A toast "⧉ Merged" says
+  with which copy and whether the statuses now differ (then: Conflicts on the site).
+- **Undo** (the undo bar, `Ctrl+Z`): `undoMerge` (`DELETE /me/merges/{id}`); a work saved only for the merge is
+  removed again.
+- The box closes on ⧉, Escape, a merge, or when the panel moves to another work.
+- Keys typed into the field stop there (`stopPropagation` on key events): X's own shortcuts (L likes) must not see
+  them. The panel's hotkeys check the real target (`composedPath()[0]`), since outside the shadow root the event's
+  target is the host.
+
 ## Undo
 
 One step of undo for the panel's buttons and hotkeys (`utils/undo.ts`): after a change the undo bar above the panel
@@ -341,6 +360,7 @@ left to the page.
 | Change | Undo |
 |---|---|
 | status A → B | `PATCH` back to A |
+| merge (Report duplicate) | `DELETE /me/merges/{id}`; a work saved for the merge is removed at once |
 | new entry (`isNew`) | `DELETE` at once |
 | removal | the pending `DELETE` is dropped: same id, dates and note; the state shows it saved again |
 
@@ -637,6 +657,9 @@ Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [ap
 | `updateArtistStatus` | `PATCH /artists/{id}/status` |
 | `deleteArtist` | `DELETE /artists/{id}` |
 | `importLibrary` | `POST /me/import?dryRun=…` with a file in the export format |
+| `findWork` | `GET /works/find?url=`; 400 and 404 come back as `notLink` / `notSaved`, not as errors |
+| `mergeWorks` | `POST /me/merges/works` |
+| `undoMerge` | `DELETE /me/merges/{id}` |
 
 All API handlers go through `apiFetch`, which throws `ApiError` (`API {status}: {body}`) on non-2xx responses and
 `NotSignedInError` without a session; the caller catches it and sets `error` state or `signedOut`.

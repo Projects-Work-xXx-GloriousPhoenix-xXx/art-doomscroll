@@ -53,6 +53,9 @@ On a Pixiv artwork page, or an X post with a picture or a video, a panel appears
 - On an artist's profile page only the artist row is shown. On X, a post without media shows its author the same
   way.
 - **In library ›** appears once the artist is saved and opens their works on the site.
+- **⧉** (next to ⌨) reports a duplicate: the same work you saved elsewhere, say this X post on Pixiv. Paste the link
+  of the other copy, **Find**, **Merge**: they become one work in your library (the other copy must be saved
+  already; this one is saved with its status if it is not). **Undo** splits them again.
 
 ## Hotkeys
 
@@ -104,7 +107,7 @@ After a change in the panel an undo bar shows for 8 seconds:
 ```
 
 **Undo** or `Ctrl+Z` puts things back: the previous status, or the work is removed if it was just saved, or a
-removed work comes back with its dates (and an artist with their note). Changes made with the sites' own buttons
+removed work comes back with its dates (and an artist with their note), or a merge is split again. Changes made with the sites' own buttons
 have no undo: it would not undo the bookmark or like on the site.
 
 ## Queue mode
