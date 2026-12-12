@@ -19,7 +19,8 @@ public static class ImportLibrary
     // Lenient mirror of ExportLibrary.Response: everything nullable, validated per entry.
     public record Request(int? Version, List<FileWork?>? Works, List<FileArtist?>? Artists);
     public record FileWork(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl,
-        WorkStatus? Status, DateTime? AddedAt, DateTime? UpdatedAt, FileWorkArtist? Artist);
+        WorkStatus? Status, DateTime? AddedAt, DateTime? UpdatedAt, FileWorkArtist? Artist,
+        MediaType? MediaType = null); // optional: files from before it was exported have none (Image)
     // AvatarUrl: optional, files from before it was exported have none.
     public record FileWorkArtist(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName,
         string? AvatarUrl = null);
@@ -186,6 +187,7 @@ public static class ImportLibrary
                     Url = fileWork.Url!,
                     Title = fileWork.Title,
                     ThumbnailUrl = fileWork.ThumbnailUrl,
+                    MediaType = fileWork.MediaType ?? MediaType.Image,
                     ArtistProfile = profile,
                 };
                 db.Works.Add(work);

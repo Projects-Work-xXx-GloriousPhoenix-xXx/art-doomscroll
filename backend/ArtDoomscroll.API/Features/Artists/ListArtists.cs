@@ -13,7 +13,7 @@ public static class ListArtists
 
     public record ArtistProfileDto(Platform Platform, string? Handle, string ProfileUrl, string? AvatarUrl);
 
-    public record ArtistWorkDto(Guid Id, string Url, string? ThumbnailUrl, WorkStatus Status);
+    public record ArtistWorkDto(Guid Id, string Url, string? ThumbnailUrl, MediaType MediaType, WorkStatus Status);
 
     public record ArtistDto(
         Guid Id,
@@ -112,7 +112,7 @@ public static class ListArtists
                 .OrderByDescending(uw => uw.AddedAt)
                 .ThenBy(uw => uw.WorkId)
                 .Take(RecentWorksCount)
-                .Select(uw => new ArtistWorkDto(uw.Work.Id, uw.Work.Url, uw.Work.ThumbnailUrl, uw.Status))
+                .Select(uw => new ArtistWorkDto(uw.Work.Id, uw.Work.Url, uw.Work.ThumbnailUrl, uw.Work.MediaType, uw.Status))
                 .ToList()
         ));
     }

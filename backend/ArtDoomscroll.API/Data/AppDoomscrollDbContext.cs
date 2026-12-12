@@ -49,5 +49,6 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         configurationBuilder.Properties<Platform>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<ArtistStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<WorkStatus>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<MediaType>().HaveConversion<string>().HaveMaxLength(32);
     }
 }

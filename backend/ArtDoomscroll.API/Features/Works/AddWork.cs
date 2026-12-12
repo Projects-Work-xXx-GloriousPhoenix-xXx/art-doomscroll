@@ -9,7 +9,8 @@ namespace ArtDoomscroll.API.Features.Works;
 
 public static class AddWork
 {
-    public record Request(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl, WorkStatus? Status, ArtistData Artist);
+    public record Request(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl, WorkStatus? Status, ArtistData Artist,
+        MediaType? MediaType = null);
     public record ArtistData(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName, string? AvatarUrl);
     public record Response(Guid WorkId, Guid ArtistId, WorkStatus Status, bool IsNew, ArtistStatus? ArtistStatus);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/works", Handle);
@@ -62,6 +63,7 @@ public static class AddWork
                 Url = req.Url!,
                 Title = req.Title,
                 ThumbnailUrl = req.ThumbnailUrl,
+                MediaType = req.MediaType ?? MediaType.Image,
                 ArtistProfile = profile
             };
 
@@ -71,6 +73,7 @@ public static class AddWork
         {
             work.Title = req.Title ?? work.Title;
             work.ThumbnailUrl = req.ThumbnailUrl ?? work.ThumbnailUrl;
+            work.MediaType = req.MediaType ?? work.MediaType;
             work.Url = req.Url!;
         }
 
