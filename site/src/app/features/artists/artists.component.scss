@@ -227,7 +227,15 @@
     .row > .note-editor { grid-area: 3 / 1 / 4 / 5; }
 }
 
-// "Merge with…": a name search under the row, like the note editor.
+// "Merge with…": a merged artist's list (Split off) and a name search under the row, like the note editor.
+.merge-picker .copies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.merge-picker .copies li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: #161616; }
+.merge-picker .main-tag { color: #888; font-size: 12px; }
+.merge-picker .split {
+    margin-left: auto; padding: 3px 10px; border: 1px solid #333; border-radius: 6px;
+    background: #222; color: #ddd; font: inherit; font-size: 12px; cursor: pointer;
+}
+.merge-picker .split:hover { background: #3a1f1f; border-color: #7f1d1d; color: #fca5a5; }
 .merge-picker { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .merge-picker input {
     padding: 7px 10px;

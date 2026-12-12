@@ -65,7 +65,7 @@
 }
 @if (lastMerge(); as merge) {
     <p class="merge-notice" role="status">
-        <span>Merged into one work.
+        <span>{{ merge.split ? 'Split off: a work of its own again.' : 'Merged into one work.' }}
             @if (merge.conflict) {
                 Their statuses differ: pick one on the tile or in <a routerLink="/conflicts">Conflicts</a>.
             }
@@ -83,7 +83,7 @@
     }
 }
 @if (mergeFor(); as work) {
-    <app-merge-dialog [work]="work" [other]="mergeOther()" (merged)="onMerged($event)" (pick)="pickInLibrary()" (closed)="closeMerge()" />
+    <app-merge-dialog [work]="work" [other]="mergeOther()" (merged)="onMerged($event)" (splitOff)="onMerged($event)" (pick)="pickInLibrary()" (closed)="closeMerge()" />
 }
 
 @if (works.error()) {
