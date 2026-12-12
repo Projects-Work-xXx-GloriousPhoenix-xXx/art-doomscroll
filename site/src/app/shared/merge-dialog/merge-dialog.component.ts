@@ -3,18 +3,33 @@ import { Component, ElementRef, afterNextRender, inject, input, output, signal, 
 import { MergeResult, Work } from '../../core/api.models';
 import { LibraryApi } from '../../core/library-api';
 import { ProxiedImagePipe } from '../proxied-image.pipe';
+import { SourceIconsComponent } from '../source-icons/source-icons.component';
 
 // Report duplicate (docs/duplicates.md, step 1): paste the link of the same work on another platform (or another
-// post of it); found in my library, the two become one work there. Only my library changes.
+// post of it); found in my library, the two become one work there. Only my library changes. For a merged work it
+// also lists its copies, each with Split off (POST /works/{id}/split).
 @Component({
     selector: 'app-merge-dialog',
-    imports: [ProxiedImagePipe],
+    imports: [ProxiedImagePipe, SourceIconsComponent],
     host: { '(document:keydown.escape)': 'closed.emit()' },
     template: `
         <div class="backdrop" (click)="closed.emit()"></div>
         <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="merge-title">
-            <h2 id="merge-title">Report duplicate</h2>
-            <p class="hint">The same work saved twice? Merge them into one work in your library: paste the link of
+            <h2 id="merge-title">{{ work().sources.length > 1 ? 'Copies of this work' : 'Report duplicate' }}</h2>
+            @if (work().sources.length > 1) {
+                <ul class="copies" aria-label="Merged copies">
+                    @for (source of work().sources; track source.id; let first = $first) {
+                        <li>
+                            <app-source-icons [sources]="[{ platform: source.platform, url: source.url, label: source.platform }]" />
+                            <a [href]="source.url" target="_blank" rel="noopener">{{ source.platform }}</a>
+                            <span class="status-badge" [attr.data-status]="source.status">{{ source.status }}</span>
+                            @if (first) { <span class="main-tag" title="The tile shows and opens this copy">main</span> }
+                            <button type="button" class="split" [disabled]="busy()" title="Take this copy out: a work of its own again, with its status" (click)="split(source.id)">Split off</button>
+                        </li>
+                    }
+                </ul>
+            }
+            <p class="hint">{{ work().sources.length > 1 ? 'Another copy?' : 'The same work saved twice?' }} Merge them into one work in your library: paste the link of
                 the other copy (a Pixiv artwork or an X post) or
                 <button type="button" class="link" (click)="pick.emit()">pick it in the library</button>.</p>
             <div class="pair">
@@ -64,6 +79,8 @@ export class MergeDialogComponent {
     // "Pick it in the library": the page closes the dialog and lets the user click the other tile.
     readonly pick = output<void>();
     readonly merged = output<MergeResult>();
+    // A copy was split off (the result can be undone like a merge).
+    readonly splitOff = output<MergeResult>();
     readonly closed = output<void>();
 
     protected readonly url = signal('');
@@ -103,6 +120,18 @@ export class MergeDialogComponent {
                 : status === 404 ? 'That work is not in your library. Save it first (Like or Later), then merge.'
                 : 'Couldn’t look it up. Try again.',
             );
+        } finally {
+            this.busy.set(false);
+        }
+    }
+
+    protected async split(sourceId: string): Promise<void> {
+        this.busy.set(true);
+        this.error.set(null);
+        try {
+            this.splitOff.emit(await this.api.splitWork(sourceId));
+        } catch {
+            this.error.set('Couldn’t split it off. Try again.');
         } finally {
             this.busy.set(false);
         }

@@ -27,7 +27,7 @@
 }
 @if (lastMerge(); as merge) {
     <p class="merge-notice" role="status">
-        <span>Merged into one artist.
+        <span>{{ merge.split ? 'Split off: an artist of its own again.' : 'Merged into one artist.' }}
             @if (merge.conflict) {
                 Their statuses differ: pick one in the menu or in <a routerLink="/conflicts">Conflicts</a>.
             }
@@ -172,7 +172,7 @@
                         }
                         <hr />
                         <button type="button" role="menuitem" title="The same artist saved twice (another platform, another name)" (click)="startMerge(artist)">
-                            <span class="icon">⧉</span>Merge with…
+                            <span class="icon">⧉</span>{{ artist.sources.length > 1 ? 'Merged artists…' : 'Merge with…' }}
                         </button>
                         <button type="button" role="menuitem" (click)="editNote(artist)">
                             <span class="icon">✎</span>{{ artist.note ? 'Edit note' : 'Add note' }}
@@ -194,9 +194,21 @@
 
         @if (mergingFrom()?.id === artist.id) {
             <div class="merge-picker">
+                @if (artist.sources.length > 1) {
+                    <ul class="copies" aria-label="Merged artists">
+                        @for (source of artist.sources; track source.id; let first = $first) {
+                            <li>
+                                <span>{{ source.displayName }}</span>
+                                <span class="status-badge" [attr.data-status]="source.status">{{ source.status }}</span>
+                                @if (first) { <span class="main-tag" title="The row shows this artist's name">main</span> }
+                                <button type="button" class="split" title="Take this artist out: one of their own again, with their status" (click)="split(source.id)">Split off</button>
+                            </li>
+                        }
+                    </ul>
+                }
                 <input
                     type="search"
-                    placeholder="Merge with which artist? Type a name"
+                    [placeholder]="artist.sources.length > 1 ? 'Merge one more? Type a name' : 'Merge with which artist? Type a name'"
                     aria-label="Artist to merge with"
                     [value]="mergeQuery()"
                     (input)="onMergeQuery($any($event.target).value)"

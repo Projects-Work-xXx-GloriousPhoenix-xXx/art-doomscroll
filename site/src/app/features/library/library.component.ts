@@ -263,9 +263,11 @@ export default class LibraryComponent {
         return work.sources.map((s) => ({ platform: s.platform, url: s.url, label: `${s.platform} · ${s.status}` }));
     }
 
+    // ⧉: picking the other copy in the grid; a merged work opens the dialog with its copies (Split off) instead.
     protected startMerge(work: Work): void {
         this.mergeOther.set(null);
-        this.pickingFor.set(work);
+        if (work.sources.length > 1) this.mergeFor.set(work);
+        else this.pickingFor.set(work);
     }
 
     // From the dialog: paste a link instead of picking.

@@ -37,6 +37,17 @@ export class LibraryApi {
         );
     }
 
+    // Takes one source out of a merged work or artist; undone with undoMerge.
+    async splitWork(workId: string): Promise<MergeResult> {
+        const res = await firstValueFrom(this.http.post<{ mergeId: string }>(`${this.base}/works/${workId}/split`, {}));
+        return { mergeId: res.mergeId, groupId: workId, conflict: false, split: true };
+    }
+
+    async splitArtist(artistId: string): Promise<MergeResult> {
+        const res = await firstValueFrom(this.http.post<{ mergeId: string }>(`${this.base}/artists/${artistId}/split`, {}));
+        return { mergeId: res.mergeId, groupId: artistId, conflict: false, split: true };
+    }
+
     undoMerge(mergeId: string): Promise<unknown> {
         return firstValueFrom(this.http.delete(`${this.base}/me/merges/${mergeId}`));
     }

@@ -160,6 +160,8 @@ FindWork.Map(api);
 
 MergeWorks.Map(api);
 MergeArtists.Map(api);
+SplitWork.Map(api);
+SplitArtist.Map(api);
 UndoMerge.Map(api);
 ListConflicts.Map(api);
 

@@ -326,6 +326,9 @@ Only the button creates an account.
   `GET /works/find` (messages for a link that is not Pixiv or X, or a work not in my library); the dialog's "pick it
   in the library" goes back to picking. Then the list reloads and a notice above it offers
   **Undo** (`DELETE /me/merges/{id}`) and points to Conflicts if the statuses differ.
+- **Split off:** ⧉ on a merged tile opens the dialog at once, titled "Copies of this work": each copy with its
+  platform, status, "main" on the first and **Split off** (`POST /works/{id}/split`), above the usual way to add one
+  more copy. After a split the same notice says "Split off" with **Undo**.
 
 ## Artists page
 
@@ -355,7 +358,8 @@ Only the button creates an account.
   and previews cover them all. A **Conflict** badge as on the Library page; a status from the menu settles it.
 - **Merge with…** (row menu): a name search under the row (`GET /artists?search=`, 250 ms after typing, the
   artist's own group left out); a click merges (`POST /me/merges/artists`), then a notice with **Undo** as on the
-  Library page.
+  Library page. For a merged artist the item is "Merged artists…" and the box lists its artists first, each with
+  **Split off** (`POST /artists/{id}/split`, Undo the same way).
 
 ## Conflicts page
 

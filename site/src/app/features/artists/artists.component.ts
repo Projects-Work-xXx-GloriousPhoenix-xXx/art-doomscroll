@@ -292,6 +292,19 @@ export default class ArtistsComponent {
         }
     }
 
+    // Split off one artist of a merged one (from the merged list under the row).
+    protected async split(artistId: string): Promise<void> {
+        this.mergingFrom.set(null);
+        this.actionError.set(null);
+        try {
+            this.lastMerge.set(await this.api.splitArtist(artistId));
+            this.refresh();
+            void this.conflicts.refresh();
+        } catch {
+            this.actionError.set("Couldn't split the artist off. Try again.");
+        }
+    }
+
     protected async undoMerge(): Promise<void> {
         const merge = this.lastMerge();
         if (!merge) return;

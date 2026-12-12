@@ -57,6 +57,8 @@ export interface MergeResult {
     mergeId: string;
     groupId: string;
     conflict: boolean;
+    // Set on the page for a split (POST /works/{id}/split), which is undone the same way.
+    split?: boolean;
 }
 
 // GET /me/conflicts: merged works and artists of my library whose statuses differ.

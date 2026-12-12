@@ -14,6 +14,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /artists/{id}                         [done]     artist card: profiles, my library entry (or null), my work counts
 ├── PATCH  /artists/{id}/status                  [done]     change status (Queued / Watching / Seen)
 ├── PATCH  /artists/{id}/note                    [done]     set or clear my note on artist (null or empty clears, max 1024 chars)
+├── POST   /artists/{id}/split                   [done]     take this artist out of a merged one, as POST /works/{id}/split
 └── DELETE /artists/{id}                         [done]     remove artist from my library (deletes UserArtist, not Artist);
                                                             ?group=true: the whole merged artist
 
@@ -28,6 +29,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 │                                                           404 not in my library
 ├── GET    /works/similar                        [done]     similar results for ?search (pg_trgm), as GET /artists/similar
 ├── GET    /works/{id}                           [done]     work card: my library entry (or null), artist
+├── POST   /works/{id}/split                     [done]     take this copy out of its merged work → { mergeId } (undo: DELETE /me/merges/{id});
+│                                                           409 if not merged
 ├── PATCH  /works/{id}/status                    [done]     change status (Queued / Liked / Disliked) of the whole merged work
 ├── DELETE /works/{id}                           [done]     remove work from my library (deletes UserWork); ?group=true: the whole merged work
 └── GET    /works/lookup                         [done]     "is this work / its artist in my library?" (for the extension)
@@ -52,7 +55,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
 ├── POST   /me/merges/works                      [done]     merge works of my library { workIds, mainWorkId? } → { mergeId, groupId, conflict }
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
-├── DELETE /me/merges/{id}                       [done]     undo a merge (409 if undone already)
+├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
 ├── GET    /me/conflicts                         [done]     merged works and artists whose statuses differ { works, artists }
 ├── DELETE /me                                   [done]     schedule the account for deletion in 30 days; body { email } confirms
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
