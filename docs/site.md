@@ -4,8 +4,8 @@ Angular 22 web app for browsing and tidying my library: works and artists saved 
 status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv or X) stays in the
 extension, on the platform itself; see [extension.md](extension.md).
 
-Status: Google sign-in, the Library, Artists, Statistics and Settings pages are done. Planned: Conflicts,
-Moderation and Users pages ([duplicates.md](duplicates.md)).
+Status: Google sign-in, the Library, Artists, Conflicts, Statistics and Settings pages are done, with merges in my
+library. Planned: Moderation and Users pages ([duplicates.md](duplicates.md)).
 
 ## Setup
 
@@ -91,6 +91,7 @@ src/app/
 | `/library` | `LibraryComponent` in the shell | `authGuard` |
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
 | `/statistics` | `StatsComponent` in the shell | `authGuard` |
+| `/conflicts` | `ConflictsComponent` in the shell; linked in the top bar only while there are conflicts | `authGuard` |
 | anything else | redirects to `/` | |
 
 - Pages are lazy (`loadComponent`): each is its own chunk, downloaded on first navigation. Their components are
@@ -312,6 +313,19 @@ Only the button creates an account.
   - **Ctrl/Cmd+Z** (not in a field) undoes the latest removal still waiting, on this page and on the Artists page;
     repeated, the one before. Status changes have no hotkeys: the letters are the tabs'.
   - The same applies to the similar results.
+- **Merged works** ([duplicates.md](duplicates.md#step-1-groups-in-my-library)): one tile per merged work (the
+  main's thumbnail and title), with a small round icon per source at the end of the artist line (`app-source-icons`: P on
+  Pixiv blue, the X logo on black; each opens that copy; the main, which the tile opens, comes first; more than 3
+  sources: **+N** with a menu), so the tile keeps its two lines; a long artist name is cut instead.
+  Differing statuses show a **Conflict** badge instead of the status and no status button highlighted; any status
+  button settles it for all the sources. 🗑 removes the whole merged work (`?group=true`).
+- **Report duplicate** (the ⧉ button in the tile's bar): first **picking** — a sticky notice "Click the other copy of
+  …", the tile is outlined, a click on another tile picks it instead of opening it (search, tabs and pages keep
+  working; Escape or Cancel stops). Then the dialog (`shared/merge-dialog/`) shows both and **Merge** sends
+  `POST /me/merges/works`. **Paste a link** in the notice opens the dialog with a link field instead: **Find** asks
+  `GET /works/find` (messages for a link that is not Pixiv or X, or a work not in my library); the dialog's "pick it
+  in the library" goes back to picking. Then the list reloads and a notice above it offers
+  **Undo** (`DELETE /me/merges/{id}`) and points to Conflicts if the statuses differ.
 
 ## Artists page
 
@@ -335,6 +349,21 @@ Only the button creates an account.
   note). Ctrl/Cmd+Enter saves, Escape cancels. One editor at a time.
 - **Remove from artists:** Undo as on the Library page (the avatar and name dim; the status, previews, count and menu
   give way to **Undo** in the same row, so its height stays; the time left runs along the bottom edge). `DELETE /artists/{id}` removes only the library entry for the artist: the works stay in the Library.
+  A merged artist is removed whole (`?group=true`).
+- **Merged artists:** one row (the main's name and avatar), a round icon per profile on the handle's line (the
+  main's first); the count
+  and previews cover them all. A **Conflict** badge as on the Library page; a status from the menu settles it.
+- **Merge with…** (row menu): a name search under the row (`GET /artists?search=`, 250 ms after typing, the
+  artist's own group left out); a click merges (`POST /me/merges/artists`), then a notice with **Undo** as on the
+  Library page.
+
+## Conflicts page
+
+`features/conflicts/`: merged works and artists whose statuses differ (`GET /me/conflicts`), each with its sources
+and their statuses and buttons for every status (the ones present highlighted). A choice is the usual status PATCH,
+which sets it on the whole item; the item leaves the list. The top bar's **Conflicts N** link
+(`core/conflict-count.ts`) shows only while N > 0; the shell loads the count, merges, undo and settling a conflict
+refresh it.
 
 ## Statistics page
 
@@ -363,6 +392,8 @@ chart library: CSS grid and flex bars.
 | `shared/keyboard.ts` | `isTyping`, `hasModifier`, `isPlainPress`, `isLetter`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: an image URL (Pixiv, X) through the API's image proxy |
+| `shared/source-icons/` | `<app-source-icons [sources]="…">`: a merged work's sources or artist's profiles as round icons in the platforms' colors, the main first; at most 3, the rest behind **+N** (its tooltip lists them, a click opens a menu of links; a click outside or Escape closes it). Never wraps |
+| `shared/merge-dialog/` | `<app-merge-dialog [work] [other] (merged) (pick) (closed)>`: Report duplicate (see the Library page) |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
 | `styles.scss` | list page styles: toolbar, tabs, pager, states, status badges (`.status-badge[data-status]`) |
 

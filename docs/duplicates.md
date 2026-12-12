@@ -1,7 +1,9 @@
-# Duplicates and merging (planned)
+# Duplicates and merging
 
-Design of finding and merging duplicate works and artists, agreed before writing code. Nothing here is built yet;
-[roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds duplicates.
+Design of finding and merging duplicate works and artists, agreed before writing code. Step 1 (merges in my
+library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library); steps 2 and 3 are
+planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
+duplicates.
 
 ## The problem
 
@@ -63,6 +65,21 @@ is written to a log. A wrong merge is undone in one step. Without this the autom
   Misses to accept: Pixiv `_custom1200` thumbnails (cropped by the author), video thumbnails (a frame, not the art).
 - Hashes belong to catalog works: computed once per work, not per user.
 
+### Suggestions in my library: text first
+
+Before hashes (step 3) the server can already suggest pairs from my own library, from cheap signals, as a "Possible
+duplicates" list on the site with **Same** (= Report duplicate) and **Not same** (remembered, never suggested
+again):
+
+- the same artist on two platforms (the same normalized handle or display name: `Cutesexyrobutts` on Pixiv and
+  `cutesexyrobutts` on X) and similar titles (`pg_trgm`; X titles are the post's text, so "contains" counts too:
+  `street fighter summer` and `street fighter summer スト…`);
+- publish dates close together (hours or days) as a tie-breaker, not alone.
+
+Computed by the same background worker as hashes later (DB as the queue), per user, after new works are saved; the
+pairs are stored, not computed per request. Hashes then add pairs the text misses and raise confidence for the
+rest. Only suggestions: nothing is merged without a click.
+
 ### Artists: mostly text
 
 - The same normalized handle or display name on another platform; fuzzy matches with `pg_trgm`.
@@ -111,6 +128,49 @@ Features/Artists/MergeArtists.cs, Features/Works/MergeWorks.cs   (and their undo
 3. **Detection:** hashes, the background worker, Confirm Duplicates in the panel and on the site, artist
    suggestions.
 
+## Step 1: groups in my library
+
+Built. Merges change only my library: the catalog (works, artists, profiles) stays as it is.
+
+**Model.** `UserWork.GroupId` and `UserArtist.GroupId` (nullable): the `WorkId` (`ArtistId`) of the group's main
+entry.
+
+- `null` is a group of its own (every entry before any merge). The effective group is `GroupId ?? WorkId`; the main
+  is the entry whose `WorkId` is that key (its own `GroupId` is `null`). In queries the expression is written inline:
+  EF turns it into `COALESCE`.
+- Statuses stay on each entry. A **conflict** is a group whose entries have different statuses. A status change on
+  any entry (PATCH status, a status in `POST /works` / `POST /artists` for a saved one, a click in the extension)
+  applies to the whole group, so a conflict comes only from a merge and is settled by the first status chosen.
+- `Work.PublishedAt` (nullable): when the work was posted on the platform, sent by the extension (Pixiv `createDate`,
+  X `created_at`); kept once known. Works saved before it, or imported, have none.
+- **The main** of a new group is the earliest posted source, else the earliest saved one; `mainWorkId` /
+  `mainArtistId` in the merge request overrides it. For artists, the earliest saved.
+- `MergeLog`: one row per merge (user, `Work` or `Artist`, the group, when, when undone) with `Items` in `jsonb`:
+  each entry of the merged groups and its `GroupId` before. Undo puts those back; entries removed since stay
+  removed.
+- **Removal:** `DELETE /works/{id}` removes one source (the extension: the post in front of it); `?group=true` the
+  whole merged work (the site's tile). The same for artists, and Clear library removes by status. If the main went,
+  the rest of its group gets a new main (`LibraryGroups.Repair…GroupsAsync`); one entry left is no group.
+- **Lists** (`GET /works`, `/works/similar`, `/artists`, `/artists/similar`, `/me/conflicts`): one item per group,
+  the main's, found by any of its entries (a filter or search that matches one source finds the group; a conflict
+  shows under each of its statuses). Each item carries `sources` (the main first) and `conflict`. A merged artist's
+  profiles, work count and previews cover all its artists; `?artistId=` on `/works` takes the artist's group.
+  Stats count groups (the main's status).
+- **Code:** `Shared/LibraryGroups.cs` (main choice, repair), `Shared/WorkUrl.cs` (a pasted Pixiv or X link →
+  platform and id), `Features/Merges/` (`MergeWorks`, `MergeArtists`, `UndoMerge`, `ListConflicts`),
+  `Features/Works/FindWork.cs`.
+
+**Ways in.** On the site: **Report duplicate** on a Library tile (click the other tile in the grid, or paste the
+link of the other copy; it must be in my library), **Merge with…** in an artist's menu (pick by name). Undo right after the merge; the Conflicts page when the
+statuses differ. Not yet in the extension's panel (step 3 brings Confirm Duplicates there).
+
+**Known limits.**
+
+- Export and import do not carry groups: an imported library has no merges.
+- A source removed and saved again comes back on its own, not into its old group.
+- A work in my library only: a link to a work I have not saved is not found (step 2 adds the catalog).
+- No split of one source out of a group other than Undo of the merge that joined it, or removing the source.
+
 ## Decisions
 
 ### Votes: when the catalog merges
@@ -144,12 +204,16 @@ Features/Artists/MergeArtists.cs, Features/Works/MergeWorks.cs   (and their undo
 
 ### Conflicts
 
+Built in step 1 for my own merges; catalog merges (step 2) will feed the same page.
+
 A merge can join entries of my library with different statuses: a work Liked on Pixiv and Queued on X, an artist
 Watching and Seen. This happens on my own merge and, more often, on a catalog merge that I did not make.
 
 - The merged entry is not decided silently: it goes to **Conflicts**, a page next to Library and Artists, shown in
   the header only while its count is above 0.
-- Conflicts lists the works and artists whose statuses differ, side by side; I pick the status (details later).
+- Conflicts lists the works and artists whose statuses differ, each source with its status; I pick one status for
+  the whole item (the statuses present are highlighted). The tile and the artist row show a **Conflict** badge and
+  pick the status the usual way too.
 - Until I pick, the entry keeps its statuses as they were (each source keeps its own), so nothing is lost.
 
 ### A merged work in the library
@@ -160,4 +224,6 @@ Watching and Seen. This happens on my own merge and, more often, on a catalog me
 
 ## Open questions
 
-- Conflicts page details: how the choice looks, whether a default (the stronger status) can be applied to all.
+- Conflicts: whether a default (the stronger status) can be applied to all at once.
+- Split: taking one source out of a merged work without undoing the whole merge.
+- Possible duplicates from text: whether to ship it before hashes (a step 1.5) or with them in step 3.

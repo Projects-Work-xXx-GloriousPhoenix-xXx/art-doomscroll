@@ -8,8 +8,9 @@ What is planned, roughly in order. Done features are described in the other docs
   person two artists. Designed in [duplicates.md](duplicates.md): Report Duplicate (manual) and Confirm Duplicates
   (the system suggests by perceptual hash) are two ways into one system; a "same" merges at once in my library and
   counts as a vote for the shared catalog; every merge is reversible. Steps: groups and personal merges → votes and
-  catalog merges → detection. Replaces the planned `POST /artists/{id}/profiles` and `/merge/{otherId}` in
-  [api.md](api.md).
+  catalog merges → detection. Step 1 is built (merges in my library, Conflicts, undo); left: Report Duplicate and
+  Undo in the extension's panel, "Possible duplicates" suggested by the server from titles and artist names
+  ([duplicates.md](duplicates.md#suggestions-in-my-library-text-first)), then steps 2 and 3.
 - **More platforms.** X is done ([x-dependencies.md](x-dependencies.md)); next: Danbooru, DeviantArt, ArtStation.
   The extension is built for it ([extension.md](extension.md#adding-a-platform)):
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the
@@ -22,6 +23,13 @@ What is planned, roughly in order. Done features are described in the other docs
   x.com itself (the Likes tab of my profile, `/i/bookmarks`, `/<me>/following`), scrolled to the end through the
   bridge, so it is slow and needs an `x-dependencies.md` section. Open: whether Pixiv likes (♥, apart from
   bookmarks) can be listed at all.
+
+- **Later buttons on X's Media grid.** A profile's Media tab (`/<handle>/media`, `?filter=photo` / `video`) shows
+  posts as a grid of square thumbnails with no article, so the feed's **⏱ Later** buttons do not appear there. Add
+  them as on Pixiv's thumbnails. Seen in a saved page (December 2026): cells are `li[role="listitem"]` with ids
+  like `verticalGridItem-0-profile-photo-grid-0`, each linking to `/<handle>/status/<id>/photo/1`. The post's data
+  (artist, media type) is not in an article there, so it is read through the bridge or fetched by id; the video
+  filter's grid is to be checked on the live page. Then a section in [x-dependencies.md](x-dependencies.md).
 
 ## Later
 

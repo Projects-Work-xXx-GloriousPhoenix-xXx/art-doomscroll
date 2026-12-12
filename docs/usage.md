@@ -129,6 +129,10 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   pages. A tile opens the work on Pixiv or X; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
   8 seconds to undo a removal (**Undo** or `Ctrl+Z`). **Group** splits the pages by the day added, the day of
   the last change (when you liked it) or by artist; the choice is remembered.
+- **Duplicates:** saved the same work twice (on Pixiv and on X)? **⧉** on its tile, then click the other copy (search
+  or go to another page if it is not in sight; or **Paste a link** to it), **Merge**: they become one tile, with an icon per platform next to the artist. Artists: **⋯ → Merge with…** and pick
+  the other one by name. Only your library changes, and **Undo** is offered right after. If the two had different
+  statuses, the tile says **Conflict** and **Conflicts** appears in the top bar: pick the status to keep.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
   shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note
   (shown under the name) and removes the artist; their works stay in the Library.

@@ -57,6 +57,7 @@ The fields of `memoizedProps.tweet` that are used (`utils/x/post.ts`):
 | `user.name` | artist `displayName` |
 | `user.profile_image_url_https` | avatar: `_normal` (48px) replaced by `_400x400` |
 | `extended_entities.media[]` | `type`: `photo`, `video`, `animated_gif`; `media_url_https`: `pbs.twimg.com/media/<id>.jpg`, a video's poster `pbs.twimg.com/amplify_video_thumb/…/<id>.jpg` |
+| `created_at` | `Wed Oct 10 20:19:24 +0000 2018` → `publishedAt` (which copy of a merged work is the main); unparsable: left out |
 | `full_text`, `display_text_range` | title: the shown text (the range drops the trailing media link), other `t.co` links removed, `&amp;` etc. decoded, the first non-empty line, at most 120 characters |
 
 Not used yet: `quoted_status` (a quoted post is a box inside the post, `div[role="link"]`, not an article: the work
