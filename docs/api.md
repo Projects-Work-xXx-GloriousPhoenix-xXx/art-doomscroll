@@ -14,8 +14,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── PATCH  /artists/{id}/status                  [done]     change status (Queued / Watching / Seen)
 ├── PATCH  /artists/{id}/note                    [done]     set or clear my note on artist (null or empty clears, max 1024 chars)
 ├── DELETE /artists/{id}                         [done]     remove artist from my library (deletes UserArtist, not Artist)
-├── POST   /artists/{id}/profiles                [backlog]  attach a profile from another platform to this artist
-└── POST   /artists/{id}/merge/{otherId}         [backlog]  merge two artists into one
+├── POST   /artists/{id}/profiles                [backlog]  attach a profile from another platform (redesign: duplicates.md)
+└── POST   /artists/{id}/merge/{otherId}         [backlog]  merge two artists into one (redesign: duplicates.md)
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
