@@ -17,7 +17,9 @@
         </li>
         <li>
             <strong>Your library:</strong> the works and artists you save, with their public Pixiv and X data (links, IDs,
-            titles, thumbnail and avatar links, artist names) and the status you give them (Liked, Queued, Disliked).
+            titles, thumbnail and avatar links, artist names, whether a work is a picture, an animation or a video), the
+            status you give them (works: Liked, Later, Disliked; artists: Following, Later, Seen), when you saved and last
+            changed them, and the notes you write on artists.
         </li>
         <li>
             <strong>Sessions:</strong> sign-in tokens, so you stay signed in. The server stores only their hashes; the
@@ -32,6 +34,19 @@
         they are already in your library. These checks are not stored. The extension does not read or send anything
         from other websites.
     </p>
+    <p>
+        The extension also notices when you use Pixiv's or X's own buttons (like, bookmark, follow) and saves that work
+        or artist to your library. The other way round, <strong>Like</strong> in the extension's panel on Pixiv also
+        bookmarks the work on your Pixiv account; on X the extension never presses anything for you.
+    </p>
+    <p>
+        <strong>Import from Pixiv</strong> reads your Pixiv bookmarks (public and private) and followed artists, only when
+        you start it, and sends only what you confirm in its preview.
+    </p>
+    <p>
+        In your browser the extension keeps your sign-in tokens, the email of the last account (to sign in again) and a
+        copy of your Later queue, in the browser's extension storage.
+    </p>
 
     <h2>How it is used</h2>
     <p>
@@ -43,7 +58,8 @@
     <p>
         The server runs on <a href="https://render.com" target="_blank" rel="noopener">Render</a> (Frankfurt, EU) and
         the database on <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> (Ireland, EU).
-        Pixiv and X images are loaded through the server, which passes them on without storing them.
+        Pixiv and X images are loaded through the server, which passes them on without storing them. The server does
+        not log IP addresses; Render, as the hosting provider, may keep standard request logs for a limited time.
     </p>
 
     <h2>Keeping and deleting your data</h2>
