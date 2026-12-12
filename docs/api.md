@@ -57,6 +57,13 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
 ├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
 ├── GET    /me/conflicts                         [done]     merged works and artists whose statuses differ { works, artists }
+├── GET    /me/duplicates                        [done]     possible duplicates (by titles and names), best first: { works, artists },
+│                                                           each { id, score, reason, a, b } with a and b as the list shows them;
+│                                                           scans the library first if it changed (docs/duplicates.md)
+├── GET    /me/duplicates/count                  [done]     { count } of pending possible duplicates
+├── POST   /me/duplicates/{id}/same              [done]     merge the pair as POST /me/merges/… → { mergeId, groupId, conflict }
+├── POST   /me/duplicates/{id}/not-same          [done]     remember "not the same": never suggested again → 204
+├── DELETE /me/duplicates/{id}/answer            [done]     take the answer back (a merge is undone separately) → 204
 ├── DELETE /me                                   [done]     schedule the account for deletion in 30 days; body { email } confirms
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)

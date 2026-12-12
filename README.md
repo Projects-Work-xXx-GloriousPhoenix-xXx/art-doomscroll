@@ -55,7 +55,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
 - **On X:** open a post with a picture or a video; the same panel and hotkeys. Posts in the feed get **⏱ Later**
   buttons on their media. X's own Like, Bookmark and Follow save too.
 - **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
-  by status, with search; merge a work or an artist saved twice. Settings has export, import and account deletion.
+  by status, with search; merge a work or an artist saved twice (the site also suggests likely pairs). Settings has
+  export, import and account deletion.
 
 Everything else — queue mode, undo, all hotkeys, the site — is in the **[user guide](docs/usage.md)**.
 

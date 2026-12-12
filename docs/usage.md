@@ -138,6 +138,9 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   the other one by name. Only your library changes, and **Undo** is offered right after. Later, **⧉** on a merged
   tile (or **⋯ → Merged artists…**) lists the copies: **Split off** takes one out again. If the two had different
   statuses, the tile says **Conflict** and **Conflicts** appears in the top bar: pick the status to keep.
+  The site also looks for copies itself: when it finds works by the same artist with similar titles on two platforms
+  (or one artist on two platforms), **Duplicates** appears in the top bar. **Same** merges the pair, **Not same**
+  hides it for good; both can be undone on the page.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
   shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note
   (shown under the name) and removes the artist; their works stay in the Library.

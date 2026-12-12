@@ -92,6 +92,7 @@ src/app/
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
 | `/statistics` | `StatsComponent` in the shell | `authGuard` |
 | `/conflicts` | `ConflictsComponent` in the shell; linked in the top bar only while there are conflicts | `authGuard` |
+| `/duplicates` | `DuplicatesComponent` in the shell; linked in the top bar only while there are possible duplicates | `authGuard` |
 | anything else | redirects to `/` | |
 
 - Pages are lazy (`loadComponent`): each is its own chunk, downloaded on first navigation. Their components are
@@ -368,6 +369,18 @@ and their statuses and buttons for every status (the ones present highlighted). 
 which sets it on the whole item; the item leaves the list. The top bar's **Conflicts N** link
 (`core/conflict-count.ts`) shows only while N > 0; the shell loads the count, merges, undo and settling a conflict
 refresh it.
+
+## Possible duplicates page
+
+`features/duplicates/`: pairs of my library the server thinks are the same (`GET /me/duplicates`), works then
+artists, best first. Each side as the Library (Artists) shows it: thumbnail, status (or Conflict), title, artist and
+platform icons (`app-source-icons`); under the pair the reason ("Same artist · similar title · posted within 3
+days") and **Same** / **Not same**. An answered pair stays dimmed with what happened and **Undo** (Same: `DELETE
+/me/merges/{id}`, then `DELETE /me/duplicates/{id}/answer`), until the page is left. A Same with differing statuses
+points to Conflicts. The top bar's **Duplicates N** link (`DuplicateCount` in `core/conflict-count.ts`,
+`GET /me/duplicates/count`) shows only while N > 0; the shell asks on start, on every page change and when the tab
+comes back into view (works saved with the extension, Settings import or clear); removals, merges, splits and undo on
+the Library and Artists pages ask too, and the page itself updates it.
 
 ## Statistics page
 
