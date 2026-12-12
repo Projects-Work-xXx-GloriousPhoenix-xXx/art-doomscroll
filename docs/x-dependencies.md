@@ -105,10 +105,11 @@ whose handle matches the URL counts.
   photos (it stays while they scroll), in a photo's link box, or in a video's wrapper; the media of a quoted post
   are skipped.
 - **Facade**: X's Like saves the work as Liked; Bookmark saves it as Later only if it is not in the library yet;
-  Follow saves the artist as Watching (the open artist, or the one in a user row / hover card). Unlike, removing a
-  bookmark and unfollowing change nothing. The extension never clicks X's buttons itself. A save of anything but
-  the open post or artist (a Like in the home feed) is confirmed with a toast in the top right corner. Unlike,
-  removing a bookmark and a confirmed unfollow show a grey "↺ … on X" toast: "library unchanged".
+  Follow saves the artist as Watching (the open artist, or the one in a user row / hover card). Unlike moves a Liked
+  work back to Later (any other status stays); removing a bookmark and unfollowing change nothing. The extension
+  never clicks X's buttons itself. Every save is confirmed with a toast in the top right corner ("· already in
+  library" when nothing changed); an unlike that changes nothing, removing a bookmark and a confirmed unfollow show a
+  grey "↺ … on X" toast: "library unchanged".
 - **Hotkeys** yield to X's own shortcuts (`L` like, `N` new post, …): a key is the extension's only when it has
   something to act on (the open work, the artist, `N` on a queued work). Shift+←/→ are always the queue's.
 - Quoted posts are not handled: a quote's Later / Like belongs to the quoting post.

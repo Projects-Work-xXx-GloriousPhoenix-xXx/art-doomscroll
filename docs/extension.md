@@ -210,7 +210,7 @@ Pixiv page                                          Extension
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
 | `components/panel/` | Panel UI: renders state, forwards clicks to `toggle*` actions |
-| `components/toast/` | `showToast(input)`: notifications in the top right corner (own shadow root, up to 3, 3.5 s, hover keeps them); `utils/toasts.ts` builds a work's |
+| `components/toast/` | `showToast(input)`: notifications in the top right corner (own shadow root, newest at the bottom, up to 3, same key replaces); `utils/toasts.ts`: a work's toast, and `setOpenWorkStatus` / `setOpenArtistStatus` (facade on the open page, with a toast) |
 | `components/quick-button/` | `createQuickButton(label, onClick)` → `{ element, markSaved, setStatus }`: small button in its own shadow root, with undo |
 
 Actions:
@@ -438,12 +438,15 @@ Capture-phase click listener on `document`; Pixiv's own action still happens (no
   (`rgb(255, 64, 96)` = bookmarked). The listener runs in the capture phase, before Pixiv, so it sees the state
   before the click.
 - Requests are fire-and-forget; failures are logged to the page console as `[art-doomscroll] facade: ...`.
-- **Toasts**: a save of a work or artist that is not the open one (a carousel on Pixiv, any post or user row on X)
-  has no panel to show it, so a toast in the top right corner confirms it: "♥ Liked", "⏱ Queued", "★ Now following"
-  with the thumbnail or avatar, the title and the artist, in the panel's status colors ("Already in library · …" for a
-  bookmark on a saved work, "⚠ Not saved" on failure). Saves of the open work or artist show in the panel instead.
-  On X, taking an action back (unlike, remove bookmark, confirmed unfollow) shows a grey "↺ Unliked on X" toast with
-  "library unchanged", for any post or artist: the library is never changed by it.
+- **Toasts**: every action taken with the site's own buttons is confirmed with a toast in the top right corner:
+  "♥ Liked", "⏱ Queued", "★ Now following" with the thumbnail or avatar, the title and the artist, in the panel's
+  status colors ("♥ Liked · already in library" when nothing changed, "⚠ Not saved" on failure). On the open work or
+  artist too; on Pixiv only when its status changed (the panel's own Like clicks Pixiv's bookmark and must not toast),
+  on X always (liking again after an unlike, which kept the library, says "· already in library"). On X, an unlike moves a Liked work back to Later ("⏱ Queued"); an unlike of a work that is not Liked, removing a
+  bookmark and a confirmed unfollow change nothing and show a grey "↺ Unliked on X" toast with "library unchanged".
+- **Toast stack**: newest at the bottom, at most 3; a fourth pushes the oldest (top) out at once. A toast about the
+  same work or artist replaces the earlier one (like, unlike, like leaves one toast). 3.5 s each; hovering keeps one,
+  a click closes it.
 - Signed out, the facade does nothing; Pixiv's bookmark and Follow still work.
 
 ## Cards (Later buttons)
@@ -652,7 +655,7 @@ and assumption, with a triage table: [x-dependencies.md](x-dependencies.md).
   artist. It waits for X to render the page (up to 10 s).
 - **Later buttons** in the top left corner of the media of posts anywhere on X, as on Pixiv (`utils/x/cards.ts`).
 - **Facade** (`utils/x/facade.ts`): X's Like → the work Liked; Bookmark → Later if not in the library yet; Follow →
-  the artist Watching (also in "Who to follow" rows and hover cards). Undoing them on X changes nothing. The
+  the artist Watching (also in "Who to follow" rows and hover cards). Unlike moves a Liked work back to Later; removing a bookmark and unfollowing change nothing. The
   extension does not click X's buttons (no bookmark sync as on Pixiv).
 - **Queue** on X goes through `x.com/i/status/<id>` (the X queue is separate from Pixiv's).
 

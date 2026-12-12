@@ -1,14 +1,15 @@
 // X's own buttons also save (docs/x-dependencies.md, "Facade"): Like → the work Liked; Bookmark → the work Later
-// unless it is already in the library; Follow → the artist Watching. Undoing them on X (unlike, remove bookmark,
-// unfollow) changes nothing here, as on Pixiv, but a toast says it was taken back and the library is unchanged.
+// unless it is already in the library; Follow → the artist Watching. Unlike moves a Liked work back to Later (any
+// other status stays). Removing a bookmark and unfollowing change nothing here, but a toast says the library is
+// unchanged.
 // No undo is recorded (it would not undo X's like or bookmark).
-// A save of a work or artist other than the open one (no panel shows it) is confirmed with a toast.
-import { queueArtist, queueWork, setArtistStatus, setWorkStatus } from '@/utils/actions';
+// Every action is confirmed with a toast, on the open work or artist too.
+import { lookupLibrary, queueArtist, queueWork } from '@/utils/actions';
 import type { WorkPayload } from '@/utils/pixiv/api';
 import { currentArtist, getState } from '@/utils/state';
 import { postOf } from '@/utils/x/api';
 import { showToast } from '@/components/toast/toast';
-import { artistLine, workToast, workUndoneToast } from '@/utils/toasts';
+import { artistLine, setOpenArtistStatus, setOpenWorkStatus, workToast, workUndoneToast } from '@/utils/toasts';
 
 const LIKE_SELECTOR = '[data-testid="like"]';
 const BOOKMARK_SELECTOR = '[data-testid="bookmark"]';
@@ -55,7 +56,7 @@ export function handleFacadeClick(e: MouseEvent) {
     const unlike = e.target.closest(UNLIKE_SELECTOR);
     if (unlike) {
         const post = postOf(unlike);
-        if (post?.isWork) showToast(workUndoneToast(post.work, 'Unliked on X'));
+        if (post?.isWork) trackUnlike(post.work);
         return;
     }
 
@@ -81,6 +82,7 @@ export function handleFacadeClick(e: MouseEvent) {
         pendingUnfollow = null;
         if (Date.now() - at > CONFIRM_WAIT_MS) return;
         showToast({
+            key: artist ? `artist:${artist.externalId}` : undefined,
             kind: 'undone', icon: '↺', heading: 'Unfollowed on X', avatar: true,
             title: artist ? artist.displayName ?? artist.handle : undefined,
             subtitle: artist ? `${artistLine(artist) ?? ''} · library unchanged`.replace(/^ · /, '') : 'Library unchanged',
@@ -92,8 +94,7 @@ export function handleFacadeClick(e: MouseEvent) {
 function trackWork(work: WorkPayload, button: 'like' | 'bookmark') {
     const s = getState();
     if (work.externalId === s.work?.externalId) {
-        if (button === 'like') setWorkStatus('Liked', 'site');
-        else if (s.save.kind !== 'saved') setWorkStatus('Queued', 'site');
+        setOpenWorkStatus(button === 'like' ? 'Liked' : undefined, true);
         return;
     }
     // A bookmark sends no status: the API queues a new work and keeps the status of a saved one.
@@ -106,16 +107,39 @@ function trackWork(work: WorkPayload, button: 'like' | 'bookmark') {
         });
 }
 
+// Unlike: a Liked work goes back to Later; otherwise (Queued, Disliked, not saved) the library is unchanged.
+function trackUnlike(work: WorkPayload) {
+    const s = getState();
+    if (work.externalId === s.work?.externalId) {
+        if (s.save.kind === 'saved' && s.save.status === 'Liked') setOpenWorkStatus('Queued', true);
+        else showToast(workUndoneToast(work, 'Unliked on X'));
+        return;
+    }
+    lookupLibrary('X', [work.externalId], [])
+        .then(async ({ works }) => {
+            if (works[work.externalId]?.status !== 'Liked') {
+                showToast(workUndoneToast(work, 'Unliked on X'));
+                return;
+            }
+            const result = await queueWork(work, 'Queued', 'site');
+            showToast(workToast(work, result.status, true));
+        })
+        .catch((err) => {
+            console.warn('[art-doomscroll] facade: failed to unlike work', err);
+            showToast({ kind: 'error', title: 'Not changed', subtitle: String(err) });
+        });
+}
+
 function trackFollow(userId: string, button: Element) {
     if (userId === currentArtist(getState())?.artist.externalId) {
-        setArtistStatus('Watching', 'site');
+        setOpenArtistStatus('Watching', true);
         return;
     }
     const artist = artistFromBox(userId, button.closest(USER_BOX_SELECTOR));
     if (!artist) return;
     queueArtist('X', artist, 'Watching', 'site')
         .then((result) => showToast({
-            kind: 'artist', status: result.status, changed: true,
+            key: `artist:${artist.externalId}`, kind: 'artist', status: result.status, changed: true,
             title: artist.displayName ?? artist.handle, subtitle: artistLine(artist), imageUrl: artist.avatarUrl,
         }))
         .catch((err) => {

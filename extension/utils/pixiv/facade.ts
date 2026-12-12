@@ -1,10 +1,10 @@
-import { queueArtist, queueWork, setArtistStatus, setWorkStatus } from '@/utils/actions';
+import { queueArtist, queueWork } from '@/utils/actions';
 import { fetchArtist, fetchWork, getArtworkId } from '@/utils/pixiv/api';
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
 import { currentArtist, getState } from '@/utils/state';
 import { onLibraryChange } from '@/utils/library-events';
 import { showToast } from '@/components/toast/toast';
-import { artistLine, workToast } from '@/utils/toasts';
+import { artistLine, setOpenArtistStatus, setOpenWorkStatus, workToast } from '@/utils/toasts';
 
 // Pixiv DOM: analytics attributes, more stable than generated classes. May break on Pixiv redesigns.
 const BOOKMARK_SELECTOR = 'button.gtm-main-bookmark';
@@ -17,7 +17,7 @@ export function handleFacadeClick(e: MouseEvent) {
     if (getState().signedOut) return;
 
     if (e.target.closest(BOOKMARK_SELECTOR)) {
-        setWorkStatus('Liked', 'site');
+        setOpenWorkStatus('Liked');
         return;
     }
 
@@ -38,10 +38,10 @@ export function handleFacadeClick(e: MouseEvent) {
 
 function trackWork(id: string, status: WorkStatus) {
     if (id === getState().work?.externalId) {
-        setWorkStatus(status, 'site');
+        setOpenWorkStatus(status);
         return;
     }
-    // Not the open work (a carousel): the panel does not show it, a toast does.
+    // Not the open work (a carousel): the panel does not show it.
     fetchWork(id)
         .then(async (work) => {
             const result = await queueWork(work, status, 'site');
@@ -55,14 +55,14 @@ function trackWork(id: string, status: WorkStatus) {
 
 function trackArtist(userId: string, status: ArtistStatus) {
     if (userId === currentArtist(getState())?.artist.externalId) {
-        setArtistStatus(status, 'site');
+        setOpenArtistStatus(status);
         return;
     }
     fetchArtist(userId)
         .then(async (artist) => {
             const result = await queueArtist('Pixiv', artist, status, 'site');
             showToast({
-                kind: 'artist', status: result.status, changed: true,
+                key: `artist:${artist.externalId}`, kind: 'artist', status: result.status, changed: true,
                 title: artist.displayName ?? artist.handle, subtitle: artistLine(artist), imageUrl: artist.avatarUrl,
             });
         })

@@ -1,18 +1,22 @@
-// Notifications in the top right corner for saves that the panel does not show: the site's own buttons (facade) on
-// a work or an artist that is not the open one, e.g. a Like in X's home feed. "♥ Liked", "⏱ Queued",
+// Notifications in the top right corner for what the site's own buttons (facade) did: "♥ Liked", "⏱ Queued",
 // "★ Now following" with the work's thumbnail or the artist's avatar and name. Own shadow root, like quick buttons.
+// Newest at the bottom, at most MAX_TOASTS: a new one pushes the oldest (top) out at once. A toast with the same key
+// (the same work or artist) replaces the earlier one, so liking and unliking a post leaves one toast, the last.
 // "undone": the site's action was taken back (an unlike); the library keeps what it had, and the toast says so.
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
 import styles from './toast.css?inline';
 
-export type ToastInput =
+export type ToastInput = (
     | { kind: 'work'; status: WorkStatus; changed: boolean; title?: string; subtitle?: string; imageUrl?: string }
     | { kind: 'artist'; status: ArtistStatus; changed: boolean; title?: string; subtitle?: string; imageUrl?: string }
     | { kind: 'error'; title: string; subtitle?: string }
-    | { kind: 'undone'; icon: string; heading: string; avatar?: boolean; title?: string; subtitle?: string; imageUrl?: string };
+    | { kind: 'undone'; icon: string; heading: string; avatar?: boolean; title?: string; subtitle?: string; imageUrl?: string }
+) & { key?: string };
 
 const SHOW_MS = 3500;
 const MAX_TOASTS = 3;
+const LEAVE_MS = 200;
+const PUSHED_OUT_MS = 100;
 
 const WORK_TEXT: Record<WorkStatus, [string, string]> = {
     Liked: ['♥', 'Liked'],
@@ -58,8 +62,8 @@ export function showToast(input: ToastInput) {
     } else {
         toast.dataset.status = input.status;
         [icon, heading] = input.kind === 'work' ? WORK_TEXT[input.status] : ARTIST_TEXT[input.status];
-        // Saved before with this status (a bookmark on a liked work): say so instead of a change.
-        if (!input.changed) heading = `Already in library · ${input.kind === 'work' ? input.status : heading}`;
+        // Saved before with this status (a like again after an unlike on X): say so instead of a change.
+        if (!input.changed) heading = `${heading} · already in library`;
     }
 
     if (input.kind !== 'error' && input.imageUrl) {
@@ -100,8 +104,13 @@ export function showToast(input: ToastInput) {
     toast.append(text);
 
     const list = container();
-    list.prepend(toast);
-    while (list.children.length > MAX_TOASTS) list.lastElementChild?.remove();
+    const active = () => [...list.children].filter((t) => !t.classList.contains('leaving')) as HTMLElement[];
+    if (input.key) {
+        toast.dataset.key = input.key;
+        active().filter((t) => t.dataset.key === input.key).forEach((t) => t.remove());
+    }
+    list.append(toast);
+    for (const old of active().slice(0, -MAX_TOASTS)) dismiss(old, PUSHED_OUT_MS);
 
     let timer = setTimeout(() => dismiss(toast), SHOW_MS);
     toast.addEventListener('mouseenter', () => clearTimeout(timer));
@@ -109,8 +118,9 @@ export function showToast(input: ToastInput) {
     toast.addEventListener('click', () => dismiss(toast));
 }
 
-function dismiss(toast: HTMLElement) {
+function dismiss(toast: HTMLElement, ms = LEAVE_MS) {
     if (!toast.isConnected || toast.classList.contains('leaving')) return;
+    toast.style.transitionDuration = `${ms}ms`;
     toast.classList.add('leaving');
-    setTimeout(() => toast.remove(), 200);
+    setTimeout(() => toast.remove(), ms);
 }
