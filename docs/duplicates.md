@@ -156,22 +156,27 @@ entry.
   shows under each of its statuses). Each item carries `sources` (the main first) and `conflict`. A merged artist's
   profiles, work count and previews cover all its artists; `?artistId=` on `/works` takes the artist's group.
   Stats count groups (the main's status).
+- **Split:** `POST /works/{id}/split` (`/artists/{id}/split`) takes one entry out of its group, with its status; if
+  it was the main, the rest gets a new main; one entry left is no group. Logged as `WorkSplit` / `ArtistSplit` with
+  every entry's group before, so `DELETE /me/merges/{id}` undoes it like a merge (and step 2 can count a split as a
+  "not same"). Unlike undoing an old merge, it does not depend on what was merged since.
 - **Code:** `Shared/LibraryGroups.cs` (main choice, repair), `Shared/WorkUrl.cs` (a pasted Pixiv or X link →
-  platform and id), `Features/Merges/` (`MergeWorks`, `MergeArtists`, `UndoMerge`, `ListConflicts`),
+  platform and id), `Features/Merges/` (`MergeWorks`, `MergeArtists`, `SplitWork`, `SplitArtist`, `UndoMerge`,
+  `ListConflicts`),
   `Features/Works/FindWork.cs`.
 
 **Ways in.** On the site: **Report duplicate** on a Library tile (click the other tile in the grid, or paste the
 link of the other copy; it must be in my library), **Merge with…** in an artist's menu (pick by name). In the
 extension: **⧉** in the panel (paste the link of the other copy; an unsaved open work is saved with its status
-first). Undo right after the merge (on the site a notice, in the extension the undo bar); the Conflicts page when the
-statuses differ. Confirm Duplicates in the panel comes with step 3.
+first). Undo right after the merge (on the site a notice, in the extension the undo bar); later, **Split off** in the
+same places: ⧉ on a merged tile lists its copies, an artist's menu "Merged artists…", the panel's ⧉ "Merged with".
+The Conflicts page when the statuses differ. Confirm Duplicates in the panel comes with step 3.
 
 **Known limits.**
 
 - Export and import do not carry groups: an imported library has no merges.
 - A source removed and saved again comes back on its own, not into its old group.
 - A work in my library only: a link to a work I have not saved is not found (step 2 adds the catalog).
-- No split of one source out of a group other than Undo of the merge that joined it, or removing the source.
 
 ## Decisions
 
@@ -227,5 +232,4 @@ Watching and Seen. This happens on my own merge and, more often, on a catalog me
 ## Open questions
 
 - Conflicts: whether a default (the stronger status) can be applied to all at once.
-- Split: taking one source out of a merged work without undoing the whole merge.
 - Possible duplicates from text: whether to ship it before hashes (a step 1.5) or with them in step 3.

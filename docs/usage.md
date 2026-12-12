@@ -55,7 +55,8 @@ On a Pixiv artwork page, or an X post with a picture or a video, a panel appears
 - **In library ›** appears once the artist is saved and opens their works on the site.
 - **⧉** (next to ⌨) reports a duplicate: the same work you saved elsewhere, say this X post on Pixiv. Paste the link
   of the other copy, **Find**, **Merge**: they become one work in your library (the other copy must be saved
-  already; this one is saved with its status if it is not). **Undo** splits them again.
+  already; this one is saved with its status if it is not). **Undo** splits them again. On a work already merged,
+  ⧉ shows what it is merged with, each with **Split off**.
 
 ## Hotkeys
 
@@ -134,7 +135,8 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   the last change (when you liked it) or by artist; the choice is remembered.
 - **Duplicates:** saved the same work twice (on Pixiv and on X)? **⧉** on its tile, then click the other copy (search
   or go to another page if it is not in sight; or **Paste a link** to it), **Merge**: they become one tile, with an icon per platform next to the artist. Artists: **⋯ → Merge with…** and pick
-  the other one by name. Only your library changes, and **Undo** is offered right after. If the two had different
+  the other one by name. Only your library changes, and **Undo** is offered right after. Later, **⧉** on a merged
+  tile (or **⋯ → Merged artists…**) lists the copies: **Split off** takes one out again. If the two had different
   statuses, the tile says **Conflict** and **Conflicts** appears in the top bar: pick the status to keep.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
   shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note

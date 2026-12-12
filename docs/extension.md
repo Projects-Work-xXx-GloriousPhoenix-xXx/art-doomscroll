@@ -345,7 +345,10 @@ step 1; `utils/merge.ts`): a field for the link of the other copy and **Find**.
   with which copy and whether the statuses now differ (then: Conflicts on the site).
 - **Undo** (the undo bar, `Ctrl+Z`): `undoMerge` (`DELETE /me/merges/{id}`); a work saved only for the merge is
   removed again.
-- The box closes on ⧉, Escape, a merge, or when the panel moves to another work.
+- **Merged with:** for a saved open work the box first asks `findWork` with the work's own link and lists its other
+  copies (platform, status) with **Split off** (`splitWork`, `POST /works/{id}/split`); a toast "⧉ Split off" and
+  Undo (`undoMerge`) as for a merge.
+- The box closes on ⧉, Escape, a merge or a split, or when the panel moves to another work.
 - Keys typed into the field stop there (`stopPropagation` on key events): X's own shortcuts (L likes) must not see
   them. The panel's hotkeys check the real target (`composedPath()[0]`), since outside the shadow root the event's
   target is the host.
@@ -361,6 +364,7 @@ left to the page.
 |---|---|
 | status A → B | `PATCH` back to A |
 | merge (Report duplicate) | `DELETE /me/merges/{id}`; a work saved for the merge is removed at once |
+| split (Split off) | `DELETE /me/merges/{id}` |
 | new entry (`isNew`) | `DELETE` at once |
 | removal | the pending `DELETE` is dropped: same id, dates and note; the state shows it saved again |
 
@@ -659,7 +663,8 @@ Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [ap
 | `importLibrary` | `POST /me/import?dryRun=…` with a file in the export format |
 | `findWork` | `GET /works/find?url=`; 400 and 404 come back as `notLink` / `notSaved`, not as errors |
 | `mergeWorks` | `POST /me/merges/works` |
-| `undoMerge` | `DELETE /me/merges/{id}` |
+| `splitWork` | `POST /works/{id}/split` |
+| `undoMerge` | `DELETE /me/merges/{id}` (a merge or a split) |
 
 All API handlers go through `apiFetch`, which throws `ApiError` (`API {status}: {body}`) on non-2xx responses and
 `NotSignedInError` without a session; the caller catches it and sets `error` state or `signedOut`.
