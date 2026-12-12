@@ -3,6 +3,8 @@ import { fetchArtist, fetchWork, getArtworkId } from '@/utils/pixiv/api';
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
 import { currentArtist, getState } from '@/utils/state';
 import { onLibraryChange } from '@/utils/library-events';
+import { showToast } from '@/components/toast/toast';
+import { artistLine, workToast } from '@/utils/toasts';
 
 // Pixiv DOM: analytics attributes, more stable than generated classes. May break on Pixiv redesigns.
 const BOOKMARK_SELECTOR = 'button.gtm-main-bookmark';
@@ -39,9 +41,16 @@ function trackWork(id: string, status: WorkStatus) {
         setWorkStatus(status, 'site');
         return;
     }
+    // Not the open work (a carousel): the panel does not show it, a toast does.
     fetchWork(id)
-        .then((work) => queueWork(work, status, 'site'))
-        .catch((err) => console.warn('[art-doomscroll] facade: failed to save work', err));
+        .then(async (work) => {
+            const result = await queueWork(work, status, 'site');
+            showToast(workToast(work, result.status, true));
+        })
+        .catch((err) => {
+            console.warn('[art-doomscroll] facade: failed to save work', err);
+            showToast({ kind: 'error', title: 'Not saved', subtitle: String(err) });
+        });
 }
 
 function trackArtist(userId: string, status: ArtistStatus) {
@@ -50,8 +59,17 @@ function trackArtist(userId: string, status: ArtistStatus) {
         return;
     }
     fetchArtist(userId)
-        .then((artist) => queueArtist('Pixiv', artist, status, 'site'))
-        .catch((err) => console.warn('[art-doomscroll] facade: failed to save artist', err));
+        .then(async (artist) => {
+            const result = await queueArtist('Pixiv', artist, status, 'site');
+            showToast({
+                kind: 'artist', status: result.status, changed: true,
+                title: artist.displayName ?? artist.handle, subtitle: artistLine(artist), imageUrl: artist.avatarUrl,
+            });
+        })
+        .catch((err) => {
+            console.warn('[art-doomscroll] facade: failed to save artist', err);
+            showToast({ kind: 'error', title: 'Artist not saved', subtitle: String(err) });
+        });
 }
 
 function findCardWorkId(el: Element): string | null {
