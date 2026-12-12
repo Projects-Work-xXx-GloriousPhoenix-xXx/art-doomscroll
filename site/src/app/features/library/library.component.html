@@ -151,6 +151,7 @@
                     <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
                 }
                 <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
+                <app-media-badge class="media-badge" [type]="work.mediaType" />
             </a>
             @if (removing) {
                 <div class="removed" [style.--undo-seconds]="undoSeconds + 's'">

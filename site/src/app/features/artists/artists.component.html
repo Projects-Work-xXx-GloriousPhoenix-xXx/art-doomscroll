@@ -103,6 +103,7 @@
                         @if (work.thumbnailUrl | proxiedImage; as src) {
                             <img [src]="src" alt="" loading="lazy" />
                         }
+                        <app-media-badge class="media-badge" [type]="work.mediaType" compact />
                     </a>
                 }
             </div>
