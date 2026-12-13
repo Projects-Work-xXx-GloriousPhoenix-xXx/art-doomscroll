@@ -276,3 +276,8 @@
 // The handle and, for a merged artist, the profile icons (app-source-icons), on one line.
 .handle-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .handle-line .handle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+// Select (bulk actions): the whole row picks; the check takes the menu's place (.select-check is global).
+.row.selecting { cursor: pointer; }
+.row.selected { background: #16233a; box-shadow: inset 3px 0 0 #3b82f6; }
+.row.selected:hover { background: #1a2a45; }

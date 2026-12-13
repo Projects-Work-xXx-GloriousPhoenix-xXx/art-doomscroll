@@ -19,6 +19,32 @@ body {
 }
 .toolbar-end { display: flex; align-items: center; gap: 8px; }
 
+// Select (bulk actions, Library and Artists): the toolbar button and the check on a picked tile or row.
+.select-button {
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid #333;
+    border-radius: 999px;
+    background: #1f1f1f;
+    color: #ccc;
+    font: inherit;
+    cursor: pointer;
+}
+.select-button:hover { background: #2a2a2a; color: #fff; }
+.select-button.active { border-color: #3b82f6; background: #1e3a5f; color: #fff; }
+.select-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: transparent;
+}
+.selected .select-check { border-color: #3b82f6; background: #3b82f6; color: #fff; }
+
 // Phones: the tabs, refresh and search flow as one wrapping row (display: contents), so refresh follows the last
 // tab (Group on the Library page) and the search box takes a line of its own at full width.
 @media (max-width: 600px) {

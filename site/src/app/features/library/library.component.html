@@ -44,6 +44,7 @@
         </div>
     </div>
     <div class="toolbar-end">
+        <button type="button" class="select-button" [class.active]="selection.active()" [attr.aria-pressed]="selection.active()" title="Select works to change or remove many at once" (click)="selection.active() ? selection.stop() : startSelecting()">Select</button>
         <app-refresh-button label="Refresh library" [loading]="works.isLoading()" (refresh)="refresh()" />
         <app-search-box placeholder="Search title or artist" [value]="q()" (queryChange)="onSearch($event)" />
     </div>
@@ -62,6 +63,12 @@
 
 @if (actionError(); as message) {
     <p class="action-error" role="alert">{{ message }}</p>
+}
+@for (batch of removals.bulk(); track batch.key) {
+    <p class="merge-notice" role="status">
+        <span>{{ batch.count === 1 ? '1 work' : batch.count + ' works' }} will be removed.</span>
+        <button type="button" title="Undo (Ctrl+Z)" (click)="removals.undoBulk(batch.key)">Undo</button>
+    </p>
 }
 @if (lastMerge(); as merge) {
     <p class="merge-notice" role="status">
@@ -163,13 +170,29 @@
     <p class="state">Loading…</p>
 }
 
+@if (selection.active()) {
+    <app-bulk-bar
+        [count]="selection.count()"
+        [actions]="bulkActions"
+        [allOnPage]="selection.allOf(onScreen())"
+        hint="Click works to select · Shift+click for a range"
+        removeTitle="Remove the selected works from the library"
+        (setStatus)="bulkStatus($event)"
+        (remove)="bulkRemove()"
+        (selectPage)="selection.togglePage(onScreen())"
+        (clear)="selection.clear()"
+        (done)="selection.stop()"
+    />
+}
+
 <!-- A work tile: the list and the similar results. -->
 <ng-template #tile let-work>
     @let removing = removals.ids().has(work.id);
     @let picking = pickingFor();
-    <li class="tile" [class.removing]="removing" [class.pickable]="picking && picking.id !== work.id" [class.picked-from]="picking?.id === work.id">
+    @let selected = selection.has(work.id);
+    <li class="tile" [class.selecting]="selection.active() && !removing" [class.selected]="selected" [class.removing]="removing" [class.pickable]="picking && picking.id !== work.id" [class.picked-from]="picking?.id === work.id">
         <div class="thumb-box">
-            <a class="thumb" [href]="work.url" target="_blank" rel="noopener" [attr.tabindex]="removing ? -1 : null" (click)="onTileClick($event, work)">
+            <a class="thumb" [href]="work.url" target="_blank" rel="noopener" [attr.tabindex]="removing ? -1 : null" [attr.aria-pressed]="selection.active() ? selected : null" (click)="onTileClick($event, work)">
                 @if (work.thumbnailUrl | proxiedImage; as src) {
                     <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
                 }
@@ -179,8 +202,13 @@
                     <span class="status-badge" [attr.data-status]="work.status">{{ work.status }}</span>
                 }
                 <app-media-badge class="media-badge" [type]="work.mediaType" />
+                @if (selection.active() && !removing) {
+                    <span class="select-check" aria-hidden="true">
+                        <svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </span>
+                }
             </a>
-            @if (!removing && duplicates.works().has(work.id)) {
+            @if (!removing && !selection.active() && duplicates.works().has(work.id)) {
                 <a class="duplicate-badge" routerLink="/duplicates" title="Looks like another work in your library: answer on the Duplicates page">⧉ Duplicate?</a>
             }
             @if (removing) {
@@ -189,7 +217,7 @@
                     <button type="button" class="undo" title="Undo (Ctrl+Z)" (click)="undoRemove(work)">Undo</button>
                     <span class="countdown"></span>
                 </div>
-            } @else {
+            } @else if (!selection.active()) {
                 <div class="actions">
                     @for (action of actions; track action.status) {
                         <button

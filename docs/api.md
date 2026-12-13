@@ -11,6 +11,9 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 │                                                           sources (the merged artists, main first) and conflict
 ├── GET    /artists/similar                      [done]     similar results for ?search (pg_trgm): typos, other spellings
 │                                                           same filters as GET /artists, best first, not paged (?limit, default 20)
+├── PATCH  /artists/status                       [done]     bulk: { artistIds, status } → { updated }, each a whole merged artist
+├── POST   /artists/delete                       [done]     bulk: { artistIds } → { removed }, as DELETE /artists/{id}?group=true
+│                                                           (at most 500 ids; ids not in my library are skipped)
 ├── GET    /artists/{id}                         [done]     artist card: profiles, my library entry (or null), my work counts
 ├── PATCH  /artists/{id}/status                  [done]     change status (Queued / Watching / Seen)
 ├── PATCH  /artists/{id}/note                    [done]     set or clear my note on artist (null or empty clears, max 1024 chars)
@@ -42,6 +45,9 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /works/look-alikes/not-same           [done]     {url, otherId}: my no vote on the pair; 404 if the open work
 │                                                           is not in the catalog or otherId not in my library
 ├── GET    /works/similar                        [done]     similar results for ?search (pg_trgm), as GET /artists/similar
+├── PATCH  /works/status                         [done]     bulk: { workIds, status } → { updated }, each a whole merged work
+├── POST   /works/delete                         [done]     bulk: { workIds } → { removed }, as DELETE /works/{id}?group=true
+│                                                           (at most 500 ids; ids not in my library are skipped)
 ├── GET    /works/{id}                           [done]     work card: my library entry (or null), artist
 ├── POST   /works/{id}/split                     [done]     take this copy out of its merged work → { mergeId } (undo: DELETE /me/merges/{id});
 │                                                           409 if not merged

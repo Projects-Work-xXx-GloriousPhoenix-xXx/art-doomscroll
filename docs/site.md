@@ -339,6 +339,15 @@ Only the button creates an account.
   - **Ctrl/Cmd+Z** (not in a field) undoes the latest removal still waiting, on this page and on the Artists page;
     repeated, the one before. Status changes have no hotkeys: the letters are the tabs'.
   - The same applies to the similar results.
+- **Select (bulk actions):** the **Select** button in the toolbar (shared: `shared/selection.ts`,
+  `shared/bulk-bar/`, styles `.select-button` and `.select-check` in `styles.scss`). While it is on, a click on a
+  tile picks it instead of opening it (a check in the corner, a blue outline), Shift+click picks the range from the
+  last click on the page; the tile's hover buttons and ⧉ Duplicate? are hidden. The picks are kept by id across pages,
+  tabs and searches. A bar sticks to the bottom: "N selected", **Select page** / **Unselect page**, **Clear**, ♥ Like,
+  ⏱ Later, ✕ Dislike, **Remove**, **Done** (or Escape). A status changes the tiles at once and sends one
+  `PATCH /works/status`; Remove dims the tiles and sends one `POST /works/delete` after the Undo time, with a notice
+  "N works will be removed · Undo" (the picks may be on other pages); Undo on any of its tiles or Ctrl+Z undoes the
+  whole batch (`PendingRemovals.scheduleMany`). The picks are cleared after an action; Select stays on.
 - **Merged works** ([duplicates.md](duplicates.md#step-1-groups-in-my-library)): one tile per merged work (the
   main's thumbnail and title), with a small round icon per source at the end of the artist line (`app-source-icons`: P on
   Pixiv blue, the X logo on black; each opens that copy; the main, which the tile opens, comes first; more than 3
@@ -379,6 +388,9 @@ Only the button creates an account.
 - **Remove from artists:** Undo as on the Library page (the avatar and name dim; the status, previews, count and menu
   give way to **Undo** in the same row, so its height stays; the time left runs along the bottom edge). `DELETE /artists/{id}` removes only the library entry for the artist: the works stay in the Library.
   A merged artist is removed whole (`?group=true`).
+- **Select (bulk actions):** as on the Library page; a click anywhere on a row picks it (its links do not open), the
+  check takes the ⋯ menu's place, a picked row gets a blue edge. The bar has ★ Follow, ⏱ Later, ✓ Seen and Remove
+  (from artists: the works stay); `PATCH /artists/status`, `POST /artists/delete`.
 - **Merged artists:** one row (the main's name and avatar), a round icon per profile on the handle's line (the
   main's first); the count
   and previews cover them all. A **Conflict** badge as on the Library page; a status from the menu settles it.

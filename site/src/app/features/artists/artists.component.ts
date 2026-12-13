@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, Artist, ArtistStatus, MergeResult, Page, Stats } from '../../core/api.models';
@@ -8,6 +8,8 @@ import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
+import { Selection } from '../../shared/selection';
+import { BulkBarComponent } from '../../shared/bulk-bar/bulk-bar.component';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
@@ -30,7 +32,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-artists',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -54,6 +56,9 @@ export default class ArtistsComponent {
     protected readonly noteMax = NOTE_MAX;
     protected readonly undoSeconds = UNDO_MS / 1000;
     protected readonly removals = new PendingRemovals(inject(DestroyRef));
+    // Select: bulk actions on many rows (the bar at the bottom).
+    protected readonly selection = new Selection<Artist>();
+    protected readonly bulkActions = this.actions.map((a) => ({ status: a.status, icon: a.icon, label: a.label }));
     // The artist whose menu is open, and the one whose note is being edited (one at a time).
     protected readonly menuFor = signal<string | null>(null);
     protected readonly editingNote = signal<string | null>(null);
@@ -111,6 +116,12 @@ export default class ArtistsComponent {
         };
     });
 
+    // The rows on screen in their order (the list, or the similar results), for Shift+click and Select page.
+    protected readonly onScreen = computed<Artist[]>(() => {
+        const items = this.shown()?.items ?? [];
+        return items.length > 0 ? items : (this.similar.value() ?? []);
+    });
+
     protected readonly stats = httpResource<Stats>(() => `${environment.apiUrl}/me/stats`);
 
     protected count(status: ArtistStatus | null): number | null {
@@ -127,6 +138,10 @@ export default class ArtistsComponent {
         }
         if (event.key === 'Escape' && this.mergingFrom()) {
             this.mergingFrom.set(null);
+            return;
+        }
+        if (event.key === 'Escape' && this.selection.active()) {
+            this.selection.stop();
             return;
         }
         if (isUndoPress(event)) {
@@ -321,6 +336,58 @@ export default class ArtistsComponent {
         this.refresh();
         void this.conflicts.refresh();
         void this.duplicates.refresh();
+    }
+
+    protected startSelecting(): void {
+        this.menuFor.set(null);
+        this.mergingFrom.set(null);
+        this.editingNote.set(null);
+        this.selection.start();
+    }
+
+    // While selecting, a click anywhere on a row picks it (links on it do not open).
+    protected onRowClick(event: MouseEvent, artist: Artist): void {
+        if (!this.selection.active()) return;
+        event.preventDefault();
+        if (!this.removals.has(artist.id)) this.selection.toggle(artist, event.shiftKey, this.onScreen());
+    }
+
+    // The bar's status buttons: every selected artist gets it (a merged one: all its artists).
+    protected async bulkStatus(status: string): Promise<void> {
+        const artists = [...this.selection.items().values()];
+        if (artists.length === 0) return;
+        const next = status as ArtistStatus;
+        this.actionError.set(null);
+        for (const a of artists) {
+            this.patchArtist(a.id, { status: next, conflict: false, sources: a.sources.map((s) => ({ ...s, status: next })) });
+        }
+        this.selection.clear();
+        try {
+            await this.api.setArtistStatuses(artists.map((a) => a.id), next);
+            if (artists.some((a) => a.conflict)) void this.conflicts.refresh();
+        } catch {
+            this.actionError.set(`Couldn't change ${artists.length === 1 ? 'the artist' : artists.length + ' artists'}. Try again.`);
+            this.artists.reload();
+        }
+        this.stats.reload();
+    }
+
+    // Remove from artists: one request for all of them, after the usual Undo time; the works stay.
+    protected bulkRemove(): void {
+        const ids = this.selection.ids();
+        if (ids.length === 0) return;
+        this.actionError.set(null);
+        this.selection.clear();
+        this.removals.scheduleMany(ids, async (fresh) => {
+            try {
+                await this.api.deleteArtists(fresh);
+                void this.duplicates.refresh();
+                for (const id of fresh) this.dropArtist(id);
+                this.stats.reload();
+            } catch {
+                this.actionError.set(`Couldn't remove ${fresh.length === 1 ? 'the artist' : fresh.length + ' artists'}. Try again.`);
+            }
+        });
     }
 
     protected undoRemove(artist: Artist): void {

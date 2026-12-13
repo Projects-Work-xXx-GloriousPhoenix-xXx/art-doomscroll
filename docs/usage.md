@@ -137,7 +137,9 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
   pages. A tile opens the work on Pixiv or X; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
   8 seconds to undo a removal (**Undo** or `Ctrl+Z`). **Group** splits the pages by the day added, the day of
-  the last change (when you liked it) or by artist; the choice is remembered.
+  the last change (when you liked it) or by artist; the choice is remembered. **Select** lets you pick many tiles
+  (click, `Shift`+click for a range, or **Select page**) and like, queue, dislike or remove them at once; the picks
+  stay while you change pages, tabs or search. `Esc` or **Done** leaves it.
 - **Duplicates:** saved the same work twice (on Pixiv and on X)? **⧉** on its tile, then click the other copy (search
   or go to another page if it is not in sight; or **Paste a link** to it), **Merge**: they become one tile, with an icon per platform next to the artist. Artists: **⋯ → Merge with…** and pick
   the other one by name. Only your library changes, and **Undo** is offered right after. Later, **⧉** on a merged
@@ -153,7 +155,8 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   you disagree.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
   shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note
-  (shown under the name) and removes the artist; their works stay in the Library.
+  (shown under the name) and removes the artist; their works stay in the Library. **Select** works as in the
+  Library: pick rows, then Follow, Later, Seen or Remove them at once.
 - **Search** finds Japanese titles and names from romaji too (`mi` also finds `み`, `ミ`) and suggests similar
   results for typos.
 - **Statistics:** how many works and artists, liked share, a heatmap of the last year (point at a day for its
