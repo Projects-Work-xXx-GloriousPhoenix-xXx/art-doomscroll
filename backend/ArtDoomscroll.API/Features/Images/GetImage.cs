@@ -9,6 +9,8 @@ public static class GetImage
         ["i.pximg.net"] = "https://www.pixiv.net/",
         // X: post images, video posters, avatars; no Referer needed.
         ["pbs.twimg.com"] = null,
+        // Danbooru: post thumbnails (media asset variants).
+        ["cdn.donmai.us"] = "https://danbooru.donmai.us/",
     };
 
     // A GET for an image on an allowed host, with the Referer it needs; null for any other URL. Shared with the image
