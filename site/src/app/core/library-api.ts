@@ -14,6 +14,34 @@ export class LibraryApi {
         return firstValueFrom(this.http.patch(`${this.base}/works/${workId}/status`, { status }));
     }
 
+    // Bulk actions: many tiles at once, each a whole merged work. Returns how many changed (or went).
+    async setWorkStatuses(workIds: string[], status: WorkStatus): Promise<number> {
+        const res = await firstValueFrom(
+            this.http.patch<{ updated: number }>(`${this.base}/works/status`, { workIds, status }),
+        );
+        return res.updated;
+    }
+
+    async deleteWorks(workIds: string[]): Promise<number> {
+        const res = await firstValueFrom(this.http.post<{ removed: number }>(`${this.base}/works/delete`, { workIds }));
+        return res.removed;
+    }
+
+    async setArtistStatuses(artistIds: string[], status: ArtistStatus): Promise<number> {
+        const res = await firstValueFrom(
+            this.http.patch<{ updated: number }>(`${this.base}/artists/status`, { artistIds, status }),
+        );
+        return res.updated;
+    }
+
+    // Their works stay in the library.
+    async deleteArtists(artistIds: string[]): Promise<number> {
+        const res = await firstValueFrom(
+            this.http.post<{ removed: number }>(`${this.base}/artists/delete`, { artistIds }),
+        );
+        return res.removed;
+    }
+
     // A tile is a whole merged work: group removes every source of it.
     deleteWork(workId: string, group = false): Promise<unknown> {
         return firstValueFrom(

@@ -259,3 +259,9 @@ button.group-title:hover { text-decoration: underline; }
 .tile.picked-from .thumb { outline: 2px solid #3b82f6; outline-offset: 2px; }
 .merge-notice.picking { position: sticky; top: 8px; z-index: 5; }
 .merge-notice .plain { margin-left: 0; border-color: transparent; }
+
+// Select (bulk actions): a click picks the tile; the picked ones are outlined and checked (.select-check is global).
+.tile.selecting .thumb { cursor: pointer; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.12s; }
+.tile.selecting .thumb:hover { outline-color: #555; }
+.tile.selected .thumb { outline-color: #3b82f6; }
+.thumb .select-check { position: absolute; right: 8px; bottom: 8px; }

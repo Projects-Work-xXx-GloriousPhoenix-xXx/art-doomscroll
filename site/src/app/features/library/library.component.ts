@@ -11,6 +11,8 @@ import { RouterLink } from '@angular/router';
 import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
+import { Selection } from '../../shared/selection';
+import { BulkBarComponent } from '../../shared/bulk-bar/bulk-bar.component';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
@@ -31,7 +33,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-library',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -72,6 +74,14 @@ export default class LibraryComponent {
     ];
     protected readonly undoSeconds = UNDO_MS / 1000;
     protected readonly removals = new PendingRemovals(inject(DestroyRef));
+    // Select: bulk actions on many tiles (the bar at the bottom).
+    protected readonly selection = new Selection<Work>();
+    protected readonly bulkActions = this.actions.map((a) => ({ status: a.status, icon: a.icon, label: a.label }));
+    // The works on screen in their order (the list, or the similar results), for Shift+click and Select page.
+    protected readonly onScreen = computed<Work[]>(() => {
+        const items = this.shown()?.items ?? [];
+        return items.length > 0 ? items : (this.similar.value() ?? []);
+    });
     // A failed change, shown above the grid until the next action.
     protected readonly actionError = signal<string | null>(null);
     // Report duplicate: the work the dialog is open for; then the merge just made, with its Undo.
@@ -193,6 +203,10 @@ export default class LibraryComponent {
             this.groupMenuOpen.set(false);
             return;
         }
+        if (event.key === 'Escape' && this.selection.active()) {
+            this.selection.stop();
+            return;
+        }
         if (isUndoPress(event)) {
             if (this.removals.undoLast()) event.preventDefault();
             return;
@@ -291,6 +305,11 @@ export default class LibraryComponent {
     // A click on a tile while picking: that tile is the other copy (not the work itself, nor one already merged
     // with it).
     protected onTileClick(event: MouseEvent, work: Work): void {
+        if (this.selection.active()) {
+            event.preventDefault();
+            if (!this.removals.has(work.id)) this.selection.toggle(work, event.shiftKey, this.onScreen());
+            return;
+        }
         const from = this.pickingFor();
         if (!from) return;
         event.preventDefault();
@@ -327,6 +346,49 @@ export default class LibraryComponent {
         this.refresh();
         void this.conflicts.refresh();
         void this.duplicates.refresh();
+    }
+
+    protected startSelecting(): void {
+        this.closeMerge();
+        this.selection.start();
+    }
+
+    // The bar's status buttons: every selected work gets it (a merged one: all its sources), as on a tile.
+    protected async bulkStatus(status: string): Promise<void> {
+        const works = [...this.selection.items().values()];
+        if (works.length === 0) return;
+        const next = status as WorkStatus;
+        this.actionError.set(null);
+        for (const w of works) {
+            this.patchWork(w.id, { status: next, conflict: false, sources: w.sources.map((s) => ({ ...s, status: next })) });
+        }
+        this.selection.clear();
+        try {
+            await this.api.setWorkStatuses(works.map((w) => w.id), next);
+            if (works.some((w) => w.conflict)) void this.conflicts.refresh();
+        } catch {
+            this.actionError.set(`Couldn't change ${works.length === 1 ? 'the work' : works.length + ' works'}. Try again.`);
+            this.works.reload();
+        }
+        this.stats.reload();
+    }
+
+    // Remove: one request for all of them, after the usual Undo time.
+    protected bulkRemove(): void {
+        const ids = this.selection.ids();
+        if (ids.length === 0) return;
+        this.actionError.set(null);
+        this.selection.clear();
+        this.removals.scheduleMany(ids, async (fresh) => {
+            try {
+                await this.api.deleteWorks(fresh);
+                void this.duplicates.refresh();
+                for (const id of fresh) this.dropWork(id);
+                this.stats.reload();
+            } catch {
+                this.actionError.set(`Couldn't remove ${fresh.length === 1 ? 'the work' : fresh.length + ' works'}. Try again.`);
+            }
+        });
     }
 
     protected undoRemove(work: Work): void {

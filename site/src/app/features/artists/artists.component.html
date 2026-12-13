@@ -17,6 +17,7 @@
         }
     </div>
     <div class="toolbar-end">
+        <button type="button" class="select-button" [class.active]="selection.active()" [attr.aria-pressed]="selection.active()" title="Select artists to change or remove many at once" (click)="selection.active() ? selection.stop() : startSelecting()">Select</button>
         <app-refresh-button label="Refresh artists" [loading]="artists.isLoading()" (refresh)="refresh()" />
         <app-search-box placeholder="Search name or handle" [value]="q()" (queryChange)="onSearch($event)" />
     </div>
@@ -24,6 +25,12 @@
 
 @if (actionError(); as message) {
     <p class="action-error" role="alert">{{ message }}</p>
+}
+@for (batch of removals.bulk(); track batch.key) {
+    <p class="merge-notice" role="status">
+        <span>{{ batch.count === 1 ? '1 artist' : batch.count + ' artists' }} will be removed from artists; their works stay.</span>
+        <button type="button" title="Undo (Ctrl+Z)" (click)="removals.undoBulk(batch.key)">Undo</button>
+    </p>
 }
 @if (lastMerge(); as merge) {
     <p class="merge-notice" role="status">
@@ -70,11 +77,27 @@
     <p class="state">Loading…</p>
 }
 
+@if (selection.active()) {
+    <app-bulk-bar
+        [count]="selection.count()"
+        [actions]="bulkActions"
+        [allOnPage]="selection.allOf(onScreen())"
+        hint="Click artists to select · Shift+click for a range"
+        removeTitle="Remove the selected from artists: their works stay in the Library"
+        (setStatus)="bulkStatus($event)"
+        (remove)="bulkRemove()"
+        (selectPage)="selection.togglePage(onScreen())"
+        (clear)="selection.clear()"
+        (done)="selection.stop()"
+    />
+}
+
 <!-- An artist row: the list and the similar results. -->
 <ng-template #row let-artist>
     @let profile = artist.profiles[0];
     @let removing = removals.ids().has(artist.id);
-    <li class="row" [class.removing]="removing" [class.menu-open]="menuFor() === artist.id">
+    @let selecting = selection.active() && !removing;
+    <li class="row" [class.removing]="removing" [class.menu-open]="menuFor() === artist.id" [class.selecting]="selecting" [class.selected]="selection.has(artist.id)" [attr.aria-selected]="selecting ? selection.has(artist.id) : null" (click)="onRowClick($event, artist)">
         <a class="avatar" [href]="profile?.profileUrl" target="_blank" rel="noopener" tabindex="-1">
             @if (profile?.avatarUrl | proxiedImage; as src) {
                 <img [src]="src" alt="" loading="lazy" />
@@ -96,7 +119,7 @@
                     }
                 </div>
             }
-            @if (duplicates.artists().has(artist.id)) {
+            @if (!selection.active() && duplicates.artists().has(artist.id)) {
                 <a class="duplicate-badge" routerLink="/duplicates" title="Looks like another artist in your library: answer on the Duplicates page">⧉ Duplicate?</a>
             }
             @if (artist.note && editingNote() !== artist.id) {
@@ -141,6 +164,11 @@
                 <span class="works none">No works</span>
             }
 
+            @if (selecting) {
+                <span class="select-check" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+            } @else {
             <div class="menu-wrap">
                 <button
                     type="button"
@@ -192,6 +220,7 @@
                     </div>
                 }
             </div>
+            }
         }
 
 
