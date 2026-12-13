@@ -397,7 +397,8 @@ refresh it.
 
 ## Possible duplicates page
 
-`features/duplicates/`: pairs of my library the server thinks are the same (`GET /me/duplicates`), works then
+`features/duplicates/`: pairs of my library the server thinks are the same by titles, names or pictures
+(`GET /me/duplicates`), works then
 artists, best first. Each side as the Library (Artists) shows it: thumbnail, status (or Conflict), title, artist and
 platform icons (`app-source-icons`); under the pair the reason ("Same artist · similar title · posted within 3
 days") and **Same** / **Not same**. An answered pair stays dimmed with what happened and **Undo** (Same: `DELETE

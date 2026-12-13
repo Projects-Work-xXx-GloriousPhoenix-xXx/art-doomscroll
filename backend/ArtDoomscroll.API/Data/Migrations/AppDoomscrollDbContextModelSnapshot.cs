@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212230733_CatalogVotes";
+    public override string LastMigrationId => "20261213094638_ImageHashes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -256,6 +256,37 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("DuplicateVotes");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.ImageMatch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("BId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("DDistance")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PDistance")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BId");
+
+                b.HasIndex("AId", "BId")
+                    .IsUnique();
+
+                b.ToTable("ImageMatches");
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.MergeLog", b =>
@@ -511,14 +542,23 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<long?>("DHash")
+                    .HasColumnType("bigint");
+
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<DateTime?>("HashedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("MediaType")
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
+
+                b.Property<long?>("PHash")
+                    .HasColumnType("bigint");
 
                 b.Property<string>("Platform")
                     .IsRequired()
@@ -543,6 +583,10 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ArtistProfileId");
 
                 b.HasIndex("CatalogGroupId");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("IX_Works_NotHashed")
+                    .HasFilter("\"HashedAt\" IS NULL");
 
                 b.HasIndex("Platform", "ExternalId")
                     .IsUnique();
@@ -601,6 +645,21 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Pair");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.ImageMatch", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.Work", null)
+                    .WithMany()
+                    .HasForeignKey("AId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ArtDoomscroll.API.Entities.Work", null)
+                    .WithMany()
+                    .HasForeignKey("BId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.MergeLog", b =>

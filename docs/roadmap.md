@@ -10,7 +10,7 @@ What is planned, roughly in order. Done features are described in the other docs
   counts as a vote for the shared catalog; every merge is reversible. Steps: groups and personal merges → votes and
   catalog merges → detection. Step 1 is built (merges in my library on the site and in the panel, Conflicts, undo,
   Possible duplicates from titles and names), and step 2 (roles, votes, catalog merges, Moderation); left:
-  step 3 (detection by image hashes, Confirm Duplicates in the panel).
+  Confirm Duplicates in the panel (step 3's picture hashes are built on the server).
 - **More platforms.** X is done ([x-dependencies.md](x-dependencies.md)); next: Danbooru, DeviantArt, ArtStation.
   The extension is built for it ([extension.md](extension.md#adding-a-platform)):
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the

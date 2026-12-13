@@ -98,6 +98,10 @@ builder.Services.AddOptions<AdminOptions>()
 builder.Services.AddOptions<VoteOptions>()
     .Bind(builder.Configuration.GetSection(VoteOptions.SectionName));
 
+builder.Services.AddOptions<HashOptions>()
+    .Bind(builder.Configuration.GetSection(HashOptions.SectionName));
+builder.Services.AddHostedService<ImageHashWorker>();
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddSingleton<HandoffCodes>();

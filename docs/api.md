@@ -261,6 +261,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes), `Google:ClientIds` (validated on startup) and
   `Cors:Origins` (development only: site origins allowed to call the API with credentials).
   `Jwt:SigningKey` lives in User Secrets (production: env var `Jwt__SigningKey`), never in `appsettings.json`.
+- **Picture hashes:** `ImageHashWorker` (background) hashes every catalog work's thumbnail through the `/images`
+  allowlist and stores close pairs in `ImageMatches`; `GET /me/duplicates` includes those whose two works are in my
+  library (docs/duplicates.md, step 3). Settings: `Hashes`.
 - **Votes:** `POST /me/merges/…` (by hand: reported), Same and Not same on `/me/duplicates`, split and undo also
   update my votes on catalog pairs (docs/duplicates.md, step 2); a pair reaching the thresholds (setting `Votes`) is
   merged in the catalog and in every library holding both, `MergeLog.CatalogMergeId` set. `POST /works` of a work

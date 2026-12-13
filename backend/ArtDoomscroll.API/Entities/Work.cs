@@ -20,4 +20,9 @@ public class Work : BaseEntity
     // The catalog group (docs/duplicates.md, step 2): the WorkId of its main work, null for a group of its own. Set by
     // catalog merges, for everyone; my library's own groups are UserWork.GroupId.
     public Guid? CatalogGroupId { get; set; }
+    // Perceptual hashes of the thumbnail (docs/duplicates.md, step 3), by ImageHashWorker: pHash (DCT) and dHash
+    // (gradient), 64 bits each. HashedAt null: not hashed yet; set with null hashes: the thumbnail could not be read.
+    public long? PHash { get; set; }
+    public long? DHash { get; set; }
+    public DateTime? HashedAt { get; set; }
 }
