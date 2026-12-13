@@ -90,6 +90,11 @@
             <a href="https://x.com/i/history/likes#art-doomscroll-import" target="_blank" rel="noopener">Import from X</a>
             — opens X, where the extension scrolls through them (minutes for thousands) and shows what will be added.
         </p>
+        <p class="muted pixiv-import">
+            Favorites on Danbooru?
+            <a href="https://danbooru.donmai.us/posts#art-doomscroll-import" target="_blank" rel="noopener">Import from Danbooru</a>
+            — opens Danbooru, where the extension reads them and shows what will be added.
+        </p>
         @if (exportError()) { <p class="error">{{ exportError() }}</p> }
 
         @if (importFile(); as file) {
