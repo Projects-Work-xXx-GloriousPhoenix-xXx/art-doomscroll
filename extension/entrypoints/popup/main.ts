@@ -122,13 +122,21 @@ function importRow(): HTMLElement {
     return box;
 }
 
+// One-path logos on a 24×24 box (X; ArtStation and DeviantArt from Simple Icons, CC0), the same as on the site.
+const LOGOS: Record<string, string> = {
+    X: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z',
+    ArtStation: 'M0 17.723l2.027 3.505h.001a2.424 2.424 0 0 0 2.164 1.333h13.457l-2.792-4.838H0zm24 .025c0-.484-.143-.935-.388-1.314L15.728 2.728a2.424 2.424 0 0 0-2.142-1.289H9.419L21.598 22.54l1.92-3.325c.378-.637.482-.919.482-1.467zm-11.129-3.462L7.428 4.858l-5.444 9.428h10.887z',
+    DeviantArt: 'M19.207 4.794l.23-.43V0H15.07l-.436.44-2.058 3.925-.646.436H4.58v5.993h4.04l.36.436-4.175 7.98-.24.43V24H8.93l.436-.44 2.07-3.925.644-.436h7.35v-5.993h-4.05l-.36-.438 4.186-7.977z',
+};
+
 // A platform's round icon, as on the site (shared/source-icons): P on Pixiv blue, the X logo on black, a box on
-// Danbooru's dark blue, A in ArtStation's cyan on near-black, D in DeviantArt's green on near-black.
+// Danbooru's dark blue, ArtStation's logo in its cyan and DeviantArt's in its green, both on near-black.
 function platformIcon(platform: string): HTMLElement {
     const icon = document.createElement('span');
     icon.className = 'platform';
     icon.dataset.platform = platform;
-    if (platform === 'X') {
+    const logo = LOGOS[platform];
+    if (logo) {
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
@@ -137,7 +145,7 @@ function platformIcon(platform: string): HTMLElement {
         svg.setAttribute('aria-hidden', 'true');
         const path = document.createElementNS(ns, 'path');
         path.setAttribute('fill', 'currentColor');
-        path.setAttribute('d', 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z');
+        path.setAttribute('d', logo);
         svg.append(path);
         icon.append(svg);
     } else if (platform === 'Danbooru') {
