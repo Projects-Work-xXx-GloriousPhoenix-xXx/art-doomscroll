@@ -161,7 +161,8 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
 - **Search** finds Japanese titles and names from romaji too (`mi` also finds `み`, `ミ`) and suggests similar
   results for typos.
 - **Statistics:** how many works and artists, liked share, a heatmap of the last year (point at a day for its
-  counts), works added per month and your top artists. An import counts as one day.
+  counts), works added per month, your top artists, the platforms your saved copies come from, and which platforms
+  works are saved from together (how many are merged). An import counts as one day.
 - **Refresh** (or `R`) reloads after changes made in the extension.
 
 ## Settings

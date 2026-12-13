@@ -427,7 +427,7 @@ to this page.
 
 `features/stats/` (`/statistics`, the **Statistics** link in the top bar): what the library holds and how it grew. Counts by
 status from `GET /me/stats`, the rest from `GET /me/stats/overview` with the browser's UTC offset (local days). No
-chart library: CSS grid and flex bars.
+chart library: CSS grid and flex bars, an SVG circle for the donut.
 
 - **Tiles:** works, liked share, artists, days collecting (since the first addition), the busiest day.
 - **By status:** a bar split by share for works and for artists; the legend links to the Library or Artists tab.
@@ -436,6 +436,13 @@ chart library: CSS grid and flex bars.
   a day shows its date and counts by status under the chart. Scrolls sideways on narrow screens, opening at the
   recent weeks.
 - **Added per month:** stacked bars (Liked on top), the last 24 months from the first one; hover shows the counts.
+- **Works by platform:** a donut of the saved copies by platform with the total in the middle (a hovered slice or
+  legend row shows its own); the legend gives counts and shares.
+- **Saved from:** an UpSet chart of the platforms works are saved from: a row per set of platforms (dots in the
+  platforms' columns, joined by a line), a bar of its works with the merged part light, the count; hover shows the
+  row under the chart. The title counts merged works. Platform colors are fixed (Pixiv blue `#338ced`, X aqua
+  `#00a888`, Danbooru orange `#e76624`, others gray), checked together for color blindness on the card's `#181818`;
+  a new platform needs a color that passes with them.
 - **Top artists:** the 10 artists with the most works in the library: avatar, name (opens their works in the
   Library), a bar (liked part highlighted), works and liked counts.
 - Refresh button for both requests. Empty library: a short message instead of charts.

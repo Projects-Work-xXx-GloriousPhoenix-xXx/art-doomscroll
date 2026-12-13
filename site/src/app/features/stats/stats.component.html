@@ -131,6 +131,80 @@
         </div>
     </section>
 
+    @if (slices().length) {
+        <section class="card platforms">
+            <div class="platform-shares">
+                <h2>Works by platform <span class="muted">saved copies</span></h2>
+                <div class="donut-row">
+                    <svg class="donut" viewBox="0 0 128 128" role="img" aria-label="Saved copies by platform" (mouseleave)="hoveredSlice.set(null)">
+                        <circle class="donut-track" cx="64" cy="64" [attr.r]="donut.r" />
+                        @for (s of slices(); track s.platform) {
+                            <circle
+                                class="slice"
+                                cx="64"
+                                cy="64"
+                                [attr.r]="donut.r"
+                                [attr.data-platform]="s.platform"
+                                [class.dim]="hoveredSlice() && hoveredSlice() !== s"
+                                [attr.stroke-dasharray]="s.dash"
+                                [attr.stroke-dashoffset]="s.offset"
+                                (mouseenter)="hoveredSlice.set(s)"
+                            >
+                                <title>{{ s.platform }}: {{ s.works | number }} ({{ s.percent | number: '1.0-0' }}%)</title>
+                            </circle>
+                        }
+                        <text class="donut-total" x="64" y="62">{{ (hoveredSlice()?.works ?? copies()) | number }}</text>
+                        <text class="donut-sub" x="64" y="80">{{ hoveredSlice()?.platform ?? 'copies' }}</text>
+                    </svg>
+                    <ul class="legend vertical">
+                        @for (s of slices(); track s.platform) {
+                            <li (mouseenter)="hoveredSlice.set(s)" (mouseleave)="hoveredSlice.set(null)">
+                                <i class="swatch" [attr.data-platform]="s.platform"></i>
+                                <span>{{ s.platform }}</span>
+                                <span class="muted">{{ s.works | number }} · {{ s.percent | number: '1.0-0' }}%</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+
+            <div class="platform-combos">
+                <h2>Saved from <span class="muted">{{ mergedWorks() | number }} merged {{ mergedWorks() === 1 ? 'work' : 'works' }}</span></h2>
+                <div class="upset" [style.--cols]="comboPlatforms().length" (mouseleave)="hoveredCombo.set(null)">
+                    <div class="upset-head">
+                        @for (p of comboPlatforms(); track p) {
+                            <span>{{ p }}</span>
+                        }
+                    </div>
+                    <span></span>
+                    <span></span>
+                    @for (c of combos(); track c.label) {
+                        <div class="dots" [class.hovered]="hoveredCombo() === c" (mouseenter)="hoveredCombo.set(c)">
+                            @if (comboSpan(c); as span) {
+                                <span class="join" [style.left.%]="span.left" [style.width.%]="span.width"></span>
+                            }
+                            @for (p of comboPlatforms(); track p) {
+                                <span class="dot" [class.on]="c.platforms.has(p)" [attr.data-platform]="c.platforms.has(p) ? p : null"></span>
+                            }
+                        </div>
+                        <div class="combo-bar" (mouseenter)="hoveredCombo.set(c)">
+                            <span class="merged" [style.width.%]="percent(c.merged, comboMax())"></span>
+                            <span class="rest" [style.width.%]="percent(c.works - c.merged, comboMax())"></span>
+                        </div>
+                        <span class="combo-count" (mouseenter)="hoveredCombo.set(c)">{{ c.works | number }}</span>
+                    }
+                </div>
+                <div class="hover-line">
+                    @if (hoveredCombo(); as c) {
+                        <strong>{{ c.label }}</strong>: {{ c.works | number }} {{ c.works === 1 ? 'work' : 'works' }}<span class="muted">, {{ c.merged | number }} merged</span>
+                    } @else {
+                        <span class="muted"><i class="key merged"></i> merged <i class="key rest"></i> one copy · point at a row</span>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
     @if (o.topArtists.length) {
         <section class="card">
             <h2>Top artists <span class="muted">by works in your library</span></h2>

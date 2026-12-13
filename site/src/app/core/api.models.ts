@@ -129,4 +129,8 @@ export interface StatsOverview {
         works: number;
         liked: number;
     }[];
+    // Saved copies by platform (a merged work counts once for each of its copies).
+    sources: { platform: string; works: number }[];
+    // Works (tiles) by the set of platforms they are saved from; merged: those of more than one copy.
+    combinations: { platforms: string[]; works: number; merged: number }[];
 }
