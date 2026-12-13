@@ -62,7 +62,7 @@ export async function createPanel(ctx: ContentScriptContext) {
                             <div class="merge-copies-head">Merged with</div>
                             <ul class="merge-copies-list"></ul>
                         </div>
-                        <div class="merge-hint">The same work saved elsewhere? Paste the link of the other copy (Pixiv, X, Danbooru or ArtStation) to merge them in your library.</div>
+                        <div class="merge-hint">The same work saved elsewhere? Paste the link of the other copy (Pixiv, X, Danbooru, ArtStation or DeviantArt) to merge them in your library.</div>
                         <form class="merge-form">
                             <input class="merge-url" type="url" placeholder="https://x.com/…/status/…" aria-label="Link to the other copy" />
                             <button type="submit" class="merge-find">Find</button>
@@ -276,8 +276,8 @@ export async function createPanel(ctx: ContentScriptContext) {
         const root = ui.uiContainer;
         root.querySelector<HTMLElement>('.merge-copies')!.hidden = copies.length === 0;
         root.querySelector('.merge-hint')!.textContent = copies.length > 0
-            ? 'Another copy? Paste its link (Pixiv, X, Danbooru or ArtStation) to merge it too.'
-            : 'The same work saved elsewhere? Paste the link of the other copy (Pixiv, X, Danbooru or ArtStation) to merge them in your library.';
+            ? 'Another copy? Paste its link (Pixiv, X, Danbooru, ArtStation or DeviantArt) to merge it too.'
+            : 'The same work saved elsewhere? Paste the link of the other copy (Pixiv, X, Danbooru, ArtStation or DeviantArt) to merge them in your library.';
         root.querySelector('.merge-copies-list')!.replaceChildren(...copies.map((copy) => {
             const li = document.createElement('li');
             const link = document.createElement('a');
