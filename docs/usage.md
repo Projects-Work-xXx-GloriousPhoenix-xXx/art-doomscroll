@@ -78,7 +78,8 @@ On a Pixiv artwork page, or an X post with a picture or a video, a panel appears
 ## Later buttons on thumbnails
 
 Thumbnails and artist cards all over Pixiv (recommendations, the author's other works, feeds, profiles), and the
-pictures and videos of posts all over X (feeds, profiles, search, replies), get a small **⏱ Later** button in the
+pictures and videos of posts all over X (feeds, profiles, search, replies, a profile's Media grid), get a small
+**⏱ Later** button in the
 top left corner: save a work or an artist for later without opening it. Clicking **✓ Queued** right after undoes
 it. Thumbnails of works already in your library show their status (**✓ Liked**).
 
