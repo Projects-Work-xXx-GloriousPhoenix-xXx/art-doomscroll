@@ -151,6 +151,20 @@ button.group-title:hover { text-decoration: underline; }
 // The tile is the badge's size container: on a narrow tile it shows the icon alone (media-badge.component.ts).
 .thumb { container: media-thumb / inline-size; }
 .thumb .media-badge { position: absolute; top: 6px; right: 6px; }
+// Possible duplicate: under the status badge, a link to the Duplicates page.
+.duplicate-badge {
+    position: absolute;
+    top: 32px;
+    left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.85);
+    border: 1px solid #a78bfa;
+    color: #ddd6fe;
+    font-size: 11px;
+    text-decoration: none;
+    &:hover, &:focus-visible { background: #2e1065; }
+}
 
 // Status buttons over the bottom of the thumbnail: shown on hover or keyboard focus, always on touch screens.
 .thumb-box { position: relative; }

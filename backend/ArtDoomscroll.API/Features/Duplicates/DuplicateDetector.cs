@@ -96,6 +96,43 @@ public static class DuplicateDetector
         return [.. best.Values];
     }
 
+    // Artists whose works are the same (docs/duplicates.md, step 3): works I merged into one, or the same picture
+    // (pictures: pairs of my works from image hashes). Both artists must be in my library (keys of artistGroups) and
+    // apart; a repost account is a different person, so it is only a suggestion: 1 for two or more shared works, 0.9
+    // for one.
+    public static List<Pair> ArtistsFromWorks(IReadOnlyList<WorkRow> works, IEnumerable<Pair> pictures,
+        IReadOnlyDictionary<Guid, Guid> artistGroups)
+    {
+        var byId = works.ToDictionary(w => w.Id);
+        // Artist groups → the shared works (a merged work by its group, a picture pair by its two groups).
+        var shared = new Dictionary<(Guid, Guid), HashSet<(Guid, Guid)>>();
+        void Add(Guid x, Guid y, (Guid, Guid) evidence)
+        {
+            if (x == y || !artistGroups.ContainsKey(x) || !artistGroups.ContainsKey(y)) return;
+            var key = Ordered(x, y);
+            if (!shared.TryGetValue(key, out var set)) shared[key] = set = [];
+            set.Add(evidence);
+        }
+
+        foreach (var group in works.GroupBy(w => w.GroupKey))
+        {
+            var artists = group.Select(w => w.ArtistGroupKey).Distinct().ToList();
+            for (var i = 0; i < artists.Count; i++)
+            for (var j = i + 1; j < artists.Count; j++)
+                Add(artists[i], artists[j], (group.Key, group.Key));
+        }
+        foreach (var p in pictures)
+        {
+            if (!byId.TryGetValue(p.AId, out var a) || !byId.TryGetValue(p.BId, out var b)) continue;
+            Add(a.ArtistGroupKey, b.ArtistGroupKey, Ordered(a.GroupKey, b.GroupKey));
+        }
+
+        return shared.Select(kv => kv.Value.Count >= 2
+                ? new Pair(kv.Key.Item1, kv.Key.Item2, 1.0, $"{kv.Value.Count} works in common")
+                : new Pair(kv.Key.Item1, kv.Key.Item2, 0.9, "A work in common"))
+            .ToList();
+    }
+
     private static IEnumerable<string> ArtistKeys(WorkRow w)
     {
         yield return "g:" + w.ArtistGroupKey;

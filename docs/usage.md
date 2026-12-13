@@ -142,7 +142,8 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   tile (or **⋯ → Merged artists…**) lists the copies: **Split off** takes one out again. If the two had different
   statuses, the tile says **Conflict** and **Conflicts** appears in the top bar: pick the status to keep.
   The site also looks for copies itself: when it finds works by the same artist with similar titles on two platforms,
-  works with the same picture, or one artist on two platforms, **Duplicates** appears in the top bar. **Same** merges the pair, **Not same**
+  works with the same picture, or one artist on two platforms (or two artists with the same works), **Duplicates**
+  appears in the top bar and those tiles say **⧉ Duplicate?**. **Same** merges the pair, **Not same**
   hides it for good; both can be undone on the page.
   Your merges and answers also count as votes: when enough people say two works (or artists) are the same, or a
   moderator agrees, they are merged for everyone, and your copies are merged too (unless you said "not the same").

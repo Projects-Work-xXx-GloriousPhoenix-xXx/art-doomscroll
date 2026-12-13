@@ -20,15 +20,21 @@ export class ConflictCount {
 }
 
 // How many possible duplicates wait for an answer: the Duplicates link in the top bar shows only while there are
-// some. The server scans the library when it changed, so this also finds pairs among works just saved.
+// some. The server scans the library when it changed, so this also finds pairs among works just saved. The works and
+// artists in those pairs get a "Duplicate?" mark on their tiles.
 @Injectable({ providedIn: 'root' })
 export class DuplicateCount {
     private readonly api = inject(LibraryApi);
     readonly count = signal(0);
+    readonly works = signal<ReadonlySet<string>>(new Set());
+    readonly artists = signal<ReadonlySet<string>>(new Set());
 
     async refresh(): Promise<void> {
         try {
-            this.count.set(await this.api.duplicateCount());
+            const { count, works, artists } = await this.api.duplicateCount();
+            this.count.set(count);
+            this.works.set(new Set(works));
+            this.artists.set(new Set(artists));
         } catch {
             // Offline or signed out: keep the last count.
         }

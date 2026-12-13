@@ -58,8 +58,10 @@ export class LibraryApi {
         return firstValueFrom(this.http.get<Duplicates>(`${this.base}/me/duplicates`));
     }
 
-    async duplicateCount(): Promise<number> {
-        return (await firstValueFrom(this.http.get<{ count: number }>(`${this.base}/me/duplicates/count`))).count;
+    // The count, and the works and artists in pending pairs (merged ones by their main id, as in the lists).
+    duplicateCount(): Promise<{ count: number; works: string[]; artists: string[] }> {
+        return firstValueFrom(this.http.get<{ count: number; works: string[]; artists: string[] }>(
+            `${this.base}/me/duplicates/count`));
     }
 
     sameDuplicate(id: string): Promise<MergeResult> {

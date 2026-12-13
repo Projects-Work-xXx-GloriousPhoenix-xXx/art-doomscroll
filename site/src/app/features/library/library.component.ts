@@ -44,7 +44,7 @@ export default class LibraryComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
     private readonly conflicts = inject(ConflictCount);
-    private readonly duplicates = inject(DuplicateCount);
+    protected readonly duplicates = inject(DuplicateCount);
 
     constructor() {
         const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;

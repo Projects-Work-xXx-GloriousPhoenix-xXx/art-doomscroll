@@ -180,6 +180,9 @@
                 }
                 <app-media-badge class="media-badge" [type]="work.mediaType" />
             </a>
+            @if (!removing && duplicates.works().has(work.id)) {
+                <a class="duplicate-badge" routerLink="/duplicates" title="Looks like another work in your library: answer on the Duplicates page">⧉ Duplicate?</a>
+            }
             @if (removing) {
                 <div class="removed" [style.--undo-seconds]="undoSeconds + 's'">
                     <span>Removed</span>
