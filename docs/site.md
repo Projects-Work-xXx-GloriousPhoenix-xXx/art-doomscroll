@@ -350,7 +350,7 @@ Only the button creates an account.
   whole batch (`PendingRemovals.scheduleMany`). The picks are cleared after an action; Select stays on.
 - **Merged works** ([duplicates.md](duplicates.md#step-1-groups-in-my-library)): one tile per merged work (the
   main's thumbnail and title), with a small round icon per source at the end of the artist line (`app-source-icons`: P on
-  Pixiv blue, the X logo on black; each opens that copy; the main, which the tile opens, comes first; more than 3
+  Pixiv blue, the X logo on black, D on Danbooru indigo; each opens that copy; the main, which the tile opens, comes first; more than 3
   sources: **+N** with a menu), so the tile keeps its two lines; a long artist name is cut instead.
   Differing statuses show a **Conflict** badge instead of the status and no status button highlighted; any status
   button settles it for all the sources. 🗑 removes the whole merged work (`?group=true`).

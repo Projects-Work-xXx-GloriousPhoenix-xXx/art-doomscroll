@@ -2,7 +2,7 @@
 
 Browser extension (WXT, TypeScript, Manifest V3; Chrome, Edge, Opera, Brave, Firefox) for saving works and artists
 while browsing.
-Supports Pixiv (below) and X (see [X](#x)):
+Supports Pixiv (below), X (see [X](#x)) and Danbooru (see [Danbooru](#danbooru)):
 
 - **Panel** on an artwork page (`/artworks/{id}`, `/en/artworks/{id}`): the work and its artist,
   their status in my library, buttons to set or remove both.
@@ -339,7 +339,7 @@ Removing an artist deletes the whole `UserArtist`, including its note (once the 
 The **⧉** button next to ⌨ (an open work, signed in) opens a box under the buttons ([duplicates.md](duplicates.md),
 step 1; `utils/merge.ts`): a field for the link of the other copy and **Find**.
 
-- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork or an X post", 404 → "not in
+- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork, an X post or a Danbooru post", 404 → "not in
   your library, save it there first". This work itself, or a copy already merged with it, is refused. Found: its
   title, platform and status (a thumbnail only from the same platform: a page may not load the other platform's
   images) and **Merge**.
@@ -734,6 +734,20 @@ and assumption, with a triage table: [x-dependencies.md](x-dependencies.md).
   extension does not click X's buttons (no bookmark sync as on Pixiv).
 - **Queue** on X goes through `x.com/i/status/<id>` (the X queue is separate from Pixiv's).
 
+## Danbooru
+
+On danbooru.donmai.us and safebooru.donmai.us (`entrypoints/danbooru.content.ts`), with the same panel, hotkeys,
+queue and undo. The model (a post is a work, its artist tag the artist), every endpoint and selector, with a triage
+table: [danbooru-dependencies.md](danbooru-dependencies.md).
+
+- **Data**: Danbooru's public JSON API, same-origin (`/posts/<id>.json`, `/artists/<id>.json`, `/tags.json`).
+- **Panel**: a post page shows the post and its artist; an artist's page (`/artists/<id>`) or a search for the
+  artist's tag alone, the artist.
+- **Later buttons** on post thumbnails (`utils/danbooru/cards.ts`); the post is fetched on the click.
+- **Hotkeys** yield to Danbooru's own when there is nothing to act on (`yieldToPage`, as on X).
+- No facade (Favorite does not save) and no import yet.
+- **Queue** on Danbooru goes through `danbooru.donmai.us/posts/<id>` (its own queue, as X's).
+
 ## Adding a platform
 
 1. Add the value to `Platform` in `utils/types.ts` (must match the backend `Platform` enum).
@@ -752,6 +766,8 @@ Background handlers, actions, state and components need no changes.
   the API's image proxy (see [api.md](api.md) and [site.md](site.md)).
 - X is read from React props through a MAIN-world bridge and from `data-testid` attributes; an X redesign can
   break it. See [x-dependencies.md](x-dependencies.md).
+- Danbooru has no artist accounts: an artist is a tag, without an avatar; posts without an artist tag share
+  "Unknown artist" (see [danbooru-dependencies.md](danbooru-dependencies.md)).
 - Ad blockers on the site can hide X video thumbnails (`amplify_video_thumb` in the proxied URL).
 
 ## Roadmap
