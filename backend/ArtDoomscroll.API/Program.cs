@@ -171,6 +171,7 @@ GetWork.Map(api);
 LookupWork.Map(api);
 DeleteWork.Map(api);
 FindWork.Map(api);
+LookAlikes.Map(api);
 
 MergeWorks.Map(api);
 MergeArtists.Map(api);
