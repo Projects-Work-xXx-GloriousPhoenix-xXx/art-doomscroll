@@ -1,6 +1,8 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Features.Catalog;
+using Microsoft.Extensions.Options;
 using ArtDoomscroll.API.Features.Merges;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +21,8 @@ public static class AnswerDuplicate
         app.MapDelete("/me/duplicates/{id:guid}/answer", Reopen);
     }
 
-    private static async Task<IResult> Same(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct)
+    private static async Task<IResult> Same(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser, IOptions<VoteOptions> votes,
+        CancellationToken ct)
     {
         var s = await FindAsync(db, currentUser.UserId, id, ct);
         if (s is null) return NotFound(id);
@@ -33,27 +36,32 @@ public static class AnswerDuplicate
             s.Decision = DuplicateDecision.Same;
             s.DecidedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
+            await Votes.AnswerAsync(db, currentUser.UserId, s.Kind, s.AId, s.BId, yes: true, votes.Value, ct);
         }
         return result;
     }
 
-    private static async Task<IResult> NotSame(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct)
+    private static async Task<IResult> NotSame(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser, IOptions<VoteOptions> votes,
+        CancellationToken ct)
     {
         var s = await FindAsync(db, currentUser.UserId, id, ct);
         if (s is null) return NotFound(id);
         s.Decision = DuplicateDecision.NotSame;
         s.DecidedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
+        await Votes.AnswerAsync(db, currentUser.UserId, s.Kind, s.AId, s.BId, yes: false, votes.Value, ct);
         return Results.NoContent();
     }
 
-    private static async Task<IResult> Reopen(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct)
+    private static async Task<IResult> Reopen(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser, IOptions<VoteOptions> votes,
+        CancellationToken ct)
     {
         var s = await FindAsync(db, currentUser.UserId, id, ct);
         if (s is null) return NotFound(id);
         s.Decision = null;
         s.DecidedAt = null;
         await db.SaveChangesAsync(ct);
+        await Votes.AnswerAsync(db, currentUser.UserId, s.Kind, s.AId, s.BId, yes: null, votes.Value, ct);
         return Results.NoContent();
     }
 

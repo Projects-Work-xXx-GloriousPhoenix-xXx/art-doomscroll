@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212224832_OneAdmin";
+    public override string LastMigrationId => "20261212230733_CatalogVotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -35,6 +35,9 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("CatalogGroupId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -43,6 +46,8 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text");
 
                 b.HasKey("Id");
+
+                b.HasIndex("CatalogGroupId");
 
                 b.ToTable("Artists");
             });
@@ -91,6 +96,101 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ArtistProfiles");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.CatalogMerge", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ById")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("GroupId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<Guid>("PairId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("UndoneAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Items", "ArtDoomscroll.API.Entities.CatalogMerge.Items#MergeLogItem", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<Guid>("ItemId");
+
+                        b1.Property<Guid?>("PreviousGroupId");
+
+                        b1
+                            .ToJson("Items")
+                            .HasColumnType("jsonb");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("ById");
+
+                b.ToTable("CatalogMerges");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicatePair", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("BId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("CatalogMergeId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("DecidedById")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<bool>("Reported")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DecidedById");
+
+                b.HasIndex("State", "Reported");
+
+                b.HasIndex("Kind", "AId", "BId")
+                    .IsUnique();
+
+                b.ToTable("DuplicatePairs");
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicateSuggestion", b =>
             {
                 b.Property<Guid>("Id")
@@ -137,10 +237,34 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("DuplicateSuggestions");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicateVote", b =>
+            {
+                b.Property<Guid>("PairId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("Yes")
+                    .HasColumnType("boolean");
+
+                b.HasKey("PairId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("DuplicateVotes");
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.MergeLog", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("CatalogMergeId")
                     .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedAt")
@@ -174,6 +298,8 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasKey("Id");
+
+                b.HasIndex("CatalogMergeId");
 
                 b.HasIndex("UserId", "CreatedAt");
 
@@ -379,6 +505,9 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ArtistProfileId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("CatalogGroupId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -413,6 +542,8 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ArtistProfileId");
 
+                b.HasIndex("CatalogGroupId");
+
                 b.HasIndex("Platform", "ExternalId")
                     .IsUnique();
 
@@ -430,6 +561,22 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Artist");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.CatalogMerge", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("ById")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicatePair", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("DecidedById")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicateSuggestion", b =>
             {
                 b.HasOne("ArtDoomscroll.API.Entities.User", null)
@@ -437,6 +584,23 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicateVote", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.DuplicatePair", "Pair")
+                    .WithMany("Votes")
+                    .HasForeignKey("PairId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ArtDoomscroll.API.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Pair");
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.MergeLog", b =>
@@ -527,6 +691,11 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ArtDoomscroll.API.Entities.ArtistProfile", b =>
             {
                 b.Navigation("Works");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicatePair", b =>
+            {
+                b.Navigation("Votes");
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.User", b =>

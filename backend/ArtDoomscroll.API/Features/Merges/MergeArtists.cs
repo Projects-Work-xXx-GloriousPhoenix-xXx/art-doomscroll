@@ -1,6 +1,9 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Features.Catalog;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Merges;
@@ -14,7 +17,7 @@ public static class MergeArtists
 
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/me/merges/artists", Handle);
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser,
-        CancellationToken ct)
+        IOptions<VoteOptions> votes, CancellationToken ct)
     {
         var ids = (req.ArtistIds ?? []).Distinct().ToList();
         if (ids.Count < 2)
@@ -25,12 +28,19 @@ public static class MergeArtists
             });
         }
 
-        return await MergeAsync(db, currentUser.UserId, ids, req.MainArtistId, ct);
+        var result = await MergeAsync(db, currentUser.UserId, ids, req.MainArtistId, ct);
+        // A merge by hand reports the pairs for the catalog (docs/duplicates.md, Votes).
+        if (result is Ok<Response> ok)
+        {
+            await Votes.SyncAsync(db, currentUser.UserId, MergeKind.Artist, ids, reported: true, votes.Value, ct);
+        }
+        return result;
     }
 
-    // The merge itself, shared with Same on a possible duplicate (Features/Duplicates). ids: at least two, distinct.
+    // The merge itself, shared with Same on a possible duplicate (Features/Duplicates) and catalog merges
+    // (Features/Catalog, catalogMergeId set). ids: at least two, distinct. Votes are cast by the callers.
     internal static async Task<IResult> MergeAsync(AppDoomscrollDbContext db, Guid userId, List<Guid> ids,
-        Guid? mainArtistId, CancellationToken ct)
+        Guid? mainArtistId, CancellationToken ct, Guid? catalogMergeId = null)
     {
         var given = await db.UserArtists
             .Where(ua => ua.UserId == userId && ids.Contains(ua.ArtistId))
@@ -63,6 +73,7 @@ public static class MergeArtists
             UserId = userId,
             Kind = MergeKind.Artist,
             GroupId = groupId,
+            CatalogMergeId = catalogMergeId,
             Items = members.Select(m => new MergeLogItem { ItemId = m.ArtistId, PreviousGroupId = m.GroupId }).ToList(),
         };
         foreach (var m in members)

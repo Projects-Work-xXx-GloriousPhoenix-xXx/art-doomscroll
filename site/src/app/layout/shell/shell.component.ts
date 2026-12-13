@@ -1,9 +1,10 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
+import { ConflictCount, DuplicateCount, ModerationCount } from '../../core/conflict-count';
+import { onTabVisible } from '../../shared/on-tab-visible';
 import { AccountMenuComponent } from '../account-menu/account-menu.component';
 
 @Component({
@@ -18,19 +19,22 @@ export class ShellComponent {
     protected readonly conflicts = inject(ConflictCount);
     // Duplicates the same way: possible duplicates waiting for an answer.
     protected readonly duplicates = inject(DuplicateCount);
+    // Moderators: the review queue.
+    protected readonly moderation = inject(ModerationCount);
 
     constructor() {
         void this.conflicts.refresh();
-        void this.duplicates.refresh();
 
         // The library also changes elsewhere: works saved with the extension in another tab, an import or clearing in
-        // Settings. Ask again when the tab comes back into view and on every page change (one cheap request; the
+        // Settings. Ask again when you come back to the tab or window and on every page change (one cheap request; the
         // server rescans only if the library changed).
-        const refresh = () => void this.duplicates.refresh();
+        const refresh = () => {
+            void this.duplicates.refresh();
+            if (this.auth.hasRole('Moderator')) void this.moderation.refresh();
+        };
+        refresh();
         inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
             .subscribe(refresh);
-        const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
-        document.addEventListener('visibilitychange', onVisible);
-        inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', onVisible));
+        onTabVisible(refresh);
     }
 }

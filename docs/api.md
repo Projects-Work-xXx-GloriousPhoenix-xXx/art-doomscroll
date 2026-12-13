@@ -18,8 +18,17 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 └── DELETE /artists/{id}                         [done]     remove artist from my library (deletes UserArtist, not Artist);
                                                             ?group=true: the whole merged artist
 
-/duplicates, /admin                                         planned, see duplicates.md (step 2): vote, review queue
-                                                            (moderators, admins), roles (admins; read from the database per request)
+/moderation                                                 moderators and the admin (403 for others), docs/duplicates.md step 2
+├── GET    /moderation/pairs                     [done]     catalog pairs, 25 a page: ?view=queue (reported and disputed; default) | waiting | decided,
+│                                                           ?page=; { id, kind, state, reported, yes, no, createdAt, decidedAt, decidedBy,
+│                                                           disputedAfterMerge, a, b },
+│                                                           a side { id, title, subtitle, imageUrl, url, platform, mediaType, links }
+├── GET    /moderation/count                     [done]     { count } of the review queue
+├── POST   /moderation/pairs/{id}/merge          [done]     merge in the catalog and every library holding both → 204; 409 if merged
+├── POST   /moderation/pairs/{id}/reject         [done]     not the same → 204; 409 if merged (undo instead)
+├── POST   /moderation/pairs/{id}/undo           [done]     undo the catalog merge and the library merges it made; rejected → 204
+├── POST   /moderation/pairs/{id}/reopen         [done]     rejected → open; the votes decide again at once → 204
+└── POST   /moderation/pairs/{id}/keep           [done]     merged and disputed since (disputedAfterMerge) → stays merged, out of the queue → 204
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
@@ -252,6 +261,10 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - Settings: `Jwt` (`Issuer`, `Audience`, `SigningKey`, lifetimes), `Google:ClientIds` (validated on startup) and
   `Cors:Origins` (development only: site origins allowed to call the API with credentials).
   `Jwt:SigningKey` lives in User Secrets (production: env var `Jwt__SigningKey`), never in `appsettings.json`.
+- **Votes:** `POST /me/merges/…` (by hand: reported), Same and Not same on `/me/duplicates`, split and undo also
+  update my votes on catalog pairs (docs/duplicates.md, step 2); a pair reaching the thresholds (setting `Votes`) is
+  merged in the catalog and in every library holding both, `MergeLog.CatalogMergeId` set. `POST /works` of a work
+  whose catalog group has another copy in my library joins that copy.
 - **Roles** (`User`, `Moderator`, `Admin`; docs/duplicates.md): `User.Role`, read from the database on every request
   by `RequireRole(Role)` (`Auth/Roles.cs`), not put in the token, so a change works at once. One admin: a Google sign-in
   with the verified email in `Admin:Email` (User Secrets; production `Admin__Email`) makes the user the admin and the

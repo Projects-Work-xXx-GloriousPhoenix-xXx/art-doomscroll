@@ -11,6 +11,8 @@ public class MergeLog : BaseEntity
     public Guid GroupId { get; init; }
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
     public DateTime? UndoneAt { get; set; }
+    // Made by a catalog merge (CatalogMerge), not by me: undone with it.
+    public Guid? CatalogMergeId { get; set; }
     public List<MergeLogItem> Items { get; init; } = [];
 }
 

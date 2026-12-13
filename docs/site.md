@@ -88,6 +88,7 @@ src/app/
 | `/privacy` | `PrivacyComponent`, no shell: the privacy policy Google's consent screen links to | none |
 | `/settings` | `SettingsComponent` in the shell (from the account menu) | `authGuard` |
 | `/users` | `UsersComponent` in the shell (account menu → Users, the admin only) | `authGuard`, `roleGuard('Admin')` |
+| `/moderation` | `ModerationComponent` in the shell; **Moderation N** in the top bar for moderators and the admin | `authGuard`, `roleGuard('Moderator')` |
 | `/` | redirects to `/library` | `authGuard` |
 | `/library` | `LibraryComponent` in the shell | `authGuard` |
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
@@ -203,6 +204,21 @@ on Sign out.
 
 Sign out clears the session, `POST /auth/logout` (revokes the token and clears the cookie), then `/sign-in`, even if
 the request fails.
+
+## Moderation page
+
+`features/moderation/` (`/moderation`, moderators and the admin; `AdminApi.pairs`, `decide`): catalog pairs from
+`GET /moderation/pairs`, tabs **Queue** (reported and disputed), **Waiting for votes**, **Decided**. A card shows the
+kind, Reported / Disputed or the decision (by whom, or "the votes", and when), the vote counts, both sides (thumbnail
+or avatar, title or name, artist or handles, platform icons) and the actions: **Merge** / **Not same**, or **Undo
+merge** (merged) / **Reopen** (rejected); a merged pair someone split since is tagged "Disputed after merge", in the
+queue, with **Keep merged** too. A decided card says what happened until the tab is loaded again. The top
+bar's **Moderation** link (`ModerationCount` in `core/conflict-count.ts`, `GET /moderation/count`) shows for
+moderators and the admin, with the queue's size when above 0; refreshed with the others (start, page changes, the
+tab coming back) and after a decision.
+
+Moderation, Possible duplicates and Conflicts load their list again when you come back to the tab or the window (it gets the focus)
+(`shared/on-tab-visible.ts`): what they show changes elsewhere (another tab, the extension, other moderators).
 
 ## Users page
 

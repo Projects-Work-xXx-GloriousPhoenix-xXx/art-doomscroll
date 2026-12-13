@@ -1,6 +1,9 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Features.Catalog;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http.HttpResults;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +19,7 @@ public static class MergeWorks
 
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/me/merges/works", Handle);
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser,
-        CancellationToken ct)
+        IOptions<VoteOptions> votes, CancellationToken ct)
     {
         var ids = (req.WorkIds ?? []).Distinct().ToList();
         if (ids.Count < 2)
@@ -27,12 +30,19 @@ public static class MergeWorks
             });
         }
 
-        return await MergeAsync(db, currentUser.UserId, ids, req.MainWorkId, ct);
+        var result = await MergeAsync(db, currentUser.UserId, ids, req.MainWorkId, ct);
+        // A merge by hand reports the pairs for the catalog (docs/duplicates.md, Votes).
+        if (result is Ok<Response> ok)
+        {
+            await Votes.SyncAsync(db, currentUser.UserId, MergeKind.Work, ids, reported: true, votes.Value, ct);
+        }
+        return result;
     }
 
-    // The merge itself, shared with Same on a possible duplicate (Features/Duplicates). ids: at least two, distinct.
+    // The merge itself, shared with Same on a possible duplicate (Features/Duplicates) and catalog merges
+    // (Features/Catalog, catalogMergeId set). ids: at least two, distinct. Votes are cast by the callers.
     internal static async Task<IResult> MergeAsync(AppDoomscrollDbContext db, Guid userId, List<Guid> ids,
-        Guid? mainWorkId, CancellationToken ct)
+        Guid? mainWorkId, CancellationToken ct, Guid? catalogMergeId = null)
     {
         var given = await db.UserWorks
             .Where(uw => uw.UserId == userId && ids.Contains(uw.WorkId))
@@ -66,6 +76,7 @@ public static class MergeWorks
             UserId = userId,
             Kind = MergeKind.Work,
             GroupId = groupId,
+            CatalogMergeId = catalogMergeId,
             Items = members.Select(m => new MergeLogItem { ItemId = m.Entry.WorkId, PreviousGroupId = m.Entry.GroupId })
                 .ToList(),
         };

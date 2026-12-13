@@ -17,6 +17,7 @@ export const routes: Routes = [
             { path: 'duplicates', title: 'Possible duplicates · Art Doomscroll', loadComponent: () => import('./features/duplicates/duplicates.component') },
             { path: 'conflicts', title: 'Conflicts · Art Doomscroll', loadComponent: () => import('./features/conflicts/conflicts.component') },
             { path: 'statistics', title: 'Statistics · Art Doomscroll', loadComponent: () => import('./features/stats/stats.component') },
+            { path: 'moderation', title: 'Moderation · Art Doomscroll', canActivate: [roleGuard('Moderator')], loadComponent: () => import('./features/moderation/moderation.component') },
             { path: 'users', title: 'Users · Art Doomscroll', canActivate: [roleGuard('Admin')], loadComponent: () => import('./features/users/users.component') },
             { path: 'settings', title: 'Settings · Art Doomscroll', loadComponent: () => import('./features/settings/settings.component') },
         ],

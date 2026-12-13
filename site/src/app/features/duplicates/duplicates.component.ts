@@ -5,6 +5,7 @@ import { Artist, Duplicates, Work } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { LibraryApi } from '../../core/library-api';
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
+import { onTabVisible } from '../../shared/on-tab-visible';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
 
@@ -37,11 +38,16 @@ export default class DuplicatesComponent {
 
     constructor() {
         void this.load();
+        // Works saved or merged elsewhere (another tab, the extension): load again when the tab comes back.
+        onTabVisible(() => {
+            if (!this.busy()) void this.load();
+        });
     }
 
     private async load(): Promise<void> {
         try {
             const data = await this.api.duplicates();
+            this.answers.set(new Map());
             this.data.set(data);
             this.count.count.set(data.works.length + data.artists.length);
         } catch {
