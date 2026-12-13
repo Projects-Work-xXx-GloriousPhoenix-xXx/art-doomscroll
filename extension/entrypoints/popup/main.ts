@@ -75,19 +75,19 @@ function render(view: View): void {
     }
 }
 
-// "Import…": one button; a click opens the list of platforms under it (more will come). Each opens the platform with
+// "Import": one button; a click opens the list of platforms under it (more will come). Each opens the platform with
 // the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts).
 const IMPORT_SOURCES = [
-    { label: 'From Pixiv', color: '#0096fa', url: 'https://www.pixiv.net/#art-doomscroll-import',
+    { label: 'From Pixiv', platform: 'Pixiv', url: 'https://www.pixiv.net/#art-doomscroll-import',
         title: 'Your Pixiv bookmarks and followed artists into the library' },
-    { label: 'From X', color: '#eeeeee', url: 'https://x.com/i/history/likes#art-doomscroll-import',
+    { label: 'From X', platform: 'X', url: 'https://x.com/i/history/likes#art-doomscroll-import',
         title: 'Your X likes, bookmarks and followed accounts into the library' },
 ];
 
 function importRow(): HTMLElement {
     const box = document.createElement('div');
     box.className = 'import';
-    const toggle = button('Import…', () => {
+    const toggle = button('Import', () => {
         list.hidden = !list.hidden;
         toggle.setAttribute('aria-expanded', String(!list.hidden));
     });
@@ -102,14 +102,34 @@ function importRow(): HTMLElement {
             window.close();
         });
         item.title = source.title;
-        const dot = document.createElement('span');
-        dot.className = 'dot';
-        dot.style.background = source.color;
-        item.prepend(dot);
+        item.prepend(platformIcon(source.platform));
         list.append(item);
     }
     box.append(toggle, list);
     return box;
+}
+
+// A platform's round icon, as on the site (shared/source-icons): P on Pixiv blue, the X logo on black.
+function platformIcon(platform: string): HTMLElement {
+    const icon = document.createElement('span');
+    icon.className = 'platform';
+    icon.dataset.platform = platform;
+    if (platform === 'X') {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '10');
+        svg.setAttribute('height', '10');
+        svg.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('fill', 'currentColor');
+        path.setAttribute('d', 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z');
+        svg.append(path);
+        icon.append(svg);
+    } else {
+        icon.textContent = platform.charAt(0);
+    }
+    return icon;
 }
 
 // Liked, Later and Artists, filled in when GET /me/stats answers; the row goes away if it fails (the popup works

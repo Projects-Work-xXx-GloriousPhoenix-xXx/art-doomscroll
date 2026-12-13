@@ -21,7 +21,7 @@ Installation is in the [README](../README.md#install).
 ## Signing in
 
 Click the extension's icon in the toolbar → **Sign in with Google**. The popup then shows your account,
-**Open library** (the site, already signed in), **Import…** (from Pixiv or X) and **Sign out**.
+**Open library** (the site, already signed in), **Import** (from Pixiv or X) and **Sign out**.
 
 The server is on a free plan: if nobody has used it for a while, the first sign-in can take up to a minute while it
 starts. The popup shows that it is waiting.
@@ -177,7 +177,7 @@ The account menu (your avatar, top right) → **Settings**:
 
 ## Import from Pixiv
 
-Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import…** →
+Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import** →
 **From Pixiv** (or Settings on the site → *Import from Pixiv*). Pixiv opens with a dialog:
 
 1. Choose what to import — public bookmarks, private bookmarks, followed artists — with their counts.
@@ -190,7 +190,7 @@ You need to be signed in to both Pixiv and the extension. Importing again later 
 
 ## Import from X
 
-The same for X: extension popup → **Import…** → **From X** (or Settings on the site → *Import from X*). X opens with a
+The same for X: extension popup → **Import** → **From X** (or Settings on the site → *Import from X*). X opens with a
 dialog:
 
 1. Choose likes, bookmarks and followed accounts.

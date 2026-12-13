@@ -56,7 +56,7 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
   buttons on their media, and so does a profile's Media grid. X's own Like, Bookmark and Follow save too.
 - **Copies:** open a picture you already saved on the other platform and the panel says so, with **Same** to merge
   them.
-- **Import:** the popup's **Import…** (from Pixiv or X) brings in your bookmarks, likes and followed artists, with a
+- **Import:** the popup's **Import** (from Pixiv or X) brings in your bookmarks, likes and followed artists, with a
   preview first.
 - **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
   by status, with search; merge a work or an artist saved twice (the site also suggests likely pairs). Settings has
