@@ -2,7 +2,8 @@
 
 Browser extension (WXT, TypeScript, Manifest V3; Chrome, Edge, Opera, Brave, Firefox) for saving works and artists
 while browsing.
-Supports Pixiv (below), X (see [X](#x)) and Danbooru (see [Danbooru](#danbooru)):
+Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)) and ArtStation (see
+[ArtStation](#artstation)):
 
 - **Panel** on an artwork page (`/artworks/{id}`, `/en/artworks/{id}`): the work and its artist,
   their status in my library, buttons to set or remove both.
@@ -340,7 +341,7 @@ Removing an artist deletes the whole `UserArtist`, including its note (once the 
 The **⧉** button next to ⌨ (an open work, signed in) opens a box under the buttons ([duplicates.md](duplicates.md),
 step 1; `utils/merge.ts`): a field for the link of the other copy and **Find**.
 
-- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork, an X post or a Danbooru post", 404 → "not in
+- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork, an X post, a Danbooru post or an ArtStation project", 404 → "not in
   your library, save it there first". This work itself, or a copy already merged with it, is refused. Found: its
   title, platform and status (a thumbnail only from the same platform: a page may not load the other platform's
   images) and **Merge**.
@@ -765,6 +766,25 @@ table: [danbooru-dependencies.md](danbooru-dependencies.md).
 - **Facade** (`utils/danbooru/facade.ts`): Danbooru's Favorite (the heart, the sidebar's link, F) → the post Liked;
   unfavoriting changes nothing. The extension does not press Danbooru's buttons.
 - **Queue** on Danbooru goes through `danbooru.donmai.us/posts/<id>` (its own queue, as X's).
+
+## ArtStation
+
+On www.artstation.com (`entrypoints/artstation.content.ts`), with the same panel, hotkeys, queue and undo. The
+model (a project is a work, its user the artist), every endpoint and selector, with a triage table:
+[artstation-dependencies.md](artstation-dependencies.md).
+
+- **Data**: the JSON ArtStation's own pages load, same-origin (`/projects/<id>.json`, `/users/<name>.json`).
+- **Panel**: a project page shows the project and its artist; a profile (`/<username>` and its tabs), the artist.
+  ArtStation is a single-page app: the panel follows `wxt:locationchange`.
+- **Later buttons** on project thumbnails (`utils/artstation/cards.ts`), top left; the project is fetched on the
+  click. An item ArtStation reuses for another project gets a new button.
+- **Hotkeys** yield to ArtStation's own when there is nothing to act on (`yieldToPage`); on a project page our L
+  replaces ArtStation's L (its like).
+- **Facade** (`utils/artstation/facade.ts`): ArtStation's Like → the project Liked; Follow (by the author, in a
+  profile's header) → the artist Watching; taking them back changes nothing. The extension does not press
+  ArtStation's buttons.
+- **Queue** on ArtStation goes through `www.artstation.com/artwork/<id>` (its own queue).
+- No import yet.
 
 ## Adding a platform
 

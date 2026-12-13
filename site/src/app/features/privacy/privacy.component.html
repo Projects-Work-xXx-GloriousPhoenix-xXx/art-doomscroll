@@ -5,7 +5,7 @@
 
     <p>
         Art Doomscroll is a personal library for artworks: a browser extension saves works and artists while you
-        browse Pixiv, X and Danbooru, and this site shows what you saved. This page explains what data it keeps and why.
+        browse Pixiv, X, Danbooru and ArtStation, and this site shows what you saved. This page explains what data it keeps and why.
     </p>
 
     <h2>What is collected</h2>
@@ -17,13 +17,13 @@
             profile picture, role and how many works and artists you saved, to make moderators.
         </li>
         <li>
-            <strong>Your library:</strong> the works and artists you save, with their public Pixiv, X and Danbooru data (links, IDs,
+            <strong>Your library:</strong> the works and artists you save, with their public Pixiv, X, Danbooru and ArtStation data (links, IDs,
             titles, thumbnail and avatar links, artist names, whether a work is a picture, an animation or a video, when
             it was posted), the status you give them (works: Liked, Later, Disliked; artists: Following, Later, Seen),
             when you saved and last changed them, the notes you write on artists, and which of them you merged as the
             same work or artist (with a log of your merges, so they can be undone), and the possible duplicates the service
             finds in your library from titles, names and pictures, with your answers to them. To compare pictures the
-            server downloads the public thumbnails of saved works from Pixiv, X and Danbooru and keeps only a short fingerprint
+            server downloads the public thumbnails of saved works from Pixiv, X, Danbooru and ArtStation and keeps only a short fingerprint
             of each (not the picture). Your merges and answers count as
             anonymous votes on whether two works or artists are the same: moderators see how many people voted, not
             who. When enough people (or a moderator) agree, the works or artists are merged for everyone, including in
@@ -38,15 +38,15 @@
         </li>
     </ul>
     <p>
-        On Pixiv, X and Danbooru pages the extension sends the IDs of the works and artists on the page to the server to show whether
+        On Pixiv, X, Danbooru and ArtStation pages the extension sends the IDs of the works and artists on the page to the server to show whether
         they are already in your library, and the link and thumbnail of the work you open to find the same picture in
         your library. These checks are not stored. The extension does not read or send anything
         from other websites.
     </p>
     <p>
-        The extension also notices when you use Pixiv's, X's or Danbooru's own buttons (like, bookmark, follow, favorite) and saves that work
+        The extension also notices when you use Pixiv's, X's, Danbooru's or ArtStation's own buttons (like, bookmark, follow, favorite) and saves that work
         or artist to your library. The other way round, <strong>Like</strong> in the extension's panel on Pixiv also
-        bookmarks the work on your Pixiv account; on X and Danbooru the extension never presses anything for you.
+        bookmarks the work on your Pixiv account; on X, Danbooru and ArtStation the extension never presses anything for you.
     </p>
     <p>
         <strong>Import from Pixiv</strong> reads your Pixiv bookmarks (public and private) and followed artists, and
@@ -68,7 +68,7 @@
     <p>
         The server runs on <a href="https://render.com" target="_blank" rel="noopener">Render</a> (Frankfurt, EU) and
         the database on <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> (Ireland, EU).
-        Pixiv, X and Danbooru images are loaded through the server, which passes them on without storing them. The server does
+        Pixiv, X, Danbooru and ArtStation images are loaded through the server, which passes them on without storing them. The server does
         not log IP addresses; Render, as the hosting provider, may keep standard request logs for a limited time.
     </p>
 
@@ -78,7 +78,7 @@
         download all of it as a JSON file (and import such a file again), remove saved works and artists, or delete
         your account with everything in it. Deletion ends every session at once, in the site and the extension; the
         account and its library are deleted for good 30 days later, and until then signing in with Google again lets
-        you restore them. Public Pixiv, X and Danbooru data about works and
+        you restore them. Public Pixiv, X, Danbooru and ArtStation data about works and
         artists (links, titles, names) may stay in the shared catalog without any link to you. Signing out ends the
         session on that device. You can also ask us to delete your account (below); it is done within 30 days.
     </p>

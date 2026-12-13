@@ -37,7 +37,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
 ├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort),
 │                                                           a merged work once, with sources (main first) and conflict
-├── GET    /works/find?url=                      [done]     my work by its Pixiv, X or Danbooru link (Report duplicate); 400 not such a link,
+├── GET    /works/find?url=                      [done]     my work by its Pixiv, X, Danbooru or ArtStation link (Report duplicate); 400 not such a link,
 │                                                           404 not in my library
 ├── GET    /works/look-alikes?url=&thumbnailUrl= [done]     my works whose picture looks like the open work (Confirm
 │                                                           Duplicates): its catalog hash or its thumbnail hashed now;
@@ -308,8 +308,8 @@ with the right `Referer` and streams it back.
   redirects, which would otherwise bypass the allowlist. Only `image/*` responses are passed through.
 - **Allowlist** lives in `GetImage.AllowedHosts`: host → `Referer` to send (`null` for none): `i.pximg.net`
   (Pixiv's Referer), `pbs.twimg.com` (X: post images, video posters, avatars; none needed, proxied so the site loads
-  every image the same way), `cdn.donmai.us` (Danbooru's thumbnails, with its Referer). Add a platform's image host
-  there.
+  every image the same way), `cdn.donmai.us` (Danbooru's thumbnails, with its Referer), `cdn` / `cdna` / `cdnb.artstation.com`
+  (ArtStation's covers and avatars; none needed). Add a platform's image host there.
 - **Responses:** `200` with the upstream `Content-Type` and `Cache-Control: public, max-age=604800, immutable`
   (Pixiv image URLs contain the upload date and never change); `400` invalid or not allowed URL; `404` not found
   upstream; `502` upstream error or not an image; `504` upstream timeout (10 s).

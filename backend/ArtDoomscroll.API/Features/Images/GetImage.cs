@@ -11,6 +11,10 @@ public static class GetImage
         ["pbs.twimg.com"] = null,
         // Danbooru: post thumbnails (media asset variants).
         ["cdn.donmai.us"] = "https://danbooru.donmai.us/",
+        // ArtStation: project covers, avatars (the CDN hosts take turns); no Referer needed.
+        ["cdn.artstation.com"] = null,
+        ["cdna.artstation.com"] = null,
+        ["cdnb.artstation.com"] = null,
     };
 
     // A GET for an image on an allowed host, with the Referer it needs; null for any other URL. Shared with the image
