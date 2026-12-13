@@ -251,7 +251,8 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
   file without `dryRun`, then shows the result and reloads the counts. Not JSON, or not an export (`400`), shows an
   error instead of a preview.
 - **Import from Pixiv:** a link under the drop zone to `https://www.pixiv.net/#art-doomscroll-import` (new tab): the
-  extension's dialog there does the rest (see [extension.md](extension.md#import-from-pixiv)).
+  extension's dialog there does the rest (see [extension.md](extension.md#import-from-pixiv)). The same for X
+  (`https://x.com/i/history/likes#…`) and Danbooru (`https://danbooru.donmai.us/posts#…`).
 - **Clear library:** checkboxes per work status and artist status with their counts (`/me/stats`); "Clear
   selected…" asks in place ("Remove 7 works and 3 artists? You can undo it for a few seconds."). Remove starts a
   10-second countdown ("Removing … in 7 s…" with **Undo**); only then `POST /me/library/clear` is sent, the result

@@ -14,11 +14,11 @@ Supports Pixiv (below), X (see [X](#x)) and Danbooru (see [Danbooru](#danbooru))
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; the row goes away
-  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X; a new
+  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru; a new
   platform is one more entry in `IMPORT_SOURCES`), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).
-- **Import from Pixiv** and **Import from X**: what I saved there (bookmarks, likes, follows) into the library, with a
-  preview first.
+- **Import from Pixiv**, **Import from X** and **Import from Danbooru**: what I saved there (bookmarks, likes,
+  follows, favorites) into the library, with a preview first.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
   handoff code from the API and adds it to the URL (`openSite` message, see [site.md](site.md)).
@@ -685,6 +685,21 @@ Pixiv: choose → read → dry run → preview → **Import** → **Open library
   or bookmark dates: `addedAt` goes down from now in list order, likes first. The API merges as for Pixiv.
 - While the dialog is open its keys stay in it (X's own shortcuts are off) and the panel's hotkeys are off.
 
+## Import from Danbooru
+
+`components/danbooru-import/` (dialog), `utils/danbooru/favorites.ts` (reading Danbooru, building the file). Same
+steps and dialog as Import from Pixiv.
+
+- **Opened by** `#art-doomscroll-import` on any Danbooru page: the popup's Import → **From Danbooru** opens
+  `https://danbooru.donmai.us/posts#art-doomscroll-import`, the site's Settings links to it.
+- **Account:** `/profile.json` with the page's session (name, `favorite_count`). Signed out, Danbooru answers with
+  its login page instead of JSON: "Sign in to Danbooru first".
+- **Reading:** `/posts.json?tags=ordfav:<name>&limit=200&page=N`, newest favorite first, a page every 300 ms
+  (Danbooru allows about 10 reads a second; 429 and 5xx are retried). Each post as on its page (`postToWork`);
+  posts without a thumbnail (deleted, hidden) are skipped and counted.
+- **The file:** favorites → ♥ Liked works, with `publishedAt`; no artists (Danbooru has no follows: an artist comes
+  with its works). `addedAt` goes down from now in list order.
+
 ## Messages
 
 Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [api.md](api.md) for the endpoints.
@@ -745,7 +760,9 @@ table: [danbooru-dependencies.md](danbooru-dependencies.md).
   artist's tag alone, the artist.
 - **Later buttons** on post thumbnails (`utils/danbooru/cards.ts`); the post is fetched on the click.
 - **Hotkeys** yield to Danbooru's own when there is nothing to act on (`yieldToPage`, as on X).
-- No facade (Favorite does not save) and no import yet.
+- **Import from Danbooru**: my favorites (see [Import from Danbooru](#import-from-danbooru)).
+- **Facade** (`utils/danbooru/facade.ts`): Danbooru's Favorite (the heart, the sidebar's link, F) → the post Liked;
+  unfavoriting changes nothing. The extension does not press Danbooru's buttons.
 - **Queue** on Danbooru goes through `danbooru.donmai.us/posts/<id>` (its own queue, as X's).
 
 ## Adding a platform

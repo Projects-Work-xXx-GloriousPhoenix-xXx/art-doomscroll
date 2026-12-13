@@ -15,8 +15,6 @@ What is planned, roughly in order. Done features are described in the other docs
 
 ## Later
 
-- **Danbooru: favorites.** Import from Danbooru (`/posts.json?tags=ordfav:<name>`) and Favorite saving to the
-  library (a facade), as on Pixiv and X.
 
 - **Store listings:** Chrome Web Store, Opera Add-ons, a public AMO listing (Firefox is signed unlisted now).
 - **Notes on works** (artists have them): where to show them in the grid is open.

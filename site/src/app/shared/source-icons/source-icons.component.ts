@@ -12,7 +12,7 @@ export interface SourceLink {
 const MAX_ICONS = 3;
 
 // A merged work's sources or a merged artist's profiles as small round icons in the platforms' colors (P on Pixiv
-// blue, the X logo on black, D on Danbooru indigo; another platform: its first letter on grey). The first is the main one (the tile or the
+// blue, the X logo on black, a box on Danbooru's dark blue; another platform: its first letter on grey). The first is the main one (the tile or the
 // name opens it). More than MAX_ICONS: the first ones and "+N", whose menu lists the rest. A line of these never
 // wraps; the parent lets the text next to it shrink.
 @Component({
@@ -22,6 +22,9 @@ const MAX_ICONS = 3;
         <ng-template #icon let-source>
             @if (source.platform === 'X') {
                 <svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+            } @else if (source.platform === 'Danbooru') {
+                <!-- Danbooru's mark, a box (drawn here, not copied). -->
+                <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><g stroke="#2a1a0e" stroke-width="1" stroke-linejoin="round"><path fill="#a27a55" d="M2.5 6h8v8h-8z" /><path fill="#8a6545" d="M2.5 6l3-3.5h8l-3 3.5z" /><path fill="#6f4f34" d="M10.5 6l3-3.5v8l-3 3.5z" /></g></svg>
             } @else {
                 {{ source.platform.charAt(0) }}
             }
@@ -81,7 +84,7 @@ const MAX_ICONS = 3;
         }
         .icon[data-platform='Pixiv'] { background: #0096fa; color: #fff; }
         .icon[data-platform='X'] { background: #000; color: #fff; }
-        .icon[data-platform='Danbooru'] { background: #3a4a8c; color: #fff; }
+        .icon[data-platform='Danbooru'] { background: #1f2131; color: #fff; }
         a.icon:hover, .more:hover { filter: brightness(1.25); }
         .more { width: auto; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #2a2a2a; color: #bbb; cursor: pointer; }
         .menu {

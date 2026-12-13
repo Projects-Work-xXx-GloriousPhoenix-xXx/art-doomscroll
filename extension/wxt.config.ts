@@ -56,7 +56,8 @@ const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/
 // - data_collection_permissions: what leaves the browser (required by AMO for new add-ons, Firefox 140+): the
 //   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv, X and Danbooru works and artists
 //   the user saves (titles, links, thumbnails, posting dates); the open work's link and thumbnail for lookups
-//   (Confirm Duplicates), not stored; Import from Pixiv / X sends the bookmarks, likes and follows read there.
+//   (Confirm Duplicates), not stored; Import from Pixiv / X / Danbooru sends the bookmarks, likes,
+//   follows and favorites read there.
 function firefoxManifest() {
     return {
         browser_specific_settings: {
