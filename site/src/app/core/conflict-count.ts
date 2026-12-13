@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { AdminApi } from './admin-api';
 import { LibraryApi } from './library-api';
 
 // How many merged works and artists have differing statuses: the Conflicts link in the top bar shows only while
@@ -30,6 +31,21 @@ export class DuplicateCount {
             this.count.set(await this.api.duplicateCount());
         } catch {
             // Offline or signed out: keep the last count.
+        }
+    }
+}
+
+// The review queue's size for moderators: the Moderation link in the top bar shows it.
+@Injectable({ providedIn: 'root' })
+export class ModerationCount {
+    private readonly api = inject(AdminApi);
+    readonly count = signal(0);
+
+    async refresh(): Promise<void> {
+        try {
+            this.count.set(await this.api.queueCount());
+        } catch {
+            // Offline, signed out or not a moderator: keep the last count.
         }
     }
 }

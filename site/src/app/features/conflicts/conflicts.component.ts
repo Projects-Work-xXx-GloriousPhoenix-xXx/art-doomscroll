@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ARTIST_STATUSES, Artist, ArtistStatus, Conflicts, WORK_STATUSES, Work, WorkStatus } from '../../core/api.models';
 import { ConflictCount } from '../../core/conflict-count';
 import { LibraryApi } from '../../core/library-api';
+import { onTabVisible } from '../../shared/on-tab-visible';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 
 // Merged works and artists whose sources had different statuses (docs/duplicates.md, Conflicts): each source with
@@ -25,6 +26,8 @@ export default class ConflictsComponent {
 
     constructor() {
         void this.load();
+        // Statuses changed elsewhere (another tab, the extension): load again when the tab comes back.
+        onTabVisible(() => void this.load());
     }
 
     private async load(): Promise<void> {
