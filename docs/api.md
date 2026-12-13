@@ -74,7 +74,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/duplicates                        [done]     possible duplicates (by titles and names), best first: { works, artists },
 │                                                           each { id, score, reason, a, b } with a and b as the list shows them;
 │                                                           scans the library first if it changed (docs/duplicates.md)
-├── GET    /me/duplicates/count                  [done]     { count } of pending possible duplicates
+├── GET    /me/duplicates/count                  [done]     { count, works, artists }: pending possible duplicates and
+│                                                           the ids in them (main ids, as the lists), for the tiles' mark
 ├── POST   /me/duplicates/{id}/same              [done]     merge the pair as POST /me/merges/… → { mergeId, groupId, conflict }
 ├── POST   /me/duplicates/{id}/not-same          [done]     remember "not the same": never suggested again → 204
 ├── DELETE /me/duplicates/{id}/answer            [done]     take the answer back (a merge is undone separately) → 204

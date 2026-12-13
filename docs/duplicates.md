@@ -3,9 +3,9 @@
 Design of finding and merging duplicate works and artists, agreed before writing code. Step 1 (merges in my
 library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library), with Possible
 duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); step 2 (roles, votes, catalog merges,
-moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3's server part (picture
-hashes, Confirm Duplicates in the panel) in [Step 3: pictures](#step-3-pictures), [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
-duplicates.
+moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3 (picture hashes,
+Confirm Duplicates in the panel and on the site's tiles, artists with works in common) in
+[Step 3: pictures](#step-3-pictures). All built; what is left to tune is in [Open questions](#open-questions).
 
 ## The problem
 
@@ -177,7 +177,9 @@ page lists them with **Same** and **Not same**.
   Short and generic titles ("Untitled", 無題, イラスト, sketch…) are skipped. Posted within 3 days adds 0.1. Per pair
   of groups the best pair of their entries.
 - **Artists:** the same normalized handle (score 1) or name (0.9) on another platform. One platform is left out on
-  purpose: there the same name is more often two people.
+  purpose: there the same name is more often two people. Step 3 adds artists with works in common
+  (`ArtistsFromWorks`): works I merged into one, or the same picture, by two artists of my library: "2 works in
+  common" (1) or "A work in common" (0.9), on any platform (a repost account is another person: a suggestion only).
 - **When:** on request, not by a worker. `GET /me/duplicates` and `/count` compare `User.DuplicatesScanKey` (the
   counts of my works and artists and the latest additions, the merge log, plus the detector's version) with the library; if it
   changed, the whole library is loaded and the detector (`DuplicateDetector`, pure C#) runs in memory, under a row
@@ -263,8 +265,10 @@ Built: hashes on the server, picture matches in Possible duplicates, Confirm Dup
   group, pairs I voted no on. Same merges (`POST /me/merges/works`, a reported yes); Not same is a no vote
   (`POST /works/look-alikes/not-same`) and closes the possible duplicate for the pair if there is one. Panel:
   [extension.md](extension.md#confirm-duplicates).
-- **Not yet:** Confirm Duplicates on the site's tiles, picture matches as a signal for artists, tuning the thresholds
-  on the real catalog.
+- **On the site's tiles:** `GET /me/duplicates/count` also lists the works and artists in pending pairs; their
+  Library tiles and Artists rows get **⧉ Duplicate?**, a link to Possible duplicates (the "To review" list).
+- **Artists from works:** see Step 1.5 (artists with works in common).
+- **Not yet:** tuning the thresholds on the real catalog.
 
 ## Decisions
 

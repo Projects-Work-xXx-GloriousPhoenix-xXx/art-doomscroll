@@ -4,8 +4,8 @@ Angular 22 web app for browsing and tidying my library: works and artists saved 
 status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv or X) stays in the
 extension, on the platform itself; see [extension.md](extension.md).
 
-Status: Google sign-in, the Library, Artists, Conflicts, Statistics and Settings pages are done, with merges in my
-library. Planned: Moderation and Users pages ([duplicates.md](duplicates.md)).
+Status: Google sign-in, the Library, Artists, Conflicts, Possible duplicates, Statistics and Settings pages are done,
+with merges in my library; Moderation and Users for moderators and the admin ([duplicates.md](duplicates.md)).
 
 ## Setup
 
@@ -406,7 +406,9 @@ days") and **Same** / **Not same**. An answered pair stays dimmed with what happ
 points to Conflicts. The top bar's **Duplicates N** link (`DuplicateCount` in `core/conflict-count.ts`,
 `GET /me/duplicates/count`) shows only while N > 0; the shell asks on start, on every page change and when the tab
 comes back into view (works saved with the extension, Settings import or clear); removals, merges, splits and undo on
-the Library and Artists pages ask too, and the page itself updates it.
+the Library and Artists pages ask too, and the page itself updates it. The same answer lists the works and artists in
+pending pairs: their Library tiles (under the status) and Artists rows (under the name) get a **⧉ Duplicate?** link
+to this page.
 
 ## Statistics page
 
