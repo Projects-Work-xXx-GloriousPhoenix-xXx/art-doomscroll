@@ -39,6 +39,8 @@ markup is used only to find thumbnails.
 | `GET /posts/{id}.json` | `fetchWork` (panel, Later on thumbnails) | `id`, `created_at`, `tag_string_artist`, `tag_string_character`, `tag_string_copyright`, `file_ext`, `preview_file_url`, `media_asset.variants[]` (`type`, `url`) |
 | `GET /artists/{id}.json` | `fetchArtist` (an artist's page) | `name` |
 | `GET /tags.json?search[name]=<tag>&only=name,category` | `fetchArtist` (a search for one tag) | `name`, `category` (1 = artist) |
+| `GET /profile.json` | `fetchProfile` (Import from Danbooru) | `id`, `name`, `favorite_count`; signed out: the login page (HTML), not JSON |
+| `GET /posts.json?tags=ordfav:<name>&limit=200&page=N` | `readFavorites` (Import from Danbooru) | as `/posts/{id}.json`, a page of posts, newest favorite first |
 
 ## URLs
 
@@ -55,17 +57,27 @@ markup is used only to find thumbnails.
 | Selector | Used by | What |
 |---|---|---|
 | `article.post-preview[data-id]` | `utils/danbooru/cards.ts` | a post thumbnail (searches, pools, related posts); `data-id` is the post id |
+| `form#add-fav-button` (the heart under the picture), `a#add-to-favorites` (Favorite in the sidebar's options, Danbooru's key F) | `utils/danbooru/facade.ts` | Favorite on a post page: the post's id is in the `action` / `href` (`post_id=`); the one not shown has `display: none` |
 | `.post-preview-container`, else the parent of `a.post-preview-link` | `previewBox` | where ⏱ Later goes: its bottom left corner (the thumbnail sits at the bottom of the box), beside the link, so a click does not open the post |
 
 ## Hotkeys
 
-Danbooru has its own keys (A / D previous / next post, E edit, …). Ours are passed `yieldToPage`, as on X: a key
-is ours only when it has something to act on (on a post page L, Q, D act on the post; elsewhere they stay Danbooru's).
+Danbooru has its own keys (A / D previous / next post, E edit, F favorite, Shift+F unfavorite, …). Ours are passed
+`yieldToPage`, as on X: a key is ours only when it has something to act on (on a post page L, Q, D act on the post,
+Shift+F follows the artist, so Danbooru's Shift+F unfavorite does not reach Danbooru there; elsewhere they stay
+Danbooru's). F stays Danbooru's and also saves the post as Liked (Facade).
+
+## Facade
+
+`utils/danbooru/facade.ts`: Danbooru's Favorite on a post page saves the post as ♥ Liked, with a toast, as Pixiv's
+bookmark and X's Like do: a click on the heart or the sidebar's Favorite (capture phase, before Danbooru's own
+handler), or F while the post is not a favorite yet. Only for the post in the panel (its id in the button's URL).
+Unfavoriting changes nothing in the library. The extension never presses Danbooru's buttons (Like in the panel does
+not favorite the post).
 
 ## Not done
 
-- **Facade:** Danbooru's Favorite and upvote do not save to the library; the extension never presses them.
-- **Import from Danbooru** (favorites, `/posts.json?tags=ordfav:<name>`).
+- **Upvote** does not save to the library.
 
 ## Quick triage
 
@@ -75,4 +87,7 @@ is ours only when it has something to act on (on a post page L, Q, D act on the 
 | A wrong artist / Unknown artist | the post's artist tags (`tag_string_artist`) | `artistOf` |
 | No panel on an artist's search | the tag is not category 1, or several tags / a metatag in the search | `getArtistPage`, `fetchArtist` |
 | No Later buttons on thumbnails | the thumbnail markup changed | `PREVIEW_SELECTOR`, `previewBox` in `cards.ts` |
+| Import from Danbooru: "Sign in to Danbooru first" while signed in | `/profile.json` changed or answers differently | `fetchProfile` in `favorites.ts` |
+| Import reads fewer favorites than the count | hidden posts (Danbooru's filters, deleted ones) or a page limit | `readFavorites`; the count is `favorite_count` |
+| Favorite on Danbooru does not save | the buttons' ids or their `post_id` in the URL changed | `ADD_FAVORITE_SELECTOR`, `isOpenPost` in `facade.ts` |
 | Thumbnails missing on the site | `cdn.donmai.us` blocks the proxy, or the variant URLs moved | `GetImage.AllowedHosts`, `thumbnailOf` |

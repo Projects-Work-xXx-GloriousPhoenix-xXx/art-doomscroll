@@ -16,6 +16,7 @@ Installation is in the [README](../README.md#install).
 - [Settings](#settings)
 - [Import from Pixiv](#import-from-pixiv)
 - [Import from X](#import-from-x)
+- [Import from Danbooru](#import-from-danbooru)
 - [Questions](#questions)
 
 ## Signing in
@@ -172,7 +173,7 @@ The account menu (your avatar, top right) → **Settings**:
 - **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
-- **Import from Pixiv** and **Import from X:** see [below](#import-from-pixiv).
+- **Import from Pixiv**, **X** and **Danbooru:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
   Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
@@ -206,12 +207,20 @@ dialog:
 If X stops loading ("Something went wrong", too many requests), the extension retries a few times and then stops:
 try again later; importing again only adds what is new.
 
+## Import from Danbooru
+
+Favorites on Danbooru: extension popup → **Import** → **From Danbooru** (or Settings on the site → *Import from
+Danbooru*). Danbooru opens with the same dialog: your favorites with their count → read (a few thousand take under a
+minute) → what is new → **Import**: they become ♥ **Liked**. You need to be signed in to Danbooru.
+
 ## Danbooru
 
 The panel works on Danbooru posts as on Pixiv; **⏱ Later** is on every thumbnail. Danbooru has no artist accounts,
 so the artist is the post's artist tag: **Follow** on a post follows that tag, and the panel on the artist's page
 (or on a search for that tag alone) shows it too. Posts without an artist tag are saved under "Unknown artist".
-Danbooru's Favorite button does not save to your library.
+Danbooru's Favorite (the heart under the picture, or `F`) also saves the post as ♥ **Liked**; older favorites
+come in with Import from Danbooru. On a post page `Shift+F` follows the artist (Danbooru's own `Shift+F`,
+unfavorite, is replaced there).
 
 ## Questions
 
