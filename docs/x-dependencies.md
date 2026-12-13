@@ -22,6 +22,13 @@ with every deploy), so the extension reads the rendered page:
   `{ work: WorkPayload, isWork }`, built by `toXPost` in `utils/x/post.ts`) into the article's `data-ad-post`
   attribute, and `x.content.ts` reads it (`readPost` in `utils/x/api.ts`). X reuses article elements for other
   posts while scrolling: the bridge re-reads an article when its permalink (`data-ad-post-key`) changes.
+- **Media grid: X's Redux store, through the bridge.** A profile's Media tab (`/<handle>/media`, Photos:
+  `?filter=photo`, Videos) is a grid of thumbnails with no article; the cells' props hold no post. The post is in the
+  store: a provider above the cell has `memoizedProps.value.store` (14 levels up when checked), and
+  `store.getState().entities.tweets.entities[<id>]` is the post object as above, normalized: `user` (and a repost's
+  `retweeted_status`) is an id into `entities.users.entities` (`entities.tweets.entities`); `created_at` is ISO
+  8601. The id comes from the cell's link. The bridge writes the same `data-ad-post` on the cell (`scanGrid`); a cell
+  whose post is not in the store yet is read again on the next change.
 - **Profiles: the page's schema.org JSON** (`script[data-testid="UserProfileSchema-test"]`).
 - **Buttons and rows: the DOM** (`data-testid` attributes).
 
@@ -38,6 +45,7 @@ with every deploy), so the extension reads the rendered page:
 | No Later buttons on posts | the media wrapper changed | `MEDIA_SELECTOR` in `utils/x/cards.ts` |
 | Later button off the media's corner, or scrolls away with a carousel | media / carousel markup changed | `mediaBox`, `CAROUSEL_SELECTOR` in `utils/x/cards.ts` |
 | No Later button on posts that quote another post | the quote box is no longer `div[role="link"]` | `QUOTE_SELECTOR`, `isInQuote` in `utils/x/cards.ts` |
+| No Later buttons on a profile's Media grid, cells have no `data-ad-post` | the cell selector, or the store (provider prop, `entities.tweets` shape) changed | `GRID_CELL_SELECTOR` in `utils/x/post.ts`, `findStore` / `storedTweet` in the bridge |
 | Like / Bookmark no longer saves | button test ids changed | `LIKE_SELECTOR`, `BOOKMARK_SELECTOR` in `utils/x/facade.ts` |
 | Like under a full-size photo / video saves nothing | the viewer is no longer an `aria-modal` dialog | `VIEWER_SELECTOR`, `postOf` in `utils/x/api.ts` |
 | Follow no longer saves the artist | follow button test id changed | `FOLLOW_SELECTOR` in `utils/x/facade.ts` |
@@ -87,6 +95,7 @@ per post, however many images it has.
 | Media | `[data-testid="tweetPhoto"]`: a photo (inside its `a[href*="/photo/"]`) or a video's player | `cards.ts` |
 | Several photos | `[data-testid="ScrollSnap-SwipeableList"]` around them (a horizontal carousel; profile tabs use the same test id outside posts) | `cards.ts` |
 | Quoted post | `div[role="link"]` inside the article | `cards.ts` (its media are skipped) |
+| Media grid cell | `li[role="listitem"][id^="verticalGridItem-"]` (ids like `verticalGridItem-0-profile-photo-grid-0`), with `a[href*="/status/"]` (`/<handle>/status/<id>/photo/1`) around an `img` (`pbs.twimg.com/media/<key>?format=jpg&name=360x360`) | bridge (`scanGrid`), `cards.ts` (`cellBox`) |
 | Like | `[data-testid="like"]` (liked: `unlike`) | `facade.ts` |
 | Media viewer | `[role="dialog"][aria-modal="true"]` (`/status/<id>/photo/1`, `/video/1`): a second action bar under the media, outside any article; its post is the URL's | `api.ts` (`postOf`, `VIEWER_SELECTOR`) |
 | Bookmark | `[data-testid="bookmark"]` (bookmarked: `removeBookmark`) | `facade.ts` |
@@ -104,7 +113,8 @@ whose handle matches the URL counts.
   profile, the artist. X renders the page after the URL changes, so the panel waits for the post or the profile
   (up to 10 s).
 - **Later buttons** in the top left corner of the media of every post with media (feeds, profiles, search,
-  replies), as on Pixiv's thumbnails; not on the post open in the panel. The button sits in the carousel for several
+  replies) and of every cell of a profile's Media grid (beside the cell's link, so a click does not open the post),
+  as on Pixiv's thumbnails; not on the post open in the panel. The button sits in the carousel for several
   photos (it stays while they scroll), in a photo's link box, or in a video's wrapper; the media of a quoted post
   are skipped.
 - **Facade**: X's Like saves the work as Liked; Bookmark saves it as Later only if it is not in the library yet;

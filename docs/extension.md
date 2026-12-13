@@ -697,7 +697,8 @@ and assumption, with a triage table: [x-dependencies.md](x-dependencies.md).
   Links stored: `x.com/i/status/<id>` and `x.com/i/user/<userId>` (they survive a renamed handle).
 - **Panel**: a post page with media shows the work and its author; without media, the author; a profile, the
   artist. It waits for X to render the page (up to 10 s).
-- **Later buttons** in the top left corner of the media of posts anywhere on X, as on Pixiv (`utils/x/cards.ts`).
+- **Later buttons** in the top left corner of the media of posts anywhere on X, and of the cells of a profile's Media
+  grid (their post is read from X's store by the bridge), as on Pixiv (`utils/x/cards.ts`).
 - **Facade** (`utils/x/facade.ts`): X's Like → the work Liked; Bookmark → Later if not in the library yet; Follow →
   the artist Watching (also in "Who to follow" rows and hover cards). Unlike moves a Liked work back to Later; removing a bookmark and unfollowing change nothing. The
   extension does not click X's buttons (no bookmark sync as on Pixiv).

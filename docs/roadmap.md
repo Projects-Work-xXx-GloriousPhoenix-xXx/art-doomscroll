@@ -21,13 +21,6 @@ What is planned, roughly in order. Done features are described in the other docs
   The popup changes with it (an import button per platform, or one Import with a choice), and then: **Sign out** is
   a small grey link in the popup's footer, easy to miss; make it a visible button (outlined, as Import).
 
-- **Later buttons on X's Media grid.** A profile's Media tab (`/<handle>/media`, `?filter=photo` / `video`) shows
-  posts as a grid of square thumbnails with no article, so the feed's **⏱ Later** buttons do not appear there. Add
-  them as on Pixiv's thumbnails. Seen in a saved page (December 2026): cells are `li[role="listitem"]` with ids
-  like `verticalGridItem-0-profile-photo-grid-0`, each linking to `/<handle>/status/<id>/photo/1`. The post's data
-  (artist, media type) is not in an article there, so it is read through the bridge or fetched by id; the video
-  filter's grid is to be checked on the live page. Then a section in [x-dependencies.md](x-dependencies.md).
-
 ## Later
 
 - **Bulk actions on the site:** select works or artists, then change their status or remove them.

@@ -1,5 +1,5 @@
 // "⏱ Later" on posts with media in X's feeds (home, profiles, search, replies), in the top left corner of the
-// media, as on Pixiv's thumbnails (utils/pixiv/cards.ts). The post open in the panel has none (the panel is its
+// media, and on the cells of a profile's Media grid (Photos, Videos), as on Pixiv's thumbnails (utils/pixiv/cards.ts). The post open in the panel has none (the panel is its
 // buttons).
 import { createQuickButton, type QuickButton } from '@/components/quick-button/quick-button';
 import { lookupLibrary, queueWork, unqueueWork } from '@/utils/actions';
@@ -7,7 +7,7 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { onLibraryChange, type LibraryChange } from '@/utils/library-events';
 import { getState, subscribe } from '@/utils/state';
 import { ARTICLE_SELECTOR, readPost } from '@/utils/x/api';
-import { POST_ATTR } from '@/utils/x/post';
+import { GRID_CELL_SELECTOR, POST_ATTR } from '@/utils/x/post';
 
 // A photo or a video's player (both wrapped in tweetPhoto); several photos are a horizontal carousel.
 const MEDIA_SELECTOR = '[data-testid="tweetPhoto"]';
@@ -56,9 +56,9 @@ function scan() {
     const pending = new Map<string, QuickButton[]>();
     const currentWork = getState().work?.externalId;
 
-    document.querySelectorAll(ARTICLE_SELECTOR).forEach((article) => {
+    document.querySelectorAll(`${ARTICLE_SELECTOR}, ${GRID_CELL_SELECTOR}`).forEach((article) => {
         const post = readPost(article);
-        const box = mediaBox(article);
+        const box = article.matches(GRID_CELL_SELECTOR) ? cellBox(article) : mediaBox(article);
         const id = post?.isWork ? post.work.externalId : null;
         if (!box) return;
 
@@ -126,6 +126,11 @@ function mediaBox(article: Element): HTMLElement | null {
     const link = media.closest('a');
     if (link && article.contains(link) && link.parentElement) return link.parentElement;
     return media;
+}
+
+// A grid cell: the box around its link (the button beside the link, not in it: a click must not open the post).
+function cellBox(cell: Element): HTMLElement | null {
+    return cell.querySelector('a[href*="/status/"]')?.parentElement ?? null;
 }
 
 function isInQuote(el: Element, article: Element): boolean {

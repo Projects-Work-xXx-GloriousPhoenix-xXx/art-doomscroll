@@ -53,7 +53,7 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
 - **On Pixiv:** open any artwork. The panel in the bottom-right corner saves the work and its artist; hotkeys
   `L` like, `D` dislike, `Q` later, `Shift+F` follow the artist. Thumbnails get **⏱ Later** buttons.
 - **On X:** open a post with a picture or a video; the same panel and hotkeys. Posts in the feed get **⏱ Later**
-  buttons on their media. X's own Like, Bookmark and Follow save too.
+  buttons on their media, and so does a profile's Media grid. X's own Like, Bookmark and Follow save too.
 - **Copies:** open a picture you already saved on the other platform and the panel says so, with **Same** to merge
   them.
 - **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
