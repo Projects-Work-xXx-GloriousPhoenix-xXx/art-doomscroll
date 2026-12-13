@@ -100,5 +100,20 @@ footer {
     font-size: 12px;
 }
 .email { min-width: 0; overflow: hidden; white-space: nowrap; }
-button.link { flex: none; padding: 0; border: none; background: none; color: var(--muted); font-size: 12px; }
-button.link:hover:not(:disabled) { background: none; color: #eee; text-decoration: underline; }
+/* Sign out: a real button, outlined like the import ones, so it is easy to find. */
+button.outline { flex: none; padding: 5px 12px; border-color: #444; background: none; color: #ddd; font-size: 12px; }
+button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; color: #fff; }
+
+/* "Import" and the list of platforms it opens. */
+.import { display: flex; flex-direction: column; gap: 6px; }
+.import-list { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #333; border-radius: 8px; }
+.import-list button { justify-content: flex-start; gap: 8px; border: none; border-radius: 0; background: none; padding: 8px 12px; }
+.import-list button + button { border-top: 1px solid #2a2a2a; }
+.import-list button:hover:not(:disabled) { background: #2a2a2a; }
+.platform {
+    display: inline-flex; flex: none; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%; background: #3a3a3a; color: #ddd;
+    font-size: 11px; font-weight: 600; line-height: 1;
+}
+.platform[data-platform='Pixiv'] { background: #0096fa; color: #fff; }
+.platform[data-platform='X'] { background: #000; color: #fff; box-shadow: 0 0 0 1px #444; }

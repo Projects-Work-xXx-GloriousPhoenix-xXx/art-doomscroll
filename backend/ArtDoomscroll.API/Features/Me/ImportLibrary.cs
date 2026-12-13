@@ -20,7 +20,8 @@ public static class ImportLibrary
     public record Request(int? Version, List<FileWork?>? Works, List<FileArtist?>? Artists);
     public record FileWork(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl,
         WorkStatus? Status, DateTime? AddedAt, DateTime? UpdatedAt, FileWorkArtist? Artist,
-        MediaType? MediaType = null); // optional: files from before it was exported have none (Image)
+        MediaType? MediaType = null, // optional: files from before it was exported have none (Image)
+        DateTime? PublishedAt = null); // optional: when the work was posted (Import from X sends it)
     // AvatarUrl: optional, files from before it was exported have none.
     public record FileWorkArtist(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName,
         string? AvatarUrl = null);
@@ -188,11 +189,13 @@ public static class ImportLibrary
                     Title = fileWork.Title,
                     ThumbnailUrl = fileWork.ThumbnailUrl,
                     MediaType = fileWork.MediaType ?? MediaType.Image,
+                    PublishedAt = fileWork.PublishedAt,
                     ArtistProfile = profile,
                 };
                 db.Works.Add(work);
                 catalog[(platform, work.ExternalId)] = work;
             }
+            else work.PublishedAt ??= fileWork.PublishedAt;
 
             if (userWorks.TryGetValue(work.Id, out var userWork))
             {

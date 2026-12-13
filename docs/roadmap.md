@@ -11,15 +11,8 @@ What is planned, roughly in order. Done features are described in the other docs
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the
   platform on every work and artist. Each platform needs its image hosts in the proxy allowlist
   ([api.md](api.md)) and its endpoints in a `*-dependencies.md` like [pixiv-dependencies.md](pixiv-dependencies.md).
-- **Import from X.** As Import from Pixiv ([extension.md](extension.md#import-from-pixiv)), which already brings
-  Pixiv bookmarks (→ Liked) and followed artists (→ Watching): X likes and bookmarks with media → works (likes →
-  Liked, bookmarks → Later unless already liked), follows → artists Watching. Opened from the popup and the site's
-  Settings, with the same preview and `POST /me/import`. X has no public API for it: the lists would be read from
-  x.com itself (the Likes tab of my profile, `/i/bookmarks`, `/<me>/following`), scrolled to the end through the
-  bridge, so it is slow and needs an `x-dependencies.md` section. Open: whether Pixiv likes (♥, apart from
-  bookmarks) can be listed at all.
-  The popup changes with it (an import button per platform, or one Import with a choice), and then: **Sign out** is
-  a small grey link in the popup's footer, easy to miss; make it a visible button (outlined, as Import).
+- **Pixiv likes in Import from Pixiv.** Pixiv's ♥ likes (apart from bookmarks): open whether they can be listed
+  at all.
 
 ## Later
 

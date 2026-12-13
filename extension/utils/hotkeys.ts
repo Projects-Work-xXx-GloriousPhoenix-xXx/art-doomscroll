@@ -3,7 +3,7 @@ import { setArtistStatus, setWorkStatus } from "@/utils/actions";
 import { isQueuedWorkOpen, openQueued } from "@/utils/queue";
 import { currentArtist, getState } from "@/utils/state";
 import { currentUndo, undoLast, UNDO_MS } from "@/utils/undo";
-import { isPixivImportOpen } from "@/components/pixiv-import/pixiv-import";
+import { isImportOpen } from "@/components/import-dialog/import-dialog";
 
 export const UNDO_HINT = `Ctrl+Z — undo the last change (for ${UNDO_MS / 1000} s)`;
 
@@ -35,7 +35,7 @@ export const bindings: Binding[] = [
 // yieldToPage (X, whose own shortcuts use L, N, …): a key is ours only when it has something to act on here (the
 // open work, the artist, a queued work for N); otherwise it goes to the page. Shift+arrows are always ours.
 export function handleHotkey(e: KeyboardEvent, platform: Platform, { yieldToPage = false } = {}) {
-    if (isTyping(e) || isPixivImportOpen()) return;
+    if (isTyping(e) || isImportOpen()) return;
     // Ctrl+Z (Cmd+Z): ours only while the undo bar is shown; otherwise the page keeps it.
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && currentUndo()) {
         e.preventDefault();

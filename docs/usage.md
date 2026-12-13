@@ -15,12 +15,13 @@ Installation is in the [README](../README.md#install).
 - [The site](#the-site)
 - [Settings](#settings)
 - [Import from Pixiv](#import-from-pixiv)
+- [Import from X](#import-from-x)
 - [Questions](#questions)
 
 ## Signing in
 
 Click the extension's icon in the toolbar → **Sign in with Google**. The popup then shows your account,
-**Open library** (the site, already signed in) and **Sign out**.
+**Open library** (the site, already signed in), **Import** (from Pixiv or X) and **Sign out**.
 
 The server is on a free plan: if nobody has used it for a while, the first sign-in can take up to a minute while it
 starts. The popup shows that it is waiting.
@@ -168,7 +169,7 @@ The account menu (your avatar, top right) → **Settings**:
 - **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
-- **Import from Pixiv:** see [below](#import-from-pixiv).
+- **Import from Pixiv** and **Import from X:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
   Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
@@ -176,8 +177,8 @@ The account menu (your avatar, top right) → **Settings**:
 
 ## Import from Pixiv
 
-Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import from
-Pixiv** (or Settings on the site → *Import from Pixiv*). Pixiv opens with a dialog:
+Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import** →
+**From Pixiv** (or Settings on the site → *Import from Pixiv*). Pixiv opens with a dialog:
 
 1. Choose what to import — public bookmarks, private bookmarks, followed artists — with their counts.
 2. The extension reads them from Pixiv (a progress bar; a few thousand bookmarks take under a minute).
@@ -186,6 +187,21 @@ Pixiv** (or Settings on the site → *Import from Pixiv*). Pixiv opens with a di
    so a bookmarked work you disliked stays disliked. Deleted works are skipped.
 
 You need to be signed in to both Pixiv and the extension. Importing again later only adds what is new.
+
+## Import from X
+
+The same for X: extension popup → **Import** → **From X** (or Settings on the site → *Import from X*). X opens with a
+dialog:
+
+1. Choose likes, bookmarks and followed accounts.
+2. X has no quick way to list them, so the tab scrolls through each list itself and moves between your Likes,
+   Bookmarks and Following pages. A few thousand take several minutes: leave the tab open and on its own.
+3. You see what is new; nothing has changed yet.
+4. **Import:** likes become ♥ **Liked**, bookmarks ⏱ **Later** (♥ **Liked** if you liked them too), followed accounts
+   ★ **Follow**. Only posts with pictures or videos become works. What you already had keeps its status.
+
+If X stops loading ("Something went wrong", too many requests), the extension retries a few times and then stops:
+try again later; importing again only adds what is new.
 
 ## Questions
 

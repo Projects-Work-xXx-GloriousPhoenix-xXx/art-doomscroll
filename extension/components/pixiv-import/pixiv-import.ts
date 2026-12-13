@@ -1,4 +1,3 @@
-import '@/components/pixiv-import/pixiv-import.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { buildImportFile, fetchTotals, readBookmarks, readFollowing, type BookmarkedWork, type PixivTotals, type Profile } from '@/utils/pixiv/bookmarks';
 import { sendMessage, type ImportResult } from '@/utils/messaging';
@@ -6,6 +5,7 @@ import { getState } from '@/utils/state';
 import { isNotSignedIn } from '@/utils/errors';
 import { libraryUrl } from '@/utils/site';
 import { loadQueue } from '@/utils/queue';
+import { button, checkbox, mountImportDialog, p, progress } from '@/components/import-dialog/import-dialog';
 
 // "Import from Pixiv": a dialog over the Pixiv page, opened by the #art-doomscroll-import fragment (the popup's
 // button, the site's Settings). Reads my bookmarks and followed artists from Pixiv, asks the API what importing
@@ -29,11 +29,6 @@ type View =
 
 let open = false;
 
-// While the dialog is open the panel's hotkeys are off (handleHotkey): L or D would change the work behind it.
-export function isPixivImportOpen(): boolean {
-    return open;
-}
-
 export async function openPixivImport(ctx: ContentScriptContext): Promise<void> {
     if (open) return;
     open = true;
@@ -42,33 +37,14 @@ export async function openPixivImport(ctx: ContentScriptContext): Promise<void> 
     let skipped = 0;
     let view: View = { kind: 'loading' };
 
-    const ui = await createShadowRootUi(ctx, {
-        name: 'art-doomscroll-import',
-        position: 'overlay',
-        anchor: 'body',
-        onMount(container) {
-            // A constant template; values go in with textContent (Firefox's add-on linter, as in the panel).
-            container.innerHTML = `
-                <div class="backdrop">
-                    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ad-import-title">
-                        <h2 id="ad-import-title">Import from Pixiv</h2>
-                        <div class="content"></div>
-                        <div class="buttons"></div>
-                    </div>
-                </div>
-            `;
-        },
-    });
-    ui.mount();
-    const root = ui.uiContainer;
-    const content = root.querySelector<HTMLElement>('.content')!;
-    const buttons = root.querySelector<HTMLElement>('.buttons')!;
+    const dialog = await mountImportDialog(ctx, 'Import from Pixiv');
+    const { content, buttons } = dialog;
 
     const close = () => {
         if (!open) return;
         abort.abort(new DOMException('Closed', 'AbortError'));
         window.removeEventListener('keydown', onKeyRef);
-        ui.remove();
+        dialog.remove();
         open = false;
     };
     // Escape closes, except while importing (the request is already sent).
@@ -116,10 +92,7 @@ export async function openPixivImport(ctx: ContentScriptContext): Promise<void> 
                 break;
             }
             case 'reading': {
-                const bar = document.createElement('progress');
-                bar.max = Math.max(view.total, 1);
-                bar.value = view.read;
-                content.replaceChildren(p(`${view.label}… ${view.read} / ${view.total}`), bar,
+                content.replaceChildren(p(`${view.label}… ${view.read} / ${view.total}`), progress(view.read, view.total),
                     p('Pixiv is asked a page at a time; this takes a while for thousands.', 'muted'));
                 buttons.replaceChildren(button('Cancel', close));
                 break;
@@ -228,31 +201,4 @@ export async function openPixivImport(ctx: ContentScriptContext): Promise<void> 
 
     render();
     await start();
-}
-
-function p(text: string, className?: string): HTMLParagraphElement {
-    const el = document.createElement('p');
-    el.textContent = text;
-    if (className) el.className = className;
-    return el;
-}
-
-function button(label: string, onClick: () => void, className?: string): HTMLButtonElement {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.textContent = label;
-    if (className) el.className = className;
-    el.addEventListener('click', onClick);
-    return el;
-}
-
-function checkbox(label: string, checked: boolean, disabled: boolean, onChange: (value: boolean) => void): HTMLLabelElement {
-    const el = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.checked = checked;
-    input.disabled = disabled;
-    input.addEventListener('change', () => onChange(input.checked));
-    el.append(input, document.createTextNode(` ${label}`));
-    return el;
 }

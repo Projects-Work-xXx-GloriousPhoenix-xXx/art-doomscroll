@@ -32,6 +32,15 @@ with every deploy), so the extension reads the rendered page:
 - **Profiles: the page's schema.org JSON** (`script[data-testid="UserProfileSchema-test"]`).
 - **Buttons and rows: the DOM** (`data-testid` attributes).
 
+- **Import from X: lists scrolled through in the page.** My likes (`/i/history/likes`), bookmarks (`/i/history`,
+  the other tab of the History page; `/<handle>/likes` and `/i/bookmarks` redirect there) and follows
+  (`/<handle>/following`) are read by scrolling (`utils/x/import.ts`): posts as above, accounts from
+  `[data-testid="UserCell"]` rows inside `[data-testid="primaryColumn"]` (the user id from the Follow button's test
+  id `<id>-follow` / `<id>-unfollow`). My account is `store.getState().session.user_id` and its entry in
+  `entities.users` (`screen_name`, `favourites_count`, `friends_count`), written by the bridge as `data-ad-me` on
+  `<html>`. The end of a list: no spinner (`[role="progressbar"]`) and nothing new at the bottom; an empty list shows
+  `[data-testid="emptyState"]`; after too many requests X shows a **Retry** button.
+
 ## Quick triage
 
 | Symptom | Most likely cause | Look at |
@@ -45,6 +54,8 @@ with every deploy), so the extension reads the rendered page:
 | No Later buttons on posts | the media wrapper changed | `MEDIA_SELECTOR` in `utils/x/cards.ts` |
 | Later button off the media's corner, or scrolls away with a carousel | media / carousel markup changed | `mediaBox`, `CAROUSEL_SELECTOR` in `utils/x/cards.ts` |
 | No Later button on posts that quote another post | the quote box is no longer `div[role="link"]` | `QUOTE_SELECTOR`, `isInQuote` in `utils/x/cards.ts` |
+| Import from X: "Sign in to X first" while signed in | the bridge finds no store or session (`writeMe`) | `writeMe`, `findStore` in the bridge |
+| Import from X reads 0 or stops early | a list moved (URL), the rows' selectors, the spinner or the end changed | `listPath`, `scrollThrough`, `readFollowing` in `utils/x/import.ts` |
 | No Later buttons on a profile's Media grid, cells have no `data-ad-post` | the cell selector, or the store (provider prop, `entities.tweets` shape) changed | `GRID_CELL_SELECTOR` in `utils/x/post.ts`, `findStore` / `storedTweet` in the bridge |
 | Like / Bookmark no longer saves | button test ids changed | `LIKE_SELECTOR`, `BOOKMARK_SELECTOR` in `utils/x/facade.ts` |
 | Like under a full-size photo / video saves nothing | the viewer is no longer an `aria-modal` dialog | `VIEWER_SELECTOR`, `postOf` in `utils/x/api.ts` |

@@ -7,6 +7,17 @@ import type { MediaType } from '@/utils/types';
 // or "" for one it could not read.
 export const POST_ATTR = 'data-ad-post';
 
+// The signed-in X account, from X's store, on <html> (Import from X): this JSON (XMe).
+export const ME_ATTR = 'data-ad-me';
+
+export interface XMe {
+    id: string;
+    handle: string;
+    // The profile's counts: likes include posts without media; following, all accounts.
+    likes?: number;
+    following?: number;
+}
+
 // A cell of a profile's Media grid (/<handle>/media, Photos or Videos): a thumbnail linking to
 // /<handle>/status/<id>/photo/1, with no article around it.
 export const GRID_CELL_SELECTOR = 'li[role="listitem"][id^="verticalGridItem-"]';

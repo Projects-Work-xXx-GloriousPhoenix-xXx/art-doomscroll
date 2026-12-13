@@ -153,8 +153,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
     - works and artist profiles missing from the shared catalog are created from the file (an exported artist with
       several profiles stays one artist); existing catalog rows are not changed, except that a profile without an
       avatar gets the file's `avatarUrl` (optional: older files have none);
-    - the extension's Import from Pixiv sends its own file in this format (bookmarks and followed artists, see
-      [extension.md](extension.md#import-from-pixiv));
+    - the extension's Import from Pixiv and Import from X send their own files in this format (see
+      [extension.md](extension.md#import-from-pixiv)); a work may carry `publishedAt` (optional, Import from X
+      sends it): a new catalog work gets it, an existing one without a date too;
     - entries without the required fields (platform, external id, url; a work's artist id and url; at least one
       valid profile for an artist) are skipped and counted; repeated entries count once;
     - one transaction. `dryRun` runs the same import and rolls it back: the preview the site shows before
