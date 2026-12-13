@@ -2,7 +2,8 @@
 
 Design of finding and merging duplicate works and artists, agreed before writing code. Step 1 (merges in my
 library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library), with Possible
-duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); steps 2 and 3 are planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
+duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); step 2 (roles, votes, catalog merges,
+moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3 is planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
 duplicates.
 
 ## The problem
@@ -206,6 +207,50 @@ page lists them with **Same** and **Not same**.
   `AnswerDuplicate`); the merges share `MergeWorks.MergeAsync` / `MergeArtists.MergeAsync`.
 - **Raise `DuplicateScanner.Version`** when the detector changes, so every library is scanned again.
 
+## Step 2: votes and the catalog
+
+Built. What I do in my library is my vote; enough votes, or a moderator, merge the pair in the shared catalog, and
+the catalog merge reaches every library holding both.
+
+- **Votes** (`DuplicateVote`, one per user and pair) on a `DuplicatePair` (`Work` or `Artist`, `AId` < `BId`,
+  catalog ids). Counted when needed, not stored, so a deleted account's votes go with it.
+  - A merge in my library (site, panel, Same on a possible duplicate): yes on every two of the merged entries. A
+    merge by hand (Report duplicate, Merge with…) also marks the pair **Reported**.
+  - Not same on a possible duplicate: no. Its Undo takes the vote back.
+  - Split off and Undo of a merge: the yes on entries now apart is taken back (`Votes.SyncAsync` brings my votes in
+    line with my groups); a "no" stays.
+  - Split off (or Undo) of entries the **catalog** merged: a no on that pair, which stays Merged but goes back to the
+    review queue as "Disputed after merge" (a no newer than the decision). The moderator **Keeps merged** (decided
+    again, out of the queue until a newer no) or **Undoes the merge**. Putting them together again in my library takes
+    my no back. While I say no, saving the other copy again does not join it, and Possible duplicates does not offer
+    the pair.
+  - The migration turned the libraries' merges at the time into reported yes votes and Not same answers into no.
+- **Deciding** after every vote (`VoteOptions.Decide`, thresholds below, setting `Votes`; artists need
+  `ArtistFactor` = 2 times as many): Merged → `CatalogMerger.MergeAsync`; Rejected; Disputed; else Open. A pair a
+  moderator decided, or a merged one, is not decided again by votes.
+  An undecided pair whose votes were all taken back is removed; the queue shows a reported pair only while someone
+  still says yes.
+- **The catalog:** `Work.CatalogGroupId` / `Artist.CatalogGroupId`, the same model as library groups (the main: the
+  earliest posted work, the earliest added artist). A `CatalogMerge` logs the members' previous groups.
+- **Into libraries:** after a catalog merge, every library with entries of the joined group in two or more of its own
+  groups merges them (a normal `MergeLog` with `CatalogMergeId`), except users who voted no on the pair. Differing
+  statuses become Conflicts. Later, saving another copy of a catalog-merged work joins my copy at once, with the status
+  just given (or the copy's); this join is tied to the catalog merge too. Artists are not joined on save.
+- **Moderation** (Moderator and Admin): the site's **Moderation** page with the review queue (reported and disputed
+  pairs, reported first, then by votes, and merged pairs disputed since), pairs waiting for votes and decided ones. **Merge** and **Not same** override
+  the votes and record the moderator; **Undo merge** puts the catalog and the library merges it made back (each
+  `MergeLog` with its `CatalogMergeId`, those not undone already) and rejects the pair; **Reopen** returns a rejected
+  pair to the votes (enough of them merge it at once). Moderators see vote counts, not who voted.
+- Possible duplicates leave out pairs the catalog rejected.
+- **Code:** `Features/Catalog/` (`Votes`, `VoteOptions`, `CatalogMerger`), `Features/Moderation/` (`ListPairs`,
+  `DecidePair`), `Auth/Roles.cs`, `Features/Admin/`.
+
+**Known limits.** One user's votes never reach the thresholds: until there are more people, pairs reach the catalog
+through the review queue. Undo merge does not undo a library merge the user changed since (as any undo, entries
+removed since stay removed). Artists merged in the catalog do not move their works' library entries. A "no" after a merge points the pair at
+the earliest catalog merge holding both entries; in a group of three or more joined by several merges, Undo merge
+undoes that one.
+
 ## Decisions
 
 ### Votes: when the catalog merges
@@ -237,7 +282,7 @@ Built (the first part of step 2):
   (`IX_Users_OneAdmin`) keeps it to one. Admin is never given on the site.
 - The admin makes moderators and takes it back on the site's **Users** page (from the account menu):
   `GET /admin/users`, `PATCH /admin/users/{id}/role` with `User` or `Moderator`; the admin's own row is fixed.
-- Planned with votes: a Moderation page (moderators and admins).
+- The **Moderation** page for moderators and the admin ([Step 2](#step-2-votes-and-the-catalog)).
 - Checked on the server in every endpoint that needs it, never only hidden in the UI.
 - **Read from the database per request**, not put in the JWT: a role given or taken works at once, without
   waiting for a token refresh. Moderators are few, the extra query is cheap.

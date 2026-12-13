@@ -141,6 +141,10 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
   The site also looks for copies itself: when it finds works by the same artist with similar titles on two platforms
   (or one artist on two platforms), **Duplicates** appears in the top bar. **Same** merges the pair, **Not same**
   hides it for good; both can be undone on the page.
+  Your merges and answers also count as votes: when enough people say two works (or artists) are the same, or a
+  moderator agrees, they are merged for everyone, and your copies are merged too (unless you said "not the same").
+  Saving another copy of such a work later joins it to yours at once. Split off on such a work tells the moderators
+  you disagree.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
   shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note
   (shown under the name) and removes the artist; their works stay in the Library.

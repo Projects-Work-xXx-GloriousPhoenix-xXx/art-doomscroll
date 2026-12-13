@@ -9,8 +9,8 @@ What is planned, roughly in order. Done features are described in the other docs
   (the system suggests by perceptual hash) are two ways into one system; a "same" merges at once in my library and
   counts as a vote for the shared catalog; every merge is reversible. Steps: groups and personal merges → votes and
   catalog merges → detection. Step 1 is built (merges in my library on the site and in the panel, Conflicts, undo,
-  Possible duplicates from titles and names), and roles of step 2 (Users page for admins); left: votes,
-  catalog merges and the Moderation page, then step 3.
+  Possible duplicates from titles and names), and step 2 (roles, votes, catalog merges, Moderation); left:
+  step 3 (detection by image hashes, Confirm Duplicates in the panel).
 - **More platforms.** X is done ([x-dependencies.md](x-dependencies.md)); next: Danbooru, DeviantArt, ArtStation.
   The extension is built for it ([extension.md](extension.md#adding-a-platform)):
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the
@@ -23,6 +23,8 @@ What is planned, roughly in order. Done features are described in the other docs
   x.com itself (the Likes tab of my profile, `/i/bookmarks`, `/<me>/following`), scrolled to the end through the
   bridge, so it is slow and needs an `x-dependencies.md` section. Open: whether Pixiv likes (♥, apart from
   bookmarks) can be listed at all.
+  The popup changes with it (an import button per platform, or one Import with a choice), and then: **Sign out** is
+  a small grey link in the popup's footer, easy to miss; make it a visible button (outlined, as Import).
 
 - **Later buttons on X's Media grid.** A profile's Media tab (`/<handle>/media`, `?filter=photo` / `video`) shows
   posts as a grid of square thumbnails with no article, so the feed's **⏱ Later** buttons do not appear there. Add
