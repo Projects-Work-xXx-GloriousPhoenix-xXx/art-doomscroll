@@ -2,9 +2,9 @@
 
 # art-doomscroll
 
-**Save the art you scroll past on Pixiv and X — and come back to it.**
+**Save the art you scroll past on Pixiv, X and Danbooru — and come back to it.**
 
-A browser extension adds a small panel to Pixiv and X: like, dislike or save a work for later, follow an artist, all
+A browser extension adds a small panel to Pixiv, X and Danbooru: like, dislike or save a work for later, follow an artist, all
 with one key. Everything goes into your own library, which you browse, search and filter on the
 [site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one.
 
@@ -54,7 +54,9 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
   `L` like, `D` dislike, `Q` later, `Shift+F` follow the artist. Thumbnails get **⏱ Later** buttons.
 - **On X:** open a post with a picture or a video; the same panel and hotkeys. Posts in the feed get **⏱ Later**
   buttons on their media, and so does a profile's Media grid. X's own Like, Bookmark and Follow save too.
-- **Copies:** open a picture you already saved on the other platform and the panel says so, with **Same** to merge
+- **On Danbooru:** open a post; the same panel and hotkeys, **⏱ Later** on thumbnails. The artist is the post's
+  artist tag.
+- **Copies:** open a picture you already saved on another platform and the panel says so, with **Same** to merge
   them.
 - **Import:** the popup's **Import** (from Pixiv or X) brings in your bookmarks, likes and followed artists, with a
   preview first.
@@ -66,7 +68,7 @@ Everything else — queue mode, undo, all hotkeys, the site — is in the **[use
 
 ## Privacy
 
-The extension reads only Pixiv and X pages and sends what you save, plus the IDs, links and thumbnails it needs to
+The extension reads only Pixiv, X and Danbooru pages and sends what you save, plus the IDs, links and thumbnails it needs to
 show what is already in your library (not stored). See the
 [privacy policy](https://art-doomscroll.onrender.com/privacy).
 

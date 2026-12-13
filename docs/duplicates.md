@@ -147,7 +147,7 @@ entry.
   it was the main, the rest gets a new main; one entry left is no group. Logged as `WorkSplit` / `ArtistSplit` with
   every entry's group before, so `DELETE /me/merges/{id}` undoes it like a merge (and step 2 can count a split as a
   "not same"). Unlike undoing an old merge, it does not depend on what was merged since.
-- **Code:** `Shared/LibraryGroups.cs` (main choice, repair), `Shared/WorkUrl.cs` (a pasted Pixiv or X link →
+- **Code:** `Shared/LibraryGroups.cs` (main choice, repair), `Shared/WorkUrl.cs` (a pasted Pixiv, X or Danbooru link →
   platform and id), `Features/Merges/` (`MergeWorks`, `MergeArtists`, `SplitWork`, `SplitArtist`, `UndoMerge`,
   `ListConflicts`),
   `Features/Works/FindWork.cs`.
