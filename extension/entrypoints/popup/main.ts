@@ -76,7 +76,8 @@ function render(view: View): void {
 }
 
 // "Import": one button; a click opens the list of platforms under it (more will come). Each opens the platform with
-// the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts, danbooru-import.ts).
+// the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts, danbooru-import.ts,
+// artstation-import.ts). ArtStation's home page keeps the fragment only with its own query (it redirects / to it).
 const IMPORT_SOURCES = [
     { label: 'From Pixiv', platform: 'Pixiv', url: 'https://www.pixiv.net/#art-doomscroll-import',
         title: 'Your Pixiv bookmarks and followed artists into the library' },
@@ -84,6 +85,9 @@ const IMPORT_SOURCES = [
         title: 'Your X likes, bookmarks and followed accounts into the library' },
     { label: 'From Danbooru', platform: 'Danbooru', url: 'https://danbooru.donmai.us/posts#art-doomscroll-import',
         title: 'Your Danbooru favorites into the library' },
+    { label: 'From ArtStation', platform: 'ArtStation',
+        url: 'https://www.artstation.com/?sort_by=community&dimension=all#art-doomscroll-import',
+        title: 'Your ArtStation likes and followed artists into the library' },
 ];
 
 function importRow(): HTMLElement {
@@ -94,7 +98,7 @@ function importRow(): HTMLElement {
         toggle.setAttribute('aria-expanded', String(!list.hidden));
     });
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.title = 'Bring in what you saved on Pixiv or X';
+    toggle.title = 'Bring in what you saved on Pixiv, X, Danbooru or ArtStation';
     const list = document.createElement('div');
     list.className = 'import-list';
     list.hidden = true;
@@ -112,7 +116,7 @@ function importRow(): HTMLElement {
 }
 
 // A platform's round icon, as on the site (shared/source-icons): P on Pixiv blue, the X logo on black, a box on
-// Danbooru's dark blue.
+// Danbooru's dark blue, A in ArtStation's cyan on near-black.
 function platformIcon(platform: string): HTMLElement {
     const icon = document.createElement('span');
     icon.className = 'platform';

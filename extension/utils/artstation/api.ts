@@ -11,7 +11,6 @@ export interface ArtStationUser {
     id: number;
     username: string;
     full_name?: string;
-    permalink?: string;
     medium_avatar_url?: string | null;
 }
 
@@ -78,7 +77,8 @@ export async function fetchArtist(username: string): Promise<WorkPayload['artist
 export function userToArtist(user: ArtStationUser): WorkPayload['artist'] {
     return {
         externalId: String(user.id),
-        profileUrl: user.permalink ?? `${ORIGIN}/${user.username}`,
+        // Not `permalink`: the likes list gives it as http://.
+        profileUrl: `${ORIGIN}/${user.username}`,
         handle: user.username,
         displayName: user.full_name?.trim() || user.username,
         avatarUrl: user.medium_avatar_url ?? undefined,
