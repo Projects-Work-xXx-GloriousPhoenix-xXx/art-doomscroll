@@ -162,6 +162,8 @@ ListArtists.Map(api);
 SimilarArtists.Map(api);
 GetArtist.Map(api);
 DeleteArtist.Map(api);
+UpdateArtistStatuses.Map(api);
+DeleteArtists.Map(api);
 
 AddWork.Map(api);
 UpdateWorkStatus.Map(api);
@@ -170,6 +172,8 @@ SimilarWorks.Map(api);
 GetWork.Map(api);
 LookupWork.Map(api);
 DeleteWork.Map(api);
+UpdateWorkStatuses.Map(api);
+DeleteWorks.Map(api);
 FindWork.Map(api);
 LookAlikes.Map(api);
 
