@@ -19,5 +19,5 @@ What is planned, roughly in order. Done features are described in the other docs
 
 - **Store listings:** Chrome Web Store, Opera Add-ons, a public AMO listing (Firefox is signed unlisted now).
 - **Notes on works** (artists have them): where to show them in the grid is open.
-- **Extension settings** (rebinding hotkeys, queue order, Undo time) and, once they exist, keeping them on the
-  server so they follow the account.
+- **Extension settings on the server,** so they follow the account to another browser (they are kept in the
+  browser now: [extension.md](extension.md#settings)).

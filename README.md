@@ -66,6 +66,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
   by status, with search; merge a work or an artist saved twice (the site also suggests likely pairs). Settings has
   export, import and account deletion.
 
+Hotkeys, the queue order and the Undo time can be changed in the extension's settings (⚙ in the popup).
+
 Everything else — queue mode, undo, all hotkeys, the site — is in the **[user guide](docs/usage.md)**.
 
 ## Privacy
