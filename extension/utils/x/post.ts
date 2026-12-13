@@ -3,8 +3,13 @@
 import { isoDate, type WorkPayload } from '@/utils/pixiv/api';
 import type { MediaType } from '@/utils/types';
 
-// The attribute the bridge puts on each post's article: this JSON (XPost), or "" for an article it could not read.
+// The attribute the bridge puts on each post's article (and each cell of a profile's Media grid): this JSON (XPost),
+// or "" for one it could not read.
 export const POST_ATTR = 'data-ad-post';
+
+// A cell of a profile's Media grid (/<handle>/media, Photos or Videos): a thumbnail linking to
+// /<handle>/status/<id>/photo/1, with no article around it.
+export const GRID_CELL_SELECTOR = 'li[role="listitem"][id^="verticalGridItem-"]';
 
 // A post as the extension sees it: the work payload, plus whether it is one (has media).
 export interface XPost {
@@ -13,7 +18,7 @@ export interface XPost {
     isWork: boolean;
 }
 
-interface XUser {
+export interface XUser {
     id_str?: string;
     screen_name?: string;
     name?: string;
