@@ -4,6 +4,7 @@ import { isNotSignedIn } from '@/utils/errors';
 import { onLibraryChange, type LibraryChange } from '@/utils/library-events';
 import { getState, setState, type PageState, type QueueItem } from '@/utils/state';
 import { storage } from 'wxt/utils/storage';
+import { getSettings } from '@/utils/settings';
 
 const QUEUE_PAGE = 100;
 
@@ -18,7 +19,7 @@ const queueCache = storage.defineItem<Partial<Record<Platform, CachedQueue>>>(QU
 
 let loadSeq = 0;
 
-// Queued works, oldest first. Loaded on every page; later changes are applied locally:
+// Queued works, oldest first (or newest, in the settings). Loaded on every page; later changes are applied locally:
 // a decided work is marked done (keeps its place, so "next" stays the one after it), a newly queued one reloads.
 export async function loadQueue(platform: Platform): Promise<void> {
     if (getState().signedOut) {
@@ -41,7 +42,7 @@ export async function loadQueue(platform: Platform): Promise<void> {
     }
 
     try {
-        const page = await sendMessage('listWorks', { platform, status: 'Queued', sort: 'Oldest', pageSize: QUEUE_PAGE });
+        const page = await sendMessage('listWorks', { platform, status: 'Queued', sort: getSettings().queueOrder, pageSize: QUEUE_PAGE });
         if (seq !== loadSeq) return;
         const items = page.items.map(({ externalId, url }) => ({ externalId, url }));
         setState({ queue: { kind: 'ready', items, done: [], total: page.totalCount } });

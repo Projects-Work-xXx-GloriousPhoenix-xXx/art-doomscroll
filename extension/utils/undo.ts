@@ -1,14 +1,13 @@
 import { currentArtist, getState, subscribe } from '@/utils/state';
+import { undoMs } from '@/utils/settings';
 
-// One step of undo for the panel (its buttons and hotkeys), offered for UNDO_MS after the change: the undo bar
+// One step of undo for the panel (its buttons and hotkeys), offered for undoMs() (the settings) after the change: the undo bar
 // above the panel and Ctrl+Z. Card buttons have their own undo; Pixiv's own buttons (facade) record none, since
 // undoing would not undo the bookmark or follow on Pixiv.
 //
 // A removal is not sent at once: the panel shows it removed and DELETE goes out when the undo expires, when another
 // change is offered, or when the panel moves to another work or artist. Undoing it just drops the pending DELETE,
 // so the entry keeps its id, dates and the artist's note. If the page is closed first, nothing is removed.
-
-export const UNDO_MS = 8000;
 
 export type UndoKind = 'work' | 'artist';
 
@@ -38,7 +37,7 @@ export function currentUndo(): UndoEntry | null {
 export function offerUndo(entry: UndoEntry): void {
     settleUndo();
     current = entry;
-    timer = setTimeout(settleUndo, UNDO_MS);
+    timer = setTimeout(settleUndo, undoMs());
     notify();
 }
 

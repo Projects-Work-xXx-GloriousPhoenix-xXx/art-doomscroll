@@ -12,6 +12,7 @@ Installation is in the [README](../README.md#install).
 - [Notifications](#notifications)
 - [Undo](#undo)
 - [Queue mode](#queue-mode)
+- [Extension settings](#extension-settings)
 - [The site](#the-site)
 - [Settings](#settings)
 - [Import from Pixiv](#import-from-pixiv)
@@ -66,6 +67,8 @@ On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post or
 
 ## Hotkeys
 
+The defaults (change them in the [extension settings](#extension-settings)):
+
 | | Later | Like / Follow | Dislike / Seen |
 |---|---|---|---|
 | Work | `Q` | `L` | `D` |
@@ -77,6 +80,8 @@ On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post or
 - On X a key is the extension's only when there is something for it (a work or an artist in the panel, a queue);
   otherwise X's own shortcuts work as usual.
 - Pressing a status key twice does not remove anything; removing is a click on the active button.
+- A site's own key gets in the way (ArtStation's `L`, Danbooru's `Shift+F`)? Set another key, or turn the hotkeys
+  off on that site, in the [extension settings](#extension-settings).
 
 ## Later buttons on thumbnails
 
@@ -106,7 +111,8 @@ keep it, click to close it.
 
 ## Undo
 
-After a change in the panel an undo bar shows for 8 seconds:
+After a change in the panel an undo bar shows for 8 seconds (or 5, 15, 30: the
+[extension settings](#extension-settings)):
 
 ```text
 ┌──────────────────────────────────────────┐
@@ -130,6 +136,18 @@ Everything saved as **⏱ Later** forms a queue, oldest first, one per site (Pix
 
 Press `N` (or **›**) to open the first queued work, decide — `L`, `D`, follow the artist — and press `N` again for
 the next one. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
+
+## Extension settings
+
+The ⚙ in the extension's popup opens its settings in a tab. Every change applies at once, on open tabs too:
+
+- **Hotkeys:** click an action's key and press the new one (a letter or a digit, with or without Shift). A key
+  another action has is refused; **Reset hotkeys** brings back the defaults.
+- **Hotkeys off on** a site: there the site's own keys work as usual; `Ctrl+Z` still undoes.
+- **Later queue:** oldest first (the order you queued) or newest first, from the next page you open.
+- **Undo:** how long the undo bar stays: 5, 8, 15 or 30 seconds.
+
+The settings are kept in this browser only.
 
 ## The site
 

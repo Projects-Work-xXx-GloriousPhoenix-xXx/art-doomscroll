@@ -13,7 +13,8 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)) an
   confirmed by toasts (see [Facade](#facade)).
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
-- **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
+- **Popup** (toolbar icon): dark like the site, a header with the logo and ⚙ (the extension's
+  [settings](#settings)). Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; whole up to 9999, then
   four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the row goes away
   if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation; a new
@@ -208,7 +209,9 @@ Pixiv page                                          Extension
 | `utils/x/post.ts` | `toXPost`: X's post object → `WorkPayload` (pure, used by the bridge) |
 | `utils/x/api.ts`, `urls.ts` | `readPost`, `waitForPost`, `waitForProfile`; `getStatusId`, `getProfileHandle` |
 | `utils/x/cards.ts`, `facade.ts` | Later buttons on posts; X's Like / Bookmark / Follow call actions |
-| `utils/hotkeys.ts` | `bindings`, `handleHotkey`, `describeBinding`, `UNDO_HINT` |
+| `utils/hotkeys.ts` | `bindings()`, `handleHotkey`, `describeBinding`, `undoHint()` |
+| `utils/settings.ts` | the extension's settings: `loadSettings`, `getSettings`, `watchSettings`, `saveSettings`, `undoMs` (see [Settings](#settings)) |
+| `entrypoints/options/` | the options page (see [Settings](#settings)) |
 | `utils/undo.ts` | one-step undo for the panel: `offerUndo`, `undoLast`, `settleUndo`, `cancelPendingRemoval`, `onUndoChange` |
 | `utils/actions.ts` | User actions (see below) |
 | `utils/state.ts` | Page state store: `getState`, `setState`, `subscribe`, `isBusy` |
@@ -375,7 +378,7 @@ status and why ("Same picture" / "Similar picture"), **Same** and **Not same**. 
 ## Undo
 
 One step of undo for the panel's buttons and hotkeys (`utils/undo.ts`): after a change the undo bar above the panel
-shows it for 8 seconds ("Work: ⏱ Later → ♥ Like", "Work saved as ♥ Like", "Artist removed (★ Follow)") with
+shows it for 8 seconds, or the time set in the [settings](#settings) (5, 8, 15 or 30; `undoMs()`) ("Work: ⏱ Later → ♥ Like", "Work saved as ♥ Like", "Artist removed (★ Follow)") with
 **Undo** and a line that runs down; `Ctrl+Z` (`Cmd+Z`) does the same while the bar is shown, otherwise the key is
 left to the page.
 
@@ -400,6 +403,8 @@ left to the page.
 
 ## Hotkeys
 
+The defaults; each of these eight keys can be changed in the [settings](#settings):
+
 | | Queue | Like / Follow | Dislike / Seen |
 |---|---|---|---|
 | Work | `Q` | `L` | `D` |
@@ -412,7 +417,9 @@ not only where the panel is shown. `Shift+→` / `Shift+←` do the same on any 
 decided on this page). Elsewhere they stay Pixiv's: on an artwork page Pixiv uses them to move between the
 artist's works. On a queued work Pixiv's arrows are taken over, including page switching in its full-screen viewer.
 
-- Defined as data in `bindings`; the panel's ⌨ popup is generated from it.
+- Defined as data: each settable action (`ACTIONS`) gets its key from the settings, the arrows (`FIXED`) are fixed;
+  `bindings()` puts them together and the panel's ⌨ popup is generated from it (again when the settings change).
+- Off on the platforms ticked in the settings (`hotkeysOff`): there every key is the site's, except `Ctrl+Z`.
 - Matched by `event.code` (physical key), so they work in any keyboard layout.
 - Ignored with Ctrl / Alt / Meta (browser shortcuts), on key repeat, and while typing in inputs. The exception is
   `Ctrl+Z` / `Cmd+Z`, taken only while an undo is offered (see [Undo](#undo)).
@@ -429,7 +436,8 @@ artist's works. On a queued work Pixiv's arrows are taken over, including page s
 Triage happens on Pixiv itself, not on the site: only a page on pixiv.net can bookmark a work (Pixiv's session and
 CSRF token), and the artwork page shows every image at full size.
 
-- **The queue** is my `Queued` works on this platform, oldest first: `GET /works?status=Queued&sort=Oldest&pageSize=100`.
+- **The queue** is my `Queued` works on this platform, oldest first (or newest first, in the [settings](#settings)):
+  `GET /works?status=Queued&sort=Oldest&pageSize=100` (`sort` from `queueOrder`).
   It is loaded into `state.queue` by `loadQueue`: on start, after sign-in, on SPA navigation, and when the page is
   restored from the back-forward cache (`pageshow` with `persisted`: browser Back can bring the page back with
   the state it had when it was left, so a work liked since would still look queued). On `pagehide` the queue is
@@ -723,6 +731,26 @@ steps and dialog as Import from Danbooru, with two lists.
 - **The file:** likes → ♥ Liked works, followed users → Watching artists (`buildArtStationImportFile`), with
   `publishedAt`. `addedAt` goes down from now in list order.
 
+## Settings
+
+The options page (`entrypoints/options/`, opened in a tab by the popup's ⚙ or the browser's extension settings) and
+`utils/settings.ts`. Every change is saved at once.
+
+- **Hotkeys:** a key for each of the panel's eight actions (Like, Dislike, Later; Follow, artist Later, Seen; next /
+  previous in the queue). Click its button, press the new key: letters and digits, with or without Shift
+  (`event.code`, any layout); Escape cancels; a key another action has is refused. **Reset hotkeys**. `Ctrl+Z` and
+  the arrows stay fixed.
+- **Hotkeys off on** Pixiv / X / Danbooru / ArtStation: there the site keeps its own keys (ArtStation's `L`,
+  Danbooru's `Shift+F`); `Ctrl+Z` still undoes.
+- **Later queue:** oldest first (default) or newest first. Changing it drops the cached queue (`local:queueCache`);
+  the next page loads it in the new order.
+- **Undo:** 5, 8 (default), 15 or 30 seconds.
+- **Storage:** `local:settings`, this browser only, only what differs from the defaults (a new default reaches
+  everyone who kept the old one); anything malformed falls back to its default. Content scripts read it at start
+  (`loadSettings`, with `getUser`) and follow changes (`watchSettings`, one storage watch): the panel's help, the
+  hotkeys and the Undo time change on open tabs at once, the queue order from the next page.
+- Not on the server yet: the settings do not follow the account to another browser (see [Roadmap](#roadmap)).
+
 ## Messages
 
 Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [api.md](api.md) for the endpoints.
@@ -813,6 +841,7 @@ model (a project is a work, its user the artist), every endpoint and selector, w
 2. Add `utils/<platform>/api.ts` returning `WorkPayload` with that `platform`; facade and cards are optional.
 3. Add `entrypoints/<platform>.content.ts` with its `matches`, reusing `createPanel` and the same state flow.
 4. If the content script cannot fetch data same-origin, add a background message and the host to `host_permissions`.
+5. Add it to `PLATFORMS` on the options page (`entrypoints/options/main.ts`, "Hotkeys off on").
 
 Background handlers, actions, state and components need no changes.
 
