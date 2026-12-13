@@ -60,24 +60,36 @@ function render(view: View): void {
 
             const library = button('Open library', openLibrary);
             library.className = 'primary';
-            // Opens Pixiv with the fragment the content script answers with the import dialog (pixiv-import.ts).
-            const importButton = button('Import from Pixiv', () => {
-                void browser.tabs.create({ url: 'https://www.pixiv.net/#art-doomscroll-import' });
-                window.close();
-            });
-            importButton.title = 'Your Pixiv bookmarks and followed artists into the library';
-            app.replaceChildren(counts(), library, importButton);
+            app.replaceChildren(counts(), library, importRow());
 
             const email = text('span', '', 'email');
             email.title = user.email;
             const signOut = button('Sign out', onSignOut);
-            signOut.className = 'link';
+            signOut.className = 'outline';
+            signOut.title = 'Sign out of Art Doomscroll in this browser';
             footer.append(email, signOut);
             footer.hidden = false;
             fitEmail(email, user.email);
             break;
         }
     }
+}
+
+// "Import from": a button per platform. Each opens the platform with the fragment its content script answers with
+// the import dialog (pixiv-import.ts, x-import.ts).
+function importRow(): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'import';
+    const open = (url: string) => () => {
+        void browser.tabs.create({ url });
+        window.close();
+    };
+    const pixiv = button('Pixiv', open('https://www.pixiv.net/#art-doomscroll-import'));
+    pixiv.title = 'Your Pixiv bookmarks and followed artists into the library';
+    const x = button('X', open('https://x.com/i/history/likes#art-doomscroll-import'));
+    x.title = 'Your X likes, bookmarks and followed accounts into the library';
+    row.append(text('span', 'Import from'), pixiv, x);
+    return row;
 }
 
 // Liked, Later and Artists, filled in when GET /me/stats answers; the row goes away if it fails (the popup works

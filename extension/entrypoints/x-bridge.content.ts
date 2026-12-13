@@ -1,4 +1,4 @@
-import { GRID_CELL_SELECTOR, POST_ATTR, toXPost, type XTweet, type XUser } from '@/utils/x/post';
+import { GRID_CELL_SELECTOR, ME_ATTR, POST_ATTR, toXPost, type XMe, type XTweet, type XUser } from '@/utils/x/post';
 
 // Runs in x.com's own page world: React's fiber properties on the DOM nodes are visible only here, not to the
 // extension's content scripts (isolated world). For each post (article[data-testid="tweet"]) it walks up the
@@ -30,6 +30,7 @@ const KEY_ATTR = 'data-ad-post-key';
 const MAX_DEPTH = 40;
 
 function scan() {
+    writeMe();
     scanGrid();
     document.querySelectorAll<HTMLElement>(ARTICLE_SELECTOR).forEach((article) => {
         // X reuses article elements for other posts while scrolling: re-read when the permalink changes.
@@ -46,6 +47,7 @@ function scan() {
 // X's Redux store, found once through the props of a provider above a grid cell (14 levels up when checked).
 interface Store {
     getState(): {
+        session?: { user_id?: string };
         entities?: {
             tweets?: { entities?: Record<string, StoredTweet> };
             users?: { entities?: Record<string, XUser> };
@@ -57,6 +59,20 @@ type StoredTweet = Omit<XTweet, 'user' | 'retweeted_status'> & { user?: string |
 let store: Store | null = null;
 
 const STATUS_LINK = /\/status\/(\d+)\//;
+
+// The signed-in account for Import from X, once per page: its id, handle and counts.
+function writeMe() {
+    if (document.documentElement.hasAttribute(ME_ATTR)) return;
+    const column = document.querySelector<HTMLElement>('[data-testid="primaryColumn"]');
+    if (!column) return;
+    store ??= findStore(column);
+    const state = store?.getState();
+    const id = state?.session?.user_id;
+    const user = id ? state?.entities?.users?.entities?.[id] as (XUser & { favourites_count?: number; friends_count?: number }) | undefined : undefined;
+    if (!id || !user?.screen_name) return;
+    const me: XMe = { id, handle: user.screen_name, likes: user.favourites_count, following: user.friends_count };
+    document.documentElement.setAttribute(ME_ATTR, JSON.stringify(me));
+}
 
 function scanGrid() {
     document.querySelectorAll<HTMLElement>(GRID_CELL_SELECTOR).forEach((cell) => {

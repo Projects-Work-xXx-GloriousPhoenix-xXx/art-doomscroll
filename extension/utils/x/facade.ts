@@ -149,7 +149,7 @@ function trackFollow(userId: string, button: Element) {
 }
 
 // A user row or hover card: the handle from its profile link, the name and the avatar next to it.
-function artistFromBox(userId: string, box: Element | null): WorkPayload['artist'] | null {
+export function artistFromBox(userId: string, box: Element | null): WorkPayload['artist'] | null {
     if (!box) return null;
     const link = [...box.querySelectorAll<HTMLAnchorElement>('a[href]')]
         .find((a) => HANDLE_HREF.test(a.getAttribute('href') ?? ''));

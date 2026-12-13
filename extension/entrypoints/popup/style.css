@@ -100,5 +100,11 @@ footer {
     font-size: 12px;
 }
 .email { min-width: 0; overflow: hidden; white-space: nowrap; }
-button.link { flex: none; padding: 0; border: none; background: none; color: var(--muted); font-size: 12px; }
-button.link:hover:not(:disabled) { background: none; color: #eee; text-decoration: underline; }
+/* Sign out: a real button, outlined like the import ones, so it is easy to find. */
+button.outline { flex: none; padding: 5px 12px; border-color: #444; background: none; color: #ddd; font-size: 12px; }
+button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; color: #fff; }
+
+/* "Import from [Pixiv] [X]" */
+.import { display: flex; align-items: center; gap: 8px; }
+.import span { color: var(--muted); font-size: 13px; margin-right: auto; }
+.import button { flex: 0 0 70px; padding: 7px 0; }

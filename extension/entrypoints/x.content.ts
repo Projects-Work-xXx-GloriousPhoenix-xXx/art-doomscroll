@@ -11,6 +11,7 @@ import { waitForPost, waitForProfile } from '@/utils/x/api';
 import { getProfileHandle, getStatusId } from '@/utils/x/urls';
 import { observePosts } from '@/utils/x/cards';
 import { handleFacadeClick } from '@/utils/x/facade';
+import { hasXImportInProgress, IMPORT_HASH, openXImport } from '@/components/x-import/x-import';
 
 // x.com: the panel on a post page (the post if it has media, else its author) and on a profile, Later buttons on
 // posts in feeds, X's Like / Bookmark / Follow buttons save too. Post data comes from x-bridge.content.ts.
@@ -41,6 +42,17 @@ export default defineContentScript({
             loadQueue('X');
         });
         ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'X', { yieldToPage: true }), { capture: true });
+
+        // "Import from X" (popup, site Settings) opens x.com with #art-doomscroll-import; a reading that moved to the
+        // next list's page continues here.
+        const checkImportHash = () => {
+            if (location.hash !== IMPORT_HASH) return;
+            history.replaceState(history.state, '', location.pathname + location.search);
+            void openXImport(ctx, { fresh: true });
+        };
+        if (location.hash !== IMPORT_HASH && hasXImportInProgress()) void openXImport(ctx, { fresh: false });
+        checkImportHash();
+        ctx.addEventListener(window, 'hashchange', checkImportHash);
         ctx.addEventListener(document, 'click', (e) => handleFacadeClick(e), { capture: true });
 
         const unwatch = storage.watch('local:session', (session, previous) => {
