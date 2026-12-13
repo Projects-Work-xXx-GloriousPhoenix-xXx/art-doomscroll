@@ -7,7 +7,6 @@ What is planned, roughly in order. Done features are described in the other docs
 - **Duplicates: tune again on a bigger catalog** (about a thousand works or several users): checked on 195 works,
   thresholds kept ([duplicates.md](duplicates.md#tuning-on-the-real-catalog)); the vote thresholds wait for real
   votes.
-- **Import from DeviantArt** (favourites, watched artists), as from the other platforms.
 - **More platforms.** X, Danbooru, ArtStation and DeviantArt are done ([x-dependencies.md](x-dependencies.md),
   [danbooru-dependencies.md](danbooru-dependencies.md), [artstation-dependencies.md](artstation-dependencies.md),
   [deviantart-dependencies.md](deviantart-dependencies.md)); none planned next.

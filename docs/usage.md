@@ -19,6 +19,7 @@ Installation is in the [README](../README.md#install).
 - [Import from X](#import-from-x)
 - [Import from Danbooru](#import-from-danbooru)
 - [Import from ArtStation](#import-from-artstation)
+- [Import from DeviantArt](#import-from-deviantart)
 - [Questions](#questions)
 
 ## Signing in
@@ -193,7 +194,7 @@ The account menu (your avatar, top right) → **Settings**:
 - **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
-- **Import from Pixiv**, **X**, **Danbooru** and **ArtStation:** see [below](#import-from-pixiv).
+- **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
   Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
@@ -240,6 +241,13 @@ Likes and followed artists on ArtStation: extension popup → **Import** → **F
 → read (a few thousand take a minute or two) → what is new → **Import**: likes become ♥ **Liked**, followed artists
 ★ **Follow**. You need to be signed in to ArtStation.
 
+## Import from DeviantArt
+
+Favourites and watched artists on DeviantArt: extension popup → **Import** → **From DeviantArt** (or Settings on the
+site → *Import from DeviantArt*). DeviantArt opens with the same dialog: your favourites and watched artists with
+their counts → read (DeviantArt is slower: a thousand favourites take a few minutes) → what is new → **Import**:
+favourites become ♥ **Liked**, watched artists ★ **Follow**. You need to be signed in to DeviantArt.
+
 ## Danbooru
 
 The panel works on Danbooru posts as on Pixiv; **⏱ Later** is on every thumbnail. Danbooru has no artist accounts,
@@ -260,7 +268,8 @@ saves the project as ♥ **Liked**, and **Follow** follows the artist. On a proj
 
 The panel works on DeviantArt deviations as on Pixiv, and on a profile it shows the artist; **⏱ Later** is on every
 thumbnail (top left). DeviantArt's own **Add to Favourites** saves the deviation as ♥ **Liked**, and **Watch** by its
-author (or on the profile) follows the artist. There is no import from DeviantArt yet.
+author (or on the profile) follows the artist. Older favourites and watched artists come in with Import from
+DeviantArt.
 
 ## Questions
 

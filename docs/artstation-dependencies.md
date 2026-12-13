@@ -6,7 +6,7 @@ markup. Use it to triage reports like "the panel / buttons stopped working on Ar
 [danbooru-dependencies.md](danbooru-dependencies.md).
 
 All ArtStation-specific code lives in `extension/utils/artstation/`, `extension/entrypoints/artstation.content.ts` and
-`extension/entrypoints/artstation-import-flag.content.ts` (Import from ArtStation, see below).
+`extension/entrypoints/import-flag.content.ts` (Import from ArtStation and DeviantArt, see below).
 Written from ArtStation's pages signed out (December 2026); what changes once signed in (the Like and Follow
 buttons' titles) is the maintainer's check, in Firefox.
 
@@ -90,7 +90,7 @@ does not like the project on ArtStation).
 | ⏱ Later opens the project instead | the grid's hover overlay (`div.gallery-grid-overlay`, z-index 4) covers the button and takes the click | the button's `z-index` (10) in `scan` (`cards.ts`) |
 | No Later buttons on thumbnails | the grid's markup changed | `CARD_SELECTOR`, `LINK_SELECTOR` in `cards.ts` |
 | Like / Follow on ArtStation does not save | the buttons' elements or titles changed | `LIKE_SELECTOR`, `FOLLOW_SELECTOR` in `facade.ts` |
-| Import from ArtStation opens ArtStation but no dialog | the fragment was lost before `artstation-import-flag.content.ts` ran, or that script is not registered (`npm run dev:firefox` restarted?) | the tab's `sessionStorage` key `art-doomscroll-import`, the console |
+| Import from ArtStation opens ArtStation but no dialog | the fragment was lost before `import-flag.content.ts` ran, or that script is not registered (`npm run dev:firefox` restarted?) | the tab's `sessionStorage` key `art-doomscroll-import`, the console |
 | Import from ArtStation: "Sign in to ArtStation first" while signed in | `user_data.json` keeps the user elsewhere | the keys in the console's warning, `usernameOf` in `import.ts` |
 | Import reads fewer likes than the count | hidden or deleted projects, or no cover | `readLikes`; the count is the list's `total_count` |
 | Thumbnails missing on the site | a new CDN host, or the `small` size gone | `GetImage.AllowedHosts`, `thumbnailOf` |

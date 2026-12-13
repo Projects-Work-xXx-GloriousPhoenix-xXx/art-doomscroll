@@ -252,8 +252,8 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
   error instead of a preview.
 - **Import from Pixiv:** a link under the drop zone to `https://www.pixiv.net/#art-doomscroll-import` (new tab): the
   extension's dialog there does the rest (see [extension.md](extension.md#import-from-pixiv)). The same for X
-  (`https://x.com/i/history/likes#…`), Danbooru (`https://danbooru.donmai.us/posts#…`) and ArtStation
-  (`https://www.artstation.com/?sort_by=community&dimension=all#…`).
+  (`https://x.com/i/history/likes#…`), Danbooru (`https://danbooru.donmai.us/posts#…`), ArtStation
+  (`https://www.artstation.com/?sort_by=community&dimension=all#…`) and DeviantArt (`https://www.deviantart.com/#…`).
 - **Clear library:** checkboxes per work status and artist status with their counts (`/me/stats`); "Clear
   selected…" asks in place ("Remove 7 works and 3 artists? You can undo it for a few seconds."). Remove starts a
   10-second countdown ("Removing … in 7 s…" with **Undo**); only then `POST /me/library/clear` is sent, the result

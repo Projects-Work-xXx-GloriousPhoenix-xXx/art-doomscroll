@@ -17,10 +17,10 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
   [settings](#settings)). Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; whole up to 9999, then
   four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the row goes away
-  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation; a new
+  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation, From DeviantArt; a new
   platform is one more entry in `IMPORT_SOURCES`), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).
-- **Import from Pixiv**, **Import from X**, **Import from Danbooru** and **Import from ArtStation**: what I saved there (bookmarks, likes,
+- **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt**: what I saved there (bookmarks, likes,
   follows, favorites) into the library, with a preview first.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
@@ -718,8 +718,8 @@ steps and dialog as Import from Danbooru, with two lists.
 - **Opened by** `#art-doomscroll-import` on any ArtStation page: the popup's Import → **From ArtStation** opens
   `https://www.artstation.com/?sort_by=community&dimension=all#art-doomscroll-import` (ArtStation redirects a bare
   `/` to that query and drops the fragment on the way), the site's Settings links to it. ArtStation's app may still
-  rewrite the address while it starts, before the main content script looks: `entrypoints/artstation-import-flag.content.ts`
-  runs at `document_start`, sees the fragment and leaves a note in the tab's `sessionStorage`
+  rewrite the address while it starts, before the main content script looks: `entrypoints/import-flag.content.ts` (ArtStation and
+  DeviantArt) runs at `document_start`, sees the fragment and leaves a note in the tab's `sessionStorage`
   (`art-doomscroll-import`); the main script opens the dialog from the fragment or the note.
 - **Account:** `/api/v2/auth/user_data.json` with the page's session, what ArtStation's own app asks; its user's
   `username` (looked for at the top and in `user` / `current_user`). Signed out it has no user: "Sign in to
@@ -730,6 +730,28 @@ steps and dialog as Import from Danbooru, with two lists.
   which becomes the thumbnail.
 - **The file:** likes → ♥ Liked works, followed users → Watching artists (`buildArtStationImportFile`), with
   `publishedAt`. `addedAt` goes down from now in list order.
+
+## Import from DeviantArt
+
+`components/deviantart-import/` (dialog), `utils/deviantart/import.ts` (reading DeviantArt, building the file). Same
+steps and dialog as Import from ArtStation.
+
+- **Opened by** `#art-doomscroll-import` on any DeviantArt page: the popup's Import → **From DeviantArt** opens
+  `https://www.deviantart.com/#art-doomscroll-import`, the site's Settings links to it; `import-flag.content.ts`
+  keeps the fragment as for ArtStation.
+- **Account:** the open page's session in its state (`@@publicSession`: `isLoggedIn`, `user.username`,
+  `csrfToken`). Signed out: "Sign in to DeviantArt first". The counts from my About page
+  (`profileOwner.stats.favourites`, `.watching`).
+- **Favourites:** my favourites pages, `/<me>/favourites/all?page=N`, each read like any DeviantArt page (the
+  `folder-deviations-collection--1` stream for the order, `@@entities` for the deviations and authors), until a page
+  is empty or has no more; 10–24 a page, about 1 MB each, a page every 300 ms. No token needed.
+- **Watched artists:** DeviantArt's own JSON for my watched deviants, `GET /_puppy/dashared/user/friends?user_type=deviant&
+  offset=N&limit=24`, with `da_minor_version` and the page's `csrf_token`, as DeviantArt's app sends them (the
+  watching list on a profile shows only the first 15). The token stays in the tab: never logged, stored or sent
+  elsewhere. Read only.
+- 429 and 5xx are retried. **The file:** favourites → ♥ Liked works (as on their page: the whole-picture
+  thumbnail), watched users → Watching artists (`buildDeviantArtImportFile`). `addedAt` goes down from now in list
+  order.
 
 ## Settings
 
@@ -853,7 +875,7 @@ model (a deviation is a work, its author the artist), the page data and every se
   profile's navigation) → the artist Watching; taking them back changes nothing. The extension does not press
   DeviantArt's buttons.
 - **Queue** on DeviantArt goes through `www.deviantart.com/<user>/art/…` (its own queue).
-- No import yet.
+- **Import from DeviantArt**: my favourites and watched artists (see [Import from DeviantArt](#import-from-deviantart)).
 
 ## Adding a platform
 
