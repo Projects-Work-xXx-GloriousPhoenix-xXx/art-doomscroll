@@ -43,7 +43,7 @@ export default class ArtistsComponent {
     private readonly router = inject(Router);
     private readonly api = inject(LibraryApi);
     private readonly conflicts = inject(ConflictCount);
-    private readonly duplicates = inject(DuplicateCount);
+    protected readonly duplicates = inject(DuplicateCount);
 
     // The row menu (⋯): statuses in the extension's labels, the note, removal.
     protected readonly actions: { status: ArtistStatus; icon: string; label: string }[] = [

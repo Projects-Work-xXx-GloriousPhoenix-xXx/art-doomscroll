@@ -51,6 +51,18 @@
 }
 .name:hover { text-decoration: underline; }
 .handle { font-size: 12px; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// Possible duplicate: under the name, a link to the Duplicates page.
+.duplicate-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 7px;
+    border: 1px solid #a78bfa;
+    border-radius: 999px;
+    color: #ddd6fe;
+    font-size: 11px;
+    text-decoration: none;
+    &:hover, &:focus-visible { background: #2e1065; }
+}
 
 .row > .status-badge { justify-self: start; }
 .previews { display: flex; gap: 6px; }
