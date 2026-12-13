@@ -64,6 +64,13 @@ export type FindWorkResult =
     | { kind: 'notLink' }
     | { kind: 'notSaved' };
 
+// A work of my library whose picture looks like the open work (Confirm Duplicates, docs/duplicates.md step 3).
+export interface LookAlike {
+    work: FoundWork;
+    reason: string;
+    distance: number;
+}
+
 export interface MergeResult { mergeId: string; groupId: string; conflict: boolean }
 
 export interface ImportCounts { added: number; updated: number; unchanged: number; skipped: number }
@@ -84,6 +91,10 @@ interface ProtocolMap {
 
     // Report duplicate (docs/duplicates.md): find the other copy, merge in my library, undo the merge.
     findWork(data: { url: string }): FindWorkResult;
+    // GET /works/look-alikes: my works with the same picture as the open one (its link and thumbnail).
+    lookAlikes(data: { url: string; thumbnailUrl?: string }): LookAlike[];
+    // POST /works/look-alikes/not-same: false when it could not be remembered (the open work is in no library yet).
+    lookAlikeNotSame(data: { url: string; otherId: string }): boolean;
     mergeWorks(data: { workIds: string[] }): MergeResult;
     undoMerge(data: { mergeId: string }): void;
     // POST /works/{id}/split: that copy becomes a work of its own again; undone with undoMerge.

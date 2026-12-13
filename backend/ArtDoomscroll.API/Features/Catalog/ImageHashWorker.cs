@@ -78,7 +78,7 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
         }
     }
 
-    private static async Task<(long PHash, long DHash)?> HashAsync(HttpClient client, string? url, CancellationToken ct)
+    internal static async Task<(long PHash, long DHash)?> HashAsync(HttpClient client, string? url, CancellationToken ct)
     {
         using var request = GetImage.CreateRequest(url);
         if (request is null) return null;

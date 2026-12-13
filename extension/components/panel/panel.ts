@@ -7,8 +7,9 @@ import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
 import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
 import { artistWorksUrl } from '@/utils/site';
-import { sendMessage, type FoundWork } from '@/utils/messaging';
+import { sendMessage, type FoundWork, type LookAlike } from '@/utils/messaging';
 import { findOtherCopy, loadCopies, mergeWithOpen, splitCopy, type CopySource } from '@/utils/merge';
+import { answerNotSame, loadLookAlikes } from '@/utils/look-alikes';
 
 
 export async function createPanel(ctx: ContentScriptContext) {
@@ -49,6 +50,11 @@ export async function createPanel(ctx: ContentScriptContext) {
                         <button data-status="Liked" class="like" title="Like">♥ Like</button>
                         <button data-status="Disliked" class="dislike" title="Dislike">✕ Dislike</button>
                         <span class="row-status"></span>
+                    </div>
+                    <div class="look-box" hidden>
+                        <div class="look-head"></div>
+                        <ul class="look-list"></ul>
+                        <div class="look-error" hidden></div>
                     </div>
                     <div class="merge-box" hidden>
                         <div class="merge-copies" hidden>
@@ -114,8 +120,12 @@ export async function createPanel(ctx: ContentScriptContext) {
                 setMergeBusy(true, 'Merging…');
                 const error = await mergeWithOpen(found);
                 setMergeBusy(false);
-                if (error) showMergeError(error);
-                else toggleMerge(false);
+                if (error) {
+                    showMergeError(error);
+                } else {
+                    toggleMerge(false);
+                    refreshLooks();
+                }
             });
 
             container.querySelector('.actions')!.addEventListener('click', (e) => {
@@ -151,6 +161,93 @@ export async function createPanel(ctx: ContentScriptContext) {
     let mergeFor: string | null = null;
     let found: FoundWork | null = null;
     let mergeBusy = false;
+
+    // Confirm Duplicates: my works with the same picture as the open work (its externalId), loaded once per work.
+    let lookFor: string | null = null;
+    let looks: LookAlike[] = [];
+    let lookBusy = false;
+
+    function refreshLooks() {
+        const key = lookFor;
+        if (!key) return;
+        void loadLookAlikes().then((items) => {
+            if (lookFor !== key) return;
+            looks = items;
+            showLooks();
+        });
+    }
+
+    // One row per look-alike: thumbnail (same platform only), title, where and why, Same / Not same.
+    function showLooks(error = '') {
+        const root = ui.uiContainer;
+        const box = root.querySelector<HTMLElement>('.look-box')!;
+        box.hidden = looks.length === 0 && !error;
+        root.querySelector('.look-head')!.textContent = looks.length === 1
+            ? 'Looks like a work in your library'
+            : `Looks like ${looks.length} works in your library`;
+        const errorEl = root.querySelector<HTMLElement>('.look-error')!;
+        errorEl.textContent = error;
+        errorEl.hidden = !error;
+        const openPlatform = getState().work?.platform;
+        root.querySelector('.look-list')!.replaceChildren(...looks.map((item) => {
+            const li = document.createElement('li');
+            const thumb = document.createElement('img');
+            thumb.className = 'merge-thumb';
+            thumb.alt = '';
+            // Only from the same platform: the page may not load another platform's images.
+            if (item.work.platform === openPlatform && item.work.thumbnailUrl) {
+                thumb.referrerPolicy = 'origin';
+                thumb.src = item.work.thumbnailUrl;
+            } else {
+                thumb.hidden = true;
+            }
+            const text = document.createElement('div');
+            text.className = 'merge-found-text';
+            const title = document.createElement('a');
+            title.className = 'merge-found-title look-title';
+            title.href = item.work.url;
+            title.target = '_blank';
+            title.rel = 'noopener';
+            title.textContent = item.work.title || 'Untitled';
+            const sub = document.createElement('div');
+            sub.className = 'merge-found-sub';
+            sub.textContent = `${item.work.platform} · ${item.work.status} · ${item.reason}`;
+            text.append(title, sub);
+            const same = document.createElement('button');
+            same.className = 'look-same';
+            same.textContent = 'Same';
+            same.title = 'The same work: merge them in your library (Undo splits them again)';
+            const notSame = document.createElement('button');
+            notSame.className = 'look-not-same';
+            notSame.textContent = 'Not same';
+            notSame.title = 'Different works: not suggested again';
+            same.addEventListener('click', async () => {
+                if (lookBusy) return;
+                lookBusy = same.disabled = notSame.disabled = true;
+                same.textContent = 'Merging…';
+                const error = await mergeWithOpen(item.work);
+                lookBusy = false;
+                if (error) {
+                    same.disabled = notSame.disabled = false;
+                    same.textContent = 'Same';
+                    showLooks(error);
+                    return;
+                }
+                looks = looks.filter((l) => l !== item);
+                showLooks();
+            });
+            notSame.addEventListener('click', async () => {
+                if (lookBusy) return;
+                lookBusy = same.disabled = notSame.disabled = true;
+                await answerNotSame(item);
+                lookBusy = false;
+                looks = looks.filter((l) => l !== item);
+                showLooks();
+            });
+            li.append(thumb, text, same, notSame);
+            return li;
+        }));
+    }
 
     function toggleMerge(open = mergeFor === null) {
         const root = ui.uiContainer;
@@ -275,6 +372,14 @@ export async function createPanel(ctx: ContentScriptContext) {
         // Report duplicate: for an open work, signed in; closes when the page moves to another work.
         root.querySelector<HTMLElement>('.report')!.hidden = s.signedOut || !s.work;
         if (mergeFor !== null && (s.signedOut || s.work?.externalId !== mergeFor)) toggleMerge(false);
+        // Confirm Duplicates: asked once for each work opened while signed in.
+        const lookKey = !s.signedOut && s.work ? s.work.externalId : null;
+        if (lookKey !== lookFor) {
+            lookFor = lookKey;
+            looks = [];
+            showLooks();
+            refreshLooks();
+        }
         renderQueueBar(root, s);
 
         const current = s.save.kind === 'saved' || s.save.kind === 'saving' ? s.save.status : null;

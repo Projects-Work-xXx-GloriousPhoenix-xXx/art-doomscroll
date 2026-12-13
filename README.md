@@ -54,6 +54,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
   `L` like, `D` dislike, `Q` later, `Shift+F` follow the artist. Thumbnails get **⏱ Later** buttons.
 - **On X:** open a post with a picture or a video; the same panel and hotkeys. Posts in the feed get **⏱ Later**
   buttons on their media. X's own Like, Bookmark and Follow save too.
+- **Copies:** open a picture you already saved on the other platform and the panel says so, with **Same** to merge
+  them.
 - **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
   by status, with search; merge a work or an artist saved twice (the site also suggests likely pairs). Settings has
   export, import and account deletion.
@@ -62,7 +64,8 @@ Everything else — queue mode, undo, all hotkeys, the site — is in the **[use
 
 ## Privacy
 
-The extension reads only Pixiv and X pages and sends only what you save. See the
+The extension reads only Pixiv and X pages and sends what you save, plus the IDs, links and thumbnails it needs to
+show what is already in your library (not stored). See the
 [privacy policy](https://art-doomscroll.onrender.com/privacy).
 
 ## For developers

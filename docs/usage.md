@@ -57,6 +57,9 @@ On a Pixiv artwork page, or an X post with a picture or a video, a panel appears
   of the other copy, **Find**, **Merge**: they become one work in your library (the other copy must be saved
   already; this one is saved with its status if it is not). **Undo** splits them again. On a work already merged,
   ⧉ shows what it is merged with, each with **Split off**.
+- **Looks like a work in your library:** when the open picture is the same as one you already saved (say on the
+  other platform), the panel shows it with **Same** (merge them, as ⧉ does; **Undo** splits them) and **Not same**
+  (never suggested again).
 
 ## Hotkeys
 

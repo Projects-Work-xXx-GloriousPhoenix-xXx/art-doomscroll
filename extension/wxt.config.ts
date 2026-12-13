@@ -55,7 +55,8 @@ const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/
 //   https://<sha1 of the id>.extensions.allizom.org/ is derived from it. Never change it.
 // - data_collection_permissions: what leaves the browser (required by AMO for new add-ons, Firefox 140+): the
 //   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv and X works and artists
-//   the user saves (titles, links, thumbnails, posting dates).
+//   the user saves (titles, links, thumbnails, posting dates); the open work's link and thumbnail for lookups
+//   (Confirm Duplicates), not stored.
 function firefoxManifest() {
     return {
         browser_specific_settings: {

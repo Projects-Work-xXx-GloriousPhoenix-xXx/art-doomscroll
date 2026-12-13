@@ -353,6 +353,20 @@ step 1; `utils/merge.ts`): a field for the link of the other copy and **Find**.
   them. The panel's hotkeys check the real target (`composedPath()[0]`), since outside the shadow root the event's
   target is the host.
 
+### Confirm Duplicates
+
+Under the buttons, for an open work while signed in ([duplicates.md](duplicates.md), step 3; `utils/look-alikes.ts`):
+"Looks like N works in your library", one row each with a thumbnail (same platform only), the title (a link), platform,
+status and why ("Same picture" / "Similar picture"), **Same** and **Not same**. Nothing is shown when there are none.
+
+- Asked once per opened work: `lookAlikes` (`GET /works/look-alikes?url=&thumbnailUrl=`). The open work need not be
+  saved; the server uses its catalog hash or hashes the thumbnail. Errors show nothing (optional help).
+- **Same:** as Merge in Report duplicate (`mergeWithOpen`): an unsaved open work is saved with the other's status,
+  then merged; the "⧉ Merged" toast and Undo are the same. The row goes away.
+- **Not same:** `lookAlikeNotSame` (`POST /works/look-alikes/not-same`): a no vote on the pair, not suggested again in
+  the panel or in Possible duplicates. If the open work is in no library yet (404), the row is only hidden.
+- A merge through ⧉ asks again, so a copy merged there leaves the list.
+
 ## Undo
 
 One step of undo for the panel's buttons and hotkeys (`utils/undo.ts`): after a change the undo bar above the panel
@@ -363,7 +377,7 @@ left to the page.
 | Change | Undo |
 |---|---|
 | status A → B | `PATCH` back to A |
-| merge (Report duplicate) | `DELETE /me/merges/{id}`; a work saved for the merge is removed at once |
+| merge (Report duplicate, Same in Confirm Duplicates) | `DELETE /me/merges/{id}`; a work saved for the merge is removed at once |
 | split (Split off) | `DELETE /me/merges/{id}` |
 | new entry (`isNew`) | `DELETE` at once |
 | removal | the pending `DELETE` is dropped: same id, dates and note; the state shows it saved again |
