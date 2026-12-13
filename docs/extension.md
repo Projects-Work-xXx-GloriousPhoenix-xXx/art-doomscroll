@@ -13,7 +13,8 @@ Supports Pixiv (below), X (see [X](#x)) and Danbooru (see [Danbooru](#danbooru))
 - **Later buttons** on work thumbnails and artist cards anywhere on Pixiv (recommendations, author's works,
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
-  Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; the row goes away
+  Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; whole up to 9999, then
+  four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the row goes away
   if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru; a new
   platform is one more entry in `IMPORT_SOURCES`), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).

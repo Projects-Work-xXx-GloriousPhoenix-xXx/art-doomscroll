@@ -11,7 +11,7 @@
             >
                 {{ tab.label }}
                 @if (n !== null) {
-                    <span class="count">{{ n }}</span>
+                    <span class="count" [attr.title]="n >= 10000 ? n.toLocaleString() : null">{{ n | compactCount }}</span>
                 }
             </button>
         }

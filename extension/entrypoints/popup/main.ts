@@ -176,9 +176,9 @@ function counts(): HTMLElement {
     stats ??= sendMessage('getStats');
     stats.then(
         s => {
-            liked.textContent = s.works.Liked.toLocaleString();
-            later.textContent = s.works.Queued.toLocaleString();
-            artists.textContent = Object.values(s.artists).reduce((a, b) => a + b, 0).toLocaleString();
+            showCount(liked, s.works.Liked);
+            showCount(later, s.works.Queued);
+            showCount(artists, Object.values(s.artists).reduce((a, b) => a + b, 0));
         },
         () => {
             stats = undefined;
@@ -186,6 +186,15 @@ function counts(): HTMLElement {
         },
     );
     return row;
+}
+
+// Whole up to 9999, then four significant digits with K, M, B (12345 → 12.35K, 1234567 → 1.235M), so a big
+// library still fits the cell; the exact number is in the tooltip. As the site's compactCount pipe.
+const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 4 });
+
+function showCount(el: HTMLElement, n: number) {
+    el.textContent = n < 10_000 ? String(n) : COMPACT.format(n);
+    if (n >= 10_000) el.title = n.toLocaleString();
 }
 
 function avatar(user: AuthUser): HTMLElement {
