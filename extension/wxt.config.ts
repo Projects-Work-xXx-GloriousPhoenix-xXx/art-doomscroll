@@ -54,7 +54,7 @@ const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/
 // - The add-on id is permanent: AMO ties every version to it, and the Google redirect URI
 //   https://<sha1 of the id>.extensions.allizom.org/ is derived from it. Never change it.
 // - data_collection_permissions: what leaves the browser (required by AMO for new add-ons, Firefox 140+): the
-//   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv, X and Danbooru works and artists
+//   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv, X, Danbooru and ArtStation works and artists
 //   the user saves (titles, links, thumbnails, posting dates); the open work's link and thumbnail for lookups
 //   (Confirm Duplicates), not stored; Import from Pixiv / X / Danbooru sends the bookmarks, likes,
 //   follows and favorites read there.
