@@ -12,7 +12,7 @@ export interface SourceLink {
 const MAX_ICONS = 3;
 
 // A merged work's sources or a merged artist's profiles as small round icons in the platforms' colors (P on Pixiv
-// blue, the X logo on black, a box on Danbooru's dark blue; another platform: its first letter on grey). The first is the main one (the tile or the
+// blue, the X logo on black, a box on Danbooru's dark blue, A in ArtStation's cyan on near-black; another platform: its first letter on grey). The first is the main one (the tile or the
 // name opens it). More than MAX_ICONS: the first ones and "+N", whose menu lists the rest. A line of these never
 // wraps; the parent lets the text next to it shrink.
 @Component({
@@ -85,6 +85,7 @@ const MAX_ICONS = 3;
         .icon[data-platform='Pixiv'] { background: #0096fa; color: #fff; }
         .icon[data-platform='X'] { background: #000; color: #fff; }
         .icon[data-platform='Danbooru'] { background: #1f2131; color: #fff; }
+        .icon[data-platform='ArtStation'] { background: #171a1f; color: #13aff0; }
         a.icon:hover, .more:hover { filter: brightness(1.25); }
         .more { width: auto; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #2a2a2a; color: #bbb; cursor: pointer; }
         .menu {
