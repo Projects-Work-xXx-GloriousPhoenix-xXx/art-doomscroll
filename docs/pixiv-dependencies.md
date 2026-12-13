@@ -44,6 +44,9 @@ They are undocumented and can change without notice.
   size. Deleted works stay in the bookmark list with `userId` `0` (or `isMasked`).
 - If `/ajax/user` fails, `fetchWork` silently falls back to the illust fields (no avatar). A broken `/ajax/user`
   therefore shows up as "artists saved without avatar", not as an error.
+- **Likes (♥) cannot be imported.** Pixiv has no list of my likes: no page in the account menu, and no endpoint
+  (`/ajax/user/{me}/illusts/likes`, `/ajax/user/{me}/likes` give 404; checked 2026-12-13). A work's own
+  `likeData` (in `/ajax/illust/{id}`) says only whether I liked that one work. Bookmarks are the list to import.
 - Canonical URLs are built by us, not read from Pixiv: `https://www.pixiv.net/artworks/{id}`,
   `https://www.pixiv.net/users/{id}`.
 

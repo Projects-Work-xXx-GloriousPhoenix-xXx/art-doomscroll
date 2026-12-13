@@ -11,8 +11,6 @@ What is planned, roughly in order. Done features are described in the other docs
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the
   platform on every work and artist. Each platform needs its image hosts in the proxy allowlist
   ([api.md](api.md)) and its endpoints in a `*-dependencies.md` like [pixiv-dependencies.md](pixiv-dependencies.md).
-- **Pixiv likes in Import from Pixiv.** Pixiv's ♥ likes (apart from bookmarks): open whether they can be listed
-  at all.
 
 ## Later
 
