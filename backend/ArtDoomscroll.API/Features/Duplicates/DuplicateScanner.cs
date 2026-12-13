@@ -53,9 +53,21 @@ public static class DuplicateScanner
         var (workRows, workGroups) = await LoadWorksAsync(db, userId, ct);
         var (artistRows, artistGroups) = await LoadArtistsAsync(db, userId, ct);
         var existing = await db.DuplicateSuggestions.Where(s => s.UserId == userId).ToListAsync(ct);
+        // Pairs the catalog rejected (votes or a moderator) are not suggested.
+        var rejected = (await db.DuplicatePairs.Where(p => p.State == PairState.Rejected)
+            .Select(p => new { p.Kind, p.AId, p.BId }).ToListAsync(ct))
+            .Select(p => (p.Kind, p.AId, p.BId)).ToHashSet();
+        // ...nor pairs I said "not the same" to in any way (a split of what the catalog merged).
+        var mine = (await db.DuplicateVotes.Where(v => v.UserId == userId && !v.Yes)
+            .Select(v => new { v.Pair.Kind, v.Pair.AId, v.Pair.BId }).ToListAsync(ct))
+            .Select(p => (p.Kind, p.AId, p.BId));
+        rejected.UnionWith(mine);
+        bool NotRejected(string kind, Pair p) => !rejected.Contains((kind, p.AId, p.BId));
 
-        Apply(db, userId, MergeKind.Work, DuplicateDetector.Works(workRows), workGroups, existing);
-        Apply(db, userId, MergeKind.Artist, DuplicateDetector.Artists(artistRows), artistGroups, existing);
+        Apply(db, userId, MergeKind.Work, [.. DuplicateDetector.Works(workRows).Where(p => NotRejected(MergeKind.Work, p))],
+            workGroups, existing);
+        Apply(db, userId, MergeKind.Artist, [.. DuplicateDetector.Artists(artistRows).Where(p => NotRejected(MergeKind.Artist, p))],
+            artistGroups, existing);
 
         user.DuplicatesScanKey = key;
         await db.SaveChangesAsync(ct);
@@ -167,5 +179,5 @@ public static class DuplicateScanner
     }
 
     // Raise when the detector changes, so every library is scanned again with it.
-    private const int Version = 1;
+    private const int Version = 2;
 }

@@ -6,8 +6,10 @@ using ArtDoomscroll.API.Features.Authentication;
 using ArtDoomscroll.API.Features.Library;
 using ArtDoomscroll.API.Features.Me;
 using ArtDoomscroll.API.Features.Admin;
+using ArtDoomscroll.API.Features.Catalog;
 using ArtDoomscroll.API.Features.Duplicates;
 using ArtDoomscroll.API.Features.Merges;
+using ArtDoomscroll.API.Features.Moderation;
 using ArtDoomscroll.API.Features.Works;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -93,6 +95,9 @@ builder.Services.AddOptions<GoogleOptions>()
 builder.Services.AddOptions<AdminOptions>()
     .Bind(builder.Configuration.GetSection(AdminOptions.SectionName));
 
+builder.Services.AddOptions<VoteOptions>()
+    .Bind(builder.Configuration.GetSection(VoteOptions.SectionName));
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddSingleton<HandoffCodes>();
@@ -170,6 +175,9 @@ SplitArtist.Map(api);
 
 ListUsers.Map(api);
 SetUserRole.Map(api);
+
+ListPairs.Map(api);
+DecidePair.Map(api);
 
 ListDuplicates.Map(api);
 CountDuplicates.Map(api);

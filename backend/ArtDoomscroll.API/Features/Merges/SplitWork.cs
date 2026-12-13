@@ -1,6 +1,8 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Features.Catalog;
+using Microsoft.Extensions.Options;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +17,7 @@ public static class SplitWork
 
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/works/{id:guid}/split", Handle);
     private static async Task<IResult> Handle(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser,
-        CancellationToken ct)
+        IOptions<VoteOptions> votes, CancellationToken ct)
     {
         var userId = currentUser.UserId;
         var entry = await db.UserWorks.FirstOrDefaultAsync(uw => uw.UserId == userId && uw.WorkId == id, ct);
@@ -58,6 +60,9 @@ public static class SplitWork
 
         db.MergeLogs.Add(log);
         await db.SaveChangesAsync(ct);
+        // Apart again: my yes on these pairs is taken back.
+        await Votes.SyncAsync(db, userId, MergeKind.Work, log.Items.Select(i => i.ItemId).ToList(), reported: false,
+            votes.Value, ct);
         return Results.Ok(new Response(log.Id));
     }
 }

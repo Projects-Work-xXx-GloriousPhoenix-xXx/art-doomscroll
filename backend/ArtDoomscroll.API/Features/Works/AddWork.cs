@@ -2,6 +2,7 @@
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -109,6 +110,36 @@ public static class AddWork
             await db.UserWorks
                 .Where(uw => uw.UserId == currentUser.UserId && (uw.GroupId ?? uw.WorkId) == key)
                 .ExecuteUpdateAsync(u => u.SetProperty(uw => uw.Status, status).SetProperty(uw => uw.UpdatedAt, now), ct);
+        }
+
+        // Another copy of this work is in my library already (merged for everyone in the catalog): the new one joins it,
+        // with the status just given, or the copy's when none was (docs/duplicates.md, step 2).
+        if (isNew)
+        {
+            var key = work.CatalogGroupId ?? work.Id;
+            var copy = await db.UserWorks
+                .Where(uw => uw.UserId == currentUser.UserId && uw.WorkId != work.Id && (uw.Work.CatalogGroupId ?? uw.WorkId) == key)
+                .Select(uw => new { uw.WorkId, uw.Status })
+                .FirstOrDefaultAsync(ct);
+            // Not if I said "not the same" about this work (a split of what the catalog merged).
+            var refused = copy is not null && await db.DuplicateVotes.AnyAsync(v => v.UserId == currentUser.UserId && !v.Yes
+                && v.Pair.Kind == MergeKind.Work && (v.Pair.AId == work.Id || v.Pair.BId == work.Id), ct);
+            if (copy is not null && !refused)
+            {
+                // Tied to the catalog merge that made the group, so undoing that merge undoes this join too.
+                var catalogMergeId = await db.CatalogMerges
+                    .Where(m => m.Kind == MergeKind.Work && m.GroupId == key && m.UndoneAt == null)
+                    .OrderByDescending(m => m.CreatedAt).Select(m => (Guid?)m.Id).FirstOrDefaultAsync(ct);
+                await MergeWorks.MergeAsync(db, currentUser.UserId, [work.Id, copy.WorkId], null, ct, catalogMergeId);
+                var status = req.Status ?? copy.Status;
+                var joined = await db.UserWorks.Where(uw => uw.UserId == currentUser.UserId && uw.WorkId == work.Id)
+                    .Select(uw => uw.GroupId ?? uw.WorkId).FirstAsync(ct);
+                var now = DateTime.UtcNow;
+                await db.UserWorks
+                    .Where(uw => uw.UserId == currentUser.UserId && (uw.GroupId ?? uw.WorkId) == joined && uw.Status != status)
+                    .ExecuteUpdateAsync(u => u.SetProperty(uw => uw.Status, status).SetProperty(uw => uw.UpdatedAt, now), ct);
+                userWork!.Status = status;
+            }
         }
 
         var artistStatus = profileIsNew

@@ -17,6 +17,9 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<MergeLog> MergeLogs => Set<MergeLog>();
     public DbSet<DuplicateSuggestion> DuplicateSuggestions => Set<DuplicateSuggestion>();
+    public DbSet<DuplicatePair> DuplicatePairs => Set<DuplicatePair>();
+    public DbSet<DuplicateVote> DuplicateVotes => Set<DuplicateVote>();
+    public DbSet<CatalogMerge> CatalogMerges => Set<CatalogMerge>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -50,6 +53,30 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
             d.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<User>().Property(x => x.DuplicatesScanKey).HasMaxLength(128);
+        b.Entity<DuplicatePair>(p =>
+        {
+            p.HasIndex(x => new { x.Kind, x.AId, x.BId }).IsUnique();
+            p.HasIndex(x => new { x.State, x.Reported });
+            p.Property(x => x.Kind).HasMaxLength(16);
+            p.Property(x => x.State).HasMaxLength(16);
+            p.HasOne<User>().WithMany().HasForeignKey(x => x.DecidedById).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<DuplicateVote>(v =>
+        {
+            v.HasKey(x => new { x.PairId, x.UserId });
+            v.HasIndex(x => x.UserId);
+            v.HasOne(x => x.Pair).WithMany(x => x.Votes).HasForeignKey(x => x.PairId).OnDelete(DeleteBehavior.Cascade);
+            v.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CatalogMerge>(m =>
+        {
+            m.Property(x => x.Kind).HasMaxLength(16);
+            m.ComplexCollection(x => x.Items, i => i.ToJson());
+            m.HasOne<User>().WithMany().HasForeignKey(x => x.ById).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<MergeLog>().HasIndex(x => x.CatalogMergeId);
+        b.Entity<Work>().HasIndex(x => x.CatalogGroupId);
+        b.Entity<Artist>().HasIndex(x => x.CatalogGroupId);
         // Rows written by code that does not know the column (the deployed version while the migration is applied).
         b.Entity<User>().Property(x => x.Role).HasDefaultValueSql("'User'").HasSentinel(Role.User);
         // One admin (docs/duplicates.md, Roles).

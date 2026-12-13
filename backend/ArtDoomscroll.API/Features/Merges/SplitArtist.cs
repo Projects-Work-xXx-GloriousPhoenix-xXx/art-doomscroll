@@ -1,6 +1,8 @@
 using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Features.Catalog;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Merges;
@@ -14,7 +16,7 @@ public static class SplitArtist
 
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/artists/{id:guid}/split", Handle);
     private static async Task<IResult> Handle(Guid id, AppDoomscrollDbContext db, ICurrentUser currentUser,
-        CancellationToken ct)
+        IOptions<VoteOptions> votes, CancellationToken ct)
     {
         var userId = currentUser.UserId;
         var entry = await db.UserArtists.FirstOrDefaultAsync(ua => ua.UserId == userId && ua.ArtistId == id, ct);
@@ -57,6 +59,9 @@ public static class SplitArtist
 
         db.MergeLogs.Add(log);
         await db.SaveChangesAsync(ct);
+        // Apart again: my yes on these pairs is taken back.
+        await Votes.SyncAsync(db, userId, MergeKind.Artist, log.Items.Select(i => i.ItemId).ToList(), reported: false,
+            votes.Value, ct);
         return Results.Ok(new Response(log.Id));
     }
 }
