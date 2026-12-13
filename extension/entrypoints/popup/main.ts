@@ -75,21 +75,41 @@ function render(view: View): void {
     }
 }
 
-// "Import from": a button per platform. Each opens the platform with the fragment its content script answers with
-// the import dialog (pixiv-import.ts, x-import.ts).
+// "Import…": one button; a click opens the list of platforms under it (more will come). Each opens the platform with
+// the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts).
+const IMPORT_SOURCES = [
+    { label: 'From Pixiv', color: '#0096fa', url: 'https://www.pixiv.net/#art-doomscroll-import',
+        title: 'Your Pixiv bookmarks and followed artists into the library' },
+    { label: 'From X', color: '#eeeeee', url: 'https://x.com/i/history/likes#art-doomscroll-import',
+        title: 'Your X likes, bookmarks and followed accounts into the library' },
+];
+
 function importRow(): HTMLElement {
-    const row = document.createElement('div');
-    row.className = 'import';
-    const open = (url: string) => () => {
-        void browser.tabs.create({ url });
-        window.close();
-    };
-    const pixiv = button('Pixiv', open('https://www.pixiv.net/#art-doomscroll-import'));
-    pixiv.title = 'Your Pixiv bookmarks and followed artists into the library';
-    const x = button('X', open('https://x.com/i/history/likes#art-doomscroll-import'));
-    x.title = 'Your X likes, bookmarks and followed accounts into the library';
-    row.append(text('span', 'Import from'), pixiv, x);
-    return row;
+    const box = document.createElement('div');
+    box.className = 'import';
+    const toggle = button('Import…', () => {
+        list.hidden = !list.hidden;
+        toggle.setAttribute('aria-expanded', String(!list.hidden));
+    });
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.title = 'Bring in what you saved on Pixiv or X';
+    const list = document.createElement('div');
+    list.className = 'import-list';
+    list.hidden = true;
+    for (const source of IMPORT_SOURCES) {
+        const item = button(source.label, () => {
+            void browser.tabs.create({ url: source.url });
+            window.close();
+        });
+        item.title = source.title;
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.background = source.color;
+        item.prepend(dot);
+        list.append(item);
+    }
+    box.append(toggle, list);
+    return box;
 }
 
 // Liked, Later and Artists, filled in when GET /me/stats answers; the row goes away if it fails (the popup works

@@ -14,7 +14,8 @@ Supports Pixiv (below) and X (see [X](#x)):
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; the row goes away
-  if it fails), Open library, "Import from **Pixiv** **X**" (a button per platform), and a footer with the email and
+  if it fails), Open library, **Import…** (a click opens the list of platforms under it: From Pixiv, From X; a new
+  platform is one more entry in `IMPORT_SOURCES`), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).
 - **Import from Pixiv** and **Import from X**: what I saved there (bookmarks, likes, follows) into the library, with a
   preview first.
@@ -636,7 +637,7 @@ compares `name`. `errors.ts` is a separate file so the content script can use it
 frame, elements and styles are shared with Import from X: `components/import-dialog/` (`mountImportDialog`, `p`,
 `button`, `checkbox`, `progress`; `isImportOpen()` turns the panel's hotkeys off while either dialog is open).
 
-- **Opened by** the fragment `#art-doomscroll-import` on any pixiv.net page: the popup's **Import from Pixiv**
+- **Opened by** the fragment `#art-doomscroll-import` on any pixiv.net page: the popup's Import… → **From Pixiv**
   opens `https://www.pixiv.net/#art-doomscroll-import` in a new tab, the site's Settings links to it. The content
   script checks the fragment on start and on `hashchange`, removes it from the address bar and opens the dialog
   (one at a time). Signed out of the extension: "Sign in via the extension popup first".
@@ -664,7 +665,7 @@ frame, elements and styles are shared with Import from X: `components/import-dia
 `components/x-import/` (dialog), `utils/x/import.ts` (reading X, building the file). Same steps as Import from
 Pixiv: choose → read → dry run → preview → **Import** → **Open library**.
 
-- **Opened by** `#art-doomscroll-import` on any x.com page: the popup's **X** opens
+- **Opened by** `#art-doomscroll-import` on any x.com page: the popup's Import… → **From X** opens
   `https://x.com/i/history/likes#art-doomscroll-import`, the site's Settings links to it. Signed out of X (no
   account in the page): "Sign in to X first".
 - **Choose:** Likes (with the profile's likes count) → ♥ Liked, Bookmarks (X shows no count) → ⏱ Later, or ♥ Liked if
