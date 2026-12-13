@@ -10,7 +10,7 @@ import { isNotSignedIn } from '@/utils/errors';
 import { sendMessage, type LookupWorkResult } from '@/utils/messaging';
 import { getState, setState } from '@/utils/state';
 import { IMPORT_HASH, openArtStationImport } from '@/components/artstation-import/artstation-import';
-import { IMPORT_FLAG } from '@/utils/artstation/import-flag';
+import { IMPORT_FLAG } from '@/utils/import-flag';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
 
@@ -33,7 +33,7 @@ export default defineContentScript({
         loadQueue('ArtStation');
 
         // "Import from ArtStation" (popup, site Settings) opens ArtStation with #art-doomscroll-import; the fragment
-        // may be gone by now, so the note artstation-import-flag.content.ts left at the start counts too.
+        // may be gone by now, so the note import-flag.content.ts left at the start counts too.
         const checkImportHash = () => {
             const flagged = sessionStorage.getItem(IMPORT_FLAG) !== null;
             if (location.hash !== IMPORT_HASH && !flagged) return;

@@ -36,7 +36,7 @@ export interface DeviantArtUser {
     isGroup?: boolean;
 }
 
-interface Entities {
+export interface Entities {
     deviation?: Record<string, DeviantArtDeviation>;
     user?: Record<string, DeviantArtUser>;
 }
@@ -129,18 +129,19 @@ function sameUrl(a: string, b: string): boolean {
 }
 
 function readEntities(doc: Document): Entities | null {
-    for (const script of doc.scripts) {
-        const text = script.textContent ?? '';
-        if (text.includes(STATE_KEY)) return parseEntities(text);
-    }
-    return null;
+    return (readPageState(doc)?.['@@entities'] as Entities | undefined) ?? null;
 }
 
 const STATE_KEY = '__INITIAL_STATE__ = JSON.parse(';
 
-// The state is a JavaScript string literal holding JSON: cut it out up to its closing quote, turn the escapes JSON
-// lacks (\' and \xNN) into JSON ones, then parse twice (the literal, then the JSON in it).
 export function parseEntities(html: string): Entities | null {
+    return (parseState(html)?.['@@entities'] as Entities | undefined) ?? null;
+}
+
+// The whole state (Import from DeviantArt also reads its session and streams). It is a JavaScript string literal
+// holding JSON: cut it out up to its closing quote, turn the escapes JSON lacks (\' and \xNN) into JSON ones, then
+// parse twice (the literal, then the JSON in it).
+export function parseState(html: string): Record<string, unknown> | null {
     const start = html.indexOf(STATE_KEY);
     if (start === -1) return null;
     const open = start + STATE_KEY.length;
@@ -149,11 +150,19 @@ export function parseEntities(html: string): Entities | null {
     while (i < html.length && html[i] !== '"') i += html[i] === '\\' ? 2 : 1;
     const literal = html.slice(open, i + 1).replace(/\\'/g, "'").replace(/\\x([0-9a-fA-F]{2})/g, '\\u00$1');
     try {
-        const state = JSON.parse(JSON.parse(literal) as string) as { '@@entities'?: Entities };
-        return state['@@entities'] ?? null;
+        return JSON.parse(JSON.parse(literal) as string) as Record<string, unknown>;
     } catch {
         return null;
     }
+}
+
+// The open page's state (its first load: the session in it is current).
+export function readPageState(doc: Document = document): Record<string, unknown> | null {
+    for (const script of doc.scripts) {
+        const text = script.textContent ?? '';
+        if (text.includes(STATE_KEY)) return parseState(text);
+    }
+    return null;
 }
 
 // The whole picture about 400 px wide: the "fit" sizes keep it uncut (the "fill" and "crop" ones cut it to a box),
