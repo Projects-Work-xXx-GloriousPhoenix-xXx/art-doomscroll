@@ -2,10 +2,13 @@ import type { ArtistStatus, Platform, WorkStatus } from "@/utils/types";
 import { setArtistStatus, setWorkStatus } from "@/utils/actions";
 import { isQueuedWorkOpen, openQueued } from "@/utils/queue";
 import { currentArtist, getState } from "@/utils/state";
-import { currentUndo, undoLast, UNDO_MS } from "@/utils/undo";
+import { currentUndo, undoLast } from "@/utils/undo";
 import { isImportOpen } from "@/components/import-dialog/import-dialog";
+import { getSettings, undoMs, type HotkeyAction } from "@/utils/settings";
 
-export const UNDO_HINT = `Ctrl+Z — undo the last change (for ${UNDO_MS / 1000} s)`;
+export function undoHint(): string {
+    return `Ctrl+Z — undo the last change (for ${undoMs() / 1000} s)`;
+}
 
 // inQueueOnly: the key is ours only while the open work is from the queue; otherwise it stays Pixiv's
 // (the arrows move between the artist's works there).
@@ -16,24 +19,40 @@ type Binding =
 
 const KEY_LABELS: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→' };
 
-export const bindings: Binding[] = [
-    { code: 'KeyQ', shift: false, target: 'work',   status: 'Queued' },
-    { code: 'KeyL', shift: false, target: 'work',   status: 'Liked' },
-    { code: 'KeyD', shift: false, target: 'work',   status: 'Disliked' },
-    { code: 'KeyQ', shift: true,  target: 'artist', status: 'Queued' },
-    { code: 'KeyF', shift: true,  target: 'artist', status: 'Watching' },
-    { code: 'KeyS', shift: true,  target: 'artist', status: 'Seen' },
-    { code: 'KeyN', shift: false, target: 'queue',  step: 1 },
-    { code: 'KeyN', shift: true,  target: 'queue',  step: -1 },
-    // Like N / Shift+N: work on any Pixiv page, so Shift+→ starts the queue too.
+// What each settable action does; its key comes from the settings (utils/settings.ts, the options page).
+const ACTIONS: Record<HotkeyAction, DistributiveOmit<Binding, 'code' | 'shift'>> = {
+    workQueued:     { target: 'work',   status: 'Queued' },
+    workLiked:      { target: 'work',   status: 'Liked' },
+    workDisliked:   { target: 'work',   status: 'Disliked' },
+    artistQueued:   { target: 'artist', status: 'Queued' },
+    artistWatching: { target: 'artist', status: 'Watching' },
+    artistSeen:     { target: 'artist', status: 'Seen' },
+    queueNext:      { target: 'queue',  step: 1 },
+    queuePrevious:  { target: 'queue',  step: -1 },
+};
+
+// Fixed: Shift+→ / ← work on any page, so they start the queue too; ← / → only on a queued work (they move between
+// the artist's works on Pixiv otherwise).
+const FIXED: Binding[] = [
     { code: 'ArrowRight', shift: true, target: 'queue', step: 1 },
     { code: 'ArrowLeft',  shift: true, target: 'queue', step: -1 },
     { code: 'ArrowRight', shift: false, target: 'queue', step: 1,  inQueueOnly: true },
     { code: 'ArrowLeft',  shift: false, target: 'queue', step: -1, inQueueOnly: true },
 ];
 
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+// The current keys, in the order of the panel's help.
+export function bindings(): Binding[] {
+    const { keys } = getSettings();
+    const settable = (Object.keys(ACTIONS) as HotkeyAction[])
+        .map((id) => ({ ...ACTIONS[id], code: keys[id].code, shift: keys[id].shift }) as Binding);
+    return [...settable, ...FIXED];
+}
+
 // yieldToPage (X, whose own shortcuts use L, N, …): a key is ours only when it has something to act on here (the
 // open work, the artist, a queued work for N); otherwise it goes to the page. Shift+arrows are always ours.
+// Off on the platforms chosen in the settings, except Ctrl+Z.
 export function handleHotkey(e: KeyboardEvent, platform: Platform, { yieldToPage = false } = {}) {
     if (isTyping(e) || isImportOpen()) return;
     // Ctrl+Z (Cmd+Z): ours only while the undo bar is shown; otherwise the page keeps it.
@@ -44,8 +63,9 @@ export function handleHotkey(e: KeyboardEvent, platform: Platform, { yieldToPage
         return;
     }
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (getSettings().hotkeysOff.includes(platform)) return;
 
-    const binding = bindings.find((b) => b.code === e.code && b.shift === e.shiftKey);
+    const binding = bindings().find((b) => b.code === e.code && b.shift === e.shiftKey);
     if (!binding) return;
     if (binding.target === 'queue' && binding.inQueueOnly && !isQueuedWorkOpen(getState())) return;
     if (yieldToPage && !hasTarget(binding)) return;

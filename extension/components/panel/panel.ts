@@ -1,8 +1,9 @@
 import '@/components/panel/panel.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
-import { bindings, describeBinding, UNDO_HINT } from '@/utils/hotkeys';
-import { onUndoChange, undoLast, UNDO_MS } from '@/utils/undo';
+import { bindings, describeBinding, undoHint } from '@/utils/hotkeys';
+import { onUndoChange, undoLast } from '@/utils/undo';
+import { undoMs, watchSettings } from '@/utils/settings';
 import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
 import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
@@ -148,11 +149,14 @@ export async function createPanel(ctx: ContentScriptContext) {
                 sendMessage('openSite', { url: (e.currentTarget as HTMLAnchorElement).href });
             });
 
-            // One line per hotkey, as text nodes separated by <br>.
-            const lines = [...bindings.map(describeBinding), UNDO_HINT];
-            container.querySelector('.help-popup')!.replaceChildren(
-                ...lines.flatMap((line, i) => (i === 0 ? [line] : [document.createElement('br'), line])),
-            );
+            // One line per hotkey, as text nodes separated by <br>; again when the settings change.
+            const help = container.querySelector('.help-popup')!;
+            const renderHelp = () => {
+                const lines = [...bindings().map(describeBinding), undoHint()];
+                help.replaceChildren(...lines.flatMap((line, i) => (i === 0 ? [line] : [document.createElement('br'), line])));
+            };
+            renderHelp();
+            ctx.onInvalidated(watchSettings(renderHelp));
         },
     });
 
@@ -406,7 +410,7 @@ export async function createPanel(ctx: ContentScriptContext) {
 
     subscribe(render);
 
-    // The undo bar: shown while a change can be undone, with a line that runs down over UNDO_MS.
+    // The undo bar: shown while a change can be undone, with a line that runs down over undoMs().
     onUndoChange((entry) => {
         if (!mounted) return;
         const bar = ui.uiContainer.querySelector<HTMLElement>('.undo-bar')!;
@@ -416,7 +420,7 @@ export async function createPanel(ctx: ContentScriptContext) {
         const timer = bar.querySelector<HTMLElement>('.undo-timer')!;
         timer.style.animation = 'none';
         void timer.offsetWidth; // restart the animation for a new entry
-        timer.style.animation = `undo-countdown ${UNDO_MS}ms linear forwards`;
+        timer.style.animation = `undo-countdown ${undoMs()}ms linear forwards`;
     });
 }
 

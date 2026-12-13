@@ -10,6 +10,11 @@ const app = document.querySelector<HTMLElement>('#app')!;
 const avatarSlot = document.querySelector<HTMLElement>('#avatar')!;
 const footer = document.querySelector<HTMLElement>('#footer')!;
 
+document.querySelector('#settings')!.addEventListener('click', () => {
+    void browser.runtime.openOptionsPage();
+    window.close();
+});
+
 // Ticks once a second while a sign-in is under way, for the elapsed time.
 let ticker: ReturnType<typeof setInterval> | undefined;
 // A failure this popup saw itself (its signIn message rejected): shown even if storage has no message for it.

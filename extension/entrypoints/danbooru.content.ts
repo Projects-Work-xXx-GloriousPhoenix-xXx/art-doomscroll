@@ -1,4 +1,5 @@
 import { handleHotkey } from '@/utils/hotkeys';
+import { loadSettings } from '@/utils/settings';
 import { fetchArtist, fetchWork, getArtistPage, getPostId, type ArtistPage } from '@/utils/danbooru/api';
 import type { WorkPayload } from '@/utils/pixiv/api';
 import { observePreviews } from '@/utils/danbooru/cards';
@@ -19,7 +20,8 @@ export default defineContentScript({
     matches: ['*://danbooru.donmai.us/*', '*://safebooru.donmai.us/*'],
     cssInjectionMode: 'ui',
     async main(ctx) {
-        const user = await sendMessage('getUser').catch(() => undefined);
+        // The settings (hotkeys, queue order, Undo time) before anything uses them; the panel follows changes.
+        const [user] = await Promise.all([sendMessage('getUser').catch(() => undefined), loadSettings()]);
         setState({ signedOut: user === null });
 
         await createPanel(ctx);
