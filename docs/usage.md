@@ -17,6 +17,7 @@ Installation is in the [README](../README.md#install).
 - [Import from Pixiv](#import-from-pixiv)
 - [Import from X](#import-from-x)
 - [Import from Danbooru](#import-from-danbooru)
+- [Import from ArtStation](#import-from-artstation)
 - [Questions](#questions)
 
 ## Signing in
@@ -174,7 +175,7 @@ The account menu (your avatar, top right) → **Settings**:
 - **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
-- **Import from Pixiv**, **X** and **Danbooru:** see [below](#import-from-pixiv).
+- **Import from Pixiv**, **X**, **Danbooru** and **ArtStation:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
   Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
@@ -213,6 +214,13 @@ try again later; importing again only adds what is new.
 Favorites on Danbooru: extension popup → **Import** → **From Danbooru** (or Settings on the site → *Import from
 Danbooru*). Danbooru opens with the same dialog: your favorites with their count → read (a few thousand take under a
 minute) → what is new → **Import**: they become ♥ **Liked**. You need to be signed in to Danbooru.
+
+## Import from ArtStation
+
+Likes and followed artists on ArtStation: extension popup → **Import** → **From ArtStation** (or Settings on the site
+→ *Import from ArtStation*). ArtStation opens with the same dialog: your likes and followed artists with their counts
+→ read (a few thousand take a minute or two) → what is new → **Import**: likes become ♥ **Liked**, followed artists
+★ **Follow**. You need to be signed in to ArtStation.
 
 ## Danbooru
 

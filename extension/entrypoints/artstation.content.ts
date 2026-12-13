@@ -8,11 +8,14 @@ import { storage } from 'wxt/utils/storage';
 import { isNotSignedIn } from '@/utils/errors';
 import { sendMessage, type LookupWorkResult } from '@/utils/messaging';
 import { getState, setState } from '@/utils/state';
+import { IMPORT_HASH, openArtStationImport } from '@/components/artstation-import/artstation-import';
+import { IMPORT_FLAG } from '@/utils/artstation/import-flag';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
 
 // ArtStation (docs/artstation-dependencies.md): the panel on a project page (/artwork/<id>) and on a profile
-// (/<username> and its tabs), ⏱ Later on thumbnails, ArtStation's Like and Follow saving too. ArtStation is a
+// (/<username> and its tabs), ⏱ Later on thumbnails, ArtStation's Like and Follow saving too, Import from
+// ArtStation. ArtStation is a
 // single-page app: the location events follow it from page to page.
 export default defineContentScript({
     matches: ['*://www.artstation.com/*'],
@@ -26,6 +29,18 @@ export default defineContentScript({
         handleChangeLocation(location.href);
         ctx.onInvalidated(watchQueue('ArtStation'));
         loadQueue('ArtStation');
+
+        // "Import from ArtStation" (popup, site Settings) opens ArtStation with #art-doomscroll-import; the fragment
+        // may be gone by now, so the note artstation-import-flag.content.ts left at the start counts too.
+        const checkImportHash = () => {
+            const flagged = sessionStorage.getItem(IMPORT_FLAG) !== null;
+            if (location.hash !== IMPORT_HASH && !flagged) return;
+            sessionStorage.removeItem(IMPORT_FLAG);
+            if (location.hash === IMPORT_HASH) history.replaceState(history.state, '', location.pathname + location.search);
+            void openArtStationImport(ctx);
+        };
+        checkImportHash();
+        ctx.addEventListener(window, 'hashchange', checkImportHash);
 
         ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
             handleChangeLocation(newUrl.href);
