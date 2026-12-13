@@ -145,6 +145,18 @@ h2 .muted { margin-left: 6px; font-weight: 400; }
 .combo-bar span { transition: width 0.4s ease; }
 .merged { background: #d8d8d8; }
 .rest { background: #4a4a4a; }
+.combo-more {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: #999;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.combo-more:hover { color: #ddd; text-decoration: underline; }
 .combo-count { color: #ccc; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 .key { display: inline-block; width: 8px; height: 8px; margin: 0 2px 0 6px; border-radius: 2px; }
 .key.merged:first-child { margin-left: 0; }

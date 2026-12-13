@@ -440,7 +440,9 @@ chart library: CSS grid and flex bars, an SVG circle for the donut.
   legend row shows its own); the legend gives counts and shares.
 - **Saved from:** an UpSet chart of the platforms works are saved from: a row per set of platforms (dots in the
   platforms' columns, joined by a line), a bar of its works with the merged part light, the count; hover shows the
-  row under the chart. The title counts merged works. Platform colors are fixed (Pixiv blue `#338ced`, X aqua
+  row under the chart. The title counts merged works. At most 8 rows, the biggest sets: the rest (5 platforms make
+  up to 31 sets) fold into one "+N more combinations · M works" row that unfolds them (a single extra row is shown
+  as is); the bars keep one scale either way. Platform colors are fixed (Pixiv blue `#338ced`, X aqua
   `#00a888`, Danbooru orange `#e76624`, others gray), checked together for color blindness on the card's `#181818`;
   a new platform needs a color that passes with them.
 - **Top artists:** the 10 artists with the most works in the library: avatar, name (opens their works in the

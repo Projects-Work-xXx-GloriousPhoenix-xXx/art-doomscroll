@@ -20,6 +20,8 @@ const PLATFORM_ORDER = ['Pixiv', 'X', 'Danbooru'];
 const DONUT_R = 52;
 const DONUT_C = 2 * Math.PI * DONUT_R;
 const DONUT_GAP = 2;
+// Rows of the UpSet chart before the rest folds into one "+N more" row (5 platforms make up to 31 sets).
+const COMBO_ROWS = 8;
 
 interface Slice { platform: string; works: number; percent: number; dash: string; offset: number }
 interface ComboRow { platforms: Set<string>; label: string; works: number; merged: number }
@@ -170,6 +172,17 @@ export default class StatsComponent {
             works: c.works,
             merged: c.merged,
         })));
+    // The biggest sets; the rest behind one row that unfolds them (folded again on refresh). Folding only pays
+    // off for two rows or more, so one extra row is shown as is.
+    protected readonly combosOpen = signal(false);
+    protected readonly shownCombos = computed(() => {
+        const all = this.combos();
+        return this.combosOpen() || all.length <= COMBO_ROWS + 1 ? all : all.slice(0, COMBO_ROWS);
+    });
+    protected readonly foldedCombos = computed(() => {
+        const rest = this.combos().length > COMBO_ROWS + 1 ? this.combos().slice(COMBO_ROWS) : [];
+        return { count: rest.length, works: sum(rest.map((c) => c.works)) };
+    });
     protected readonly comboMax = computed(() => Math.max(1, ...this.combos().map((c) => c.works)));
     protected readonly mergedWorks = computed(() => sum(this.combos().map((c) => c.merged)));
 
@@ -192,6 +205,7 @@ export default class StatsComponent {
     protected readonly hoveredMonth = signal<Month | null>(null);
 
     protected refresh(): void {
+        this.combosOpen.set(false);
         this.stats.reload();
         this.overview.reload();
     }

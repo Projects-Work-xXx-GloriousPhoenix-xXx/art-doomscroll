@@ -178,7 +178,7 @@
                     </div>
                     <span></span>
                     <span></span>
-                    @for (c of combos(); track c.label) {
+                    @for (c of shownCombos(); track c.label) {
                         <div class="dots" [class.hovered]="hoveredCombo() === c" (mouseenter)="hoveredCombo.set(c)">
                             @if (comboSpan(c); as span) {
                                 <span class="join" [style.left.%]="span.left" [style.width.%]="span.width"></span>
@@ -192,6 +192,16 @@
                             <span class="rest" [style.width.%]="percent(c.works - c.merged, comboMax())"></span>
                         </div>
                         <span class="combo-count" (mouseenter)="hoveredCombo.set(c)">{{ c.works | number }}</span>
+                    }
+                    @if (foldedCombos().count) {
+                        <button type="button" class="combo-more" (click)="combosOpen.set(!combosOpen())" (mouseenter)="hoveredCombo.set(null)">
+                            @if (combosOpen()) {
+                                Show fewer
+                            } @else {
+                                + {{ foldedCombos().count }} more combinations · {{ foldedCombos().works | number }}
+                                {{ foldedCombos().works === 1 ? 'work' : 'works' }}
+                            }
+                        </button>
                     }
                 </div>
                 <div class="hover-line">
