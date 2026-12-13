@@ -16,7 +16,7 @@ interface Month { key: string; label: string; counts: Counts }
 
 // Platforms in a fixed order, each with its own color (validated in this order, neighbors in the donut told apart
 // with color blindness too); a color follows the platform, whatever else is in the library. Others are gray.
-const PLATFORM_ORDER = ['Pixiv', 'X', 'Danbooru', 'ArtStation'];
+const PLATFORM_ORDER = ['Pixiv', 'X', 'Danbooru', 'ArtStation', 'DeviantArt'];
 const DONUT_R = 52;
 const DONUT_C = 2 * Math.PI * DONUT_R;
 const DONUT_GAP = 2;

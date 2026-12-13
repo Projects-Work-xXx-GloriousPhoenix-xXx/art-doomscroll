@@ -2,8 +2,8 @@
 
 Browser extension (WXT, TypeScript, Manifest V3; Chrome, Edge, Opera, Brave, Firefox) for saving works and artists
 while browsing.
-Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)) and ArtStation (see
-[ArtStation](#artstation)):
+Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), ArtStation (see
+[ArtStation](#artstation)) and DeviantArt (see [DeviantArt](#deviantart)):
 
 - **Panel** on an artwork page (`/artworks/{id}`, `/en/artworks/{id}`): the work and its artist,
   their status in my library, buttons to set or remove both.
@@ -344,7 +344,7 @@ Removing an artist deletes the whole `UserArtist`, including its note (once the 
 The **⧉** button next to ⌨ (an open work, signed in) opens a box under the buttons ([duplicates.md](duplicates.md),
 step 1; `utils/merge.ts`): a field for the link of the other copy and **Find**.
 
-- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork, an X post, a Danbooru post or an ArtStation project", 404 → "not in
+- **Find** sends `findWork` (`GET /works/find`): 400 → "Not a link to a Pixiv artwork, an X post, a Danbooru post, an ArtStation project or a DeviantArt deviation", 404 → "not in
   your library, save it there first". This work itself, or a copy already merged with it, is refused. Found: its
   title, platform and status (a thumbnail only from the same platform: a page may not load the other platform's
   images) and **Merge**.
@@ -834,6 +834,26 @@ model (a project is a work, its user the artist), every endpoint and selector, w
   ArtStation's buttons.
 - **Queue** on ArtStation goes through `www.artstation.com/artwork/<id>` (its own queue).
 - **Import from ArtStation**: my likes and followed artists (see [Import from ArtStation](#import-from-artstation)).
+
+## DeviantArt
+
+On www.deviantart.com (`entrypoints/deviantart.content.ts`), with the same panel, hotkeys, queue and undo. The
+model (a deviation is a work, its author the artist), the page data and every selector, with a triage table:
+[deviantart-dependencies.md](deviantart-dependencies.md).
+
+- **Data**: the state every DeviantArt page carries in a script (`__INITIAL_STATE__`, `parseEntities` in
+  `utils/deviantart/api.ts`): from the open page when it is the one loaded, else from the page fetched again
+  (same-origin). DeviantArt's JSON needs its CSRF token, which the extension does not use.
+- **Panel**: a deviation shows the work and its author; a profile (`/<username>` and its tabs), the artist. A
+  single-page app: the panel follows `wxt:locationchange`.
+- **Later buttons** on deviation thumbnails (`utils/deviantart/cards.ts`), top left, in the link's parent; the
+  deviation is read on the click.
+- **Hotkeys** yield to DeviantArt's own when there is nothing to act on (`yieldToPage`).
+- **Facade** (`utils/deviantart/facade.ts`): Add to Favourites → the deviation Liked; Watch (by the author, in a
+  profile's navigation) → the artist Watching; taking them back changes nothing. The extension does not press
+  DeviantArt's buttons.
+- **Queue** on DeviantArt goes through `www.deviantart.com/<user>/art/…` (its own queue).
+- No import yet.
 
 ## Adding a platform
 

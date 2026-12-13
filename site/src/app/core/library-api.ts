@@ -49,7 +49,7 @@ export class LibraryApi {
         );
     }
 
-    // A work of my library by its Pixiv, X, Danbooru or ArtStation link (Report duplicate); 400 not such a link, 404 not in my library.
+    // A work of my library by its Pixiv, X, Danbooru, ArtStation or DeviantArt link (Report duplicate); 400 not such a link, 404 not in my library.
     findWork(url: string): Promise<Work> {
         return firstValueFrom(this.http.get<Work>(`${this.base}/works/find`, { params: { url } }));
     }

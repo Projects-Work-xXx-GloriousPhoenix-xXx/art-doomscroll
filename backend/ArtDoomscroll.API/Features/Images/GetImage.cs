@@ -15,6 +15,9 @@ public static class GetImage
         ["cdn.artstation.com"] = null,
         ["cdna.artstation.com"] = null,
         ["cdnb.artstation.com"] = null,
+        // DeviantArt: deviation thumbnails (a token in the link lets them load); avatars. No Referer needed.
+        ["images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com"] = null,
+        ["a.deviantart.net"] = null,
     };
 
     // A GET for an image on an allowed host, with the Referer it needs; null for any other URL. Shared with the image

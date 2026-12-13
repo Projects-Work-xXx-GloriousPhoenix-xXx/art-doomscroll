@@ -352,7 +352,7 @@ Only the button creates an account.
   whole batch (`PendingRemovals.scheduleMany`). The picks are cleared after an action; Select stays on.
 - **Merged works** ([duplicates.md](duplicates.md#step-1-groups-in-my-library)): one tile per merged work (the
   main's thumbnail and title), with a small round icon per source at the end of the artist line (`app-source-icons`: P on
-  Pixiv blue, the X logo on black, a box on Danbooru indigo, A in cyan on near-black for ArtStation; each opens that copy; the main, which the tile opens, comes first; more than 3
+  Pixiv blue, the X logo on black, a box on Danbooru indigo, A in cyan on near-black for ArtStation, D in green on near-black for DeviantArt; each opens that copy; the main, which the tile opens, comes first; more than 3
   sources: **+N** with a menu), so the tile keeps its two lines; a long artist name is cut instead.
   Differing statuses show a **Conflict** badge instead of the status and no status button highlighted; any status
   button settles it for all the sources. 🗑 removes the whole merged work (`?group=true`).
@@ -444,9 +444,9 @@ chart library: CSS grid and flex bars, an SVG circle for the donut.
   row under the chart. The title counts merged works. At most 8 rows, the biggest sets: the rest (5 platforms make
   up to 31 sets) fold into one "+N more combinations · M works" row that unfolds them (a single extra row is shown
   as is); the bars keep one scale either way. Platform colors are fixed (Pixiv blue `#338ced`, X aqua
-  `#00a888`, Danbooru orange `#e76624`, ArtStation magenta `#d955a8`, others gray), checked for color blindness on
-  the card's `#181818` for the donut's neighbors in this order (X and ArtStation, never side by side, are close with
-  deuteranopia; every color is also named, in the legend and the UpSet's columns);
+  `#00a888`, Danbooru orange `#e76624`, ArtStation magenta `#d955a8`, DeviantArt gold `#b89c1c`, others gray), checked
+  for color blindness on the card's `#181818` for the donut's neighbors in this order (X and ArtStation, Danbooru and
+  DeviantArt, never side by side, are close with deuteranopia; every color is also named, in the legend and the UpSet's columns);
   a new platform needs a color that passes with them.
 - **Top artists:** the 10 artists with the most works in the library: avatar, name (opens their works in the
   Library), a bar (liked part highlighted), works and liked counts.

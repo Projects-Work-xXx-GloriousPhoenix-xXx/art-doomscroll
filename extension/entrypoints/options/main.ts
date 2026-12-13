@@ -10,7 +10,7 @@ import type { Platform } from '@/utils/types';
 // The options page (the popup's ⚙, the browser's extension settings): the panel's hotkeys, where they are off, the
 // Later queue's order and the Undo time. Every change is saved at once (utils/settings.ts); open tabs follow it.
 
-const PLATFORMS: Platform[] = ['Pixiv', 'X', 'Danbooru', 'ArtStation'];
+const PLATFORMS: Platform[] = ['Pixiv', 'X', 'Danbooru', 'ArtStation', 'DeviantArt'];
 // Keys the panel already uses for itself.
 const FIXED_KEYS = 'Ctrl+Z (undo), Shift+← / → (queue), ← / → (queue, on a queued work)';
 
