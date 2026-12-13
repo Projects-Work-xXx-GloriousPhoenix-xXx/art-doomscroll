@@ -113,15 +113,16 @@ h2 .muted { margin-left: 6px; font-weight: 400; }
 .top-bar .rest { background: #4a4a4a; transition: width 0.4s ease; }
 .top-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-// Platforms: the platform colors, fixed, in PLATFORM_ORDER (blue, aqua, orange, magenta). Validated on #181818 for
-// the donut's neighbors (ArtStation next to Danbooru and Pixiv); X and ArtStation are close with deuteranopia, never
-// side by side, and always named (the legend, the UpSet's columns).
-.platforms { --pixiv: #338ced; --x: #00a888; --danbooru: #e76624; --artstation: #d955a8; --other: #777; }
+// Platforms: the platform colors, fixed, in PLATFORM_ORDER (blue, aqua, orange, magenta, gold). Validated on
+// #181818 for the donut's neighbors (DeviantArt between ArtStation and Pixiv); X and ArtStation, Danbooru and
+// DeviantArt are close with deuteranopia, never side by side, and always named (the legend, the UpSet's columns).
+.platforms { --pixiv: #338ced; --x: #00a888; --danbooru: #e76624; --artstation: #d955a8; --deviantart: #b89c1c; --other: #777; }
 [data-platform] { --c: var(--other); }
 [data-platform='Pixiv'] { --c: var(--pixiv); }
 [data-platform='X'] { --c: var(--x); }
 [data-platform='Danbooru'] { --c: var(--danbooru); }
 [data-platform='ArtStation'] { --c: var(--artstation); }
+[data-platform='DeviantArt'] { --c: var(--deviantart); }
 .swatch { background: var(--c); }
 
 .platforms { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px; }
