@@ -14,8 +14,10 @@ Supports Pixiv (below) and X (see [X](#x)):
   feeds, profiles): save for later without opening the page.
 - **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; the row goes away
-  if it fails), Open library, Import from Pixiv, and a footer with the email and Sign out.
-- **Import from Pixiv**: my Pixiv bookmarks and followed artists into the library, with a preview first.
+  if it fails), Open library, "Import from **Pixiv** **X**" (a button per platform), and a footer with the email and
+  **Sign out** (an outlined button, not a grey link: easy to find).
+- **Import from Pixiv** and **Import from X**: what I saved there (bookmarks, likes, follows) into the library, with a
+  preview first.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
   handoff code from the API and adds it to the URL (`openSite` message, see [site.md](site.md)).
@@ -630,7 +632,9 @@ compares `name`. `errors.ts` is a separate file so the content script can use it
 
 ## Import from Pixiv
 
-`components/pixiv-import/` (dialog), `utils/pixiv/bookmarks.ts` (reading Pixiv, building the file).
+`components/pixiv-import/` (dialog), `utils/pixiv/bookmarks.ts` (reading Pixiv, building the file). The dialog's
+frame, elements and styles are shared with Import from X: `components/import-dialog/` (`mountImportDialog`, `p`,
+`button`, `checkbox`, `progress`; `isImportOpen()` turns the panel's hotkeys off while either dialog is open).
 
 - **Opened by** the fragment `#art-doomscroll-import` on any pixiv.net page: the popup's **Import from Pixiv**
   opens `https://www.pixiv.net/#art-doomscroll-import` in a new tab, the site's Settings links to it. The content
@@ -653,7 +657,32 @@ compares `name`. `errors.ts` is a separate file so the content script can use it
   image the extension saves elsewhere (`/c/250x250_80_a2/` → `/c/540x540_70/`, `_square1200` → `_master1200`).
 - **The API does the merge** (`POST /me/import`, see [api.md](api.md)): what is already in the library keeps its
   status (a Disliked work that is also bookmarked stays Disliked); one transaction. 7 200 works take a few seconds.
-- The panel's hotkeys are off while the dialog is open (`isPixivImportOpen`). After the import the queue reloads.
+- The panel's hotkeys are off while the dialog is open (`isImportOpen`). After the import the queue reloads.
+
+## Import from X
+
+`components/x-import/` (dialog), `utils/x/import.ts` (reading X, building the file). Same steps as Import from
+Pixiv: choose → read → dry run → preview → **Import** → **Open library**.
+
+- **Opened by** `#art-doomscroll-import` on any x.com page: the popup's **X** opens
+  `https://x.com/i/history/likes#art-doomscroll-import`, the site's Settings links to it. Signed out of X (no
+  account in the page): "Sign in to X first".
+- **Choose:** Likes (with the profile's likes count) → ♥ Liked, Bookmarks (X shows no count) → ⏱ Later, or ♥ Liked if
+  also liked, Followed accounts (with the count) → ★ Follow. My account (id, handle, counts) is written on `<html>`
+  as `data-ad-me` by the bridge, from X's store.
+- **Reading:** X has no API the extension can use, so each list is scrolled through in the tab
+  (`scrollThrough`): a step of 80 % of the window every 350 ms, reading what rendered after each step (X renders
+  only the rows near the screen). Posts come from the bridge's `data-ad-post`, accounts from their rows
+  (`artistFromBox`, the user id from the Follow button's test id). The end: at the bottom, nothing new and no spinner
+  for 8 s. X's **Retry** (too many requests) is pressed up to 5 times, waiting 5, 10, … s. Posts without media are
+  counted and skipped. Roughly 5 posts a second.
+- **Pages:** likes are on `/i/history/likes`, bookmarks on `/i/history`, follows on `/<handle>/following`. Between
+  lists the tab goes to the next page (`location.assign`); what was read so far and the lists left wait in
+  `sessionStorage` (`art-doomscroll-x-import`, this tab only), and the content script reopens the dialog after the
+  page loads and continues. Cancel, Escape, an error or the end clear it.
+- **The file:** the export format (`buildXImportFile`), with `publishedAt` (the post's date). X's lists have no like
+  or bookmark dates: `addedAt` goes down from now in list order, likes first. The API merges as for Pixiv.
+- While the dialog is open its keys stay in it (X's own shortcuts are off) and the panel's hotkeys are off.
 
 ## Messages
 
