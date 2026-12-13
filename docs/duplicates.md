@@ -4,7 +4,7 @@ Design of finding and merging duplicate works and artists, agreed before writing
 library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library), with Possible
 duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); step 2 (roles, votes, catalog merges,
 moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3's server part (picture
-hashes) in [Step 3: pictures](#step-3-pictures), Confirm Duplicates in the panel is planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
+hashes, Confirm Duplicates in the panel) in [Step 3: pictures](#step-3-pictures), [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
 duplicates.
 
 ## The problem
@@ -240,7 +240,7 @@ undoes that one.
 
 ## Step 3: pictures
 
-Server part built; Confirm Duplicates in the extension's panel is next.
+Built: hashes on the server, picture matches in Possible duplicates, Confirm Duplicates in the extension's panel.
 
 - **Hashes:** `Work.PHash` (DCT of a 32×32 grey copy, 8×8 low frequencies above the median) and `Work.DHash` (9×8,
   brighter than the right neighbour), 64 bits each, of the thumbnail; `HashedAt` (null: not yet; set with null hashes:
@@ -257,8 +257,14 @@ Server part built; Confirm Duplicates in the extension's panel is next.
 - Seen on a test picture: the same picture resized to 540 px and saved as JPEG q50 differs by 0 (pHash) and 5 (dHash)
   bits; another picture by 30 and 28. The real "street fighter summer" on Pixiv (540 px) and X (`name=small`): 0 and 6.
   The first backfill hashed 118 works (4 thumbnails unreadable).
-- **Not yet:** Confirm Duplicates in the panel (the open work is similar to N in my library), picture matches as a
-  signal for artists, tuning the thresholds on the real catalog.
+- **Confirm Duplicates in the panel** (`GET /works/look-alikes`, `Features/Duplicates/LookAlikes.cs`): for the open
+  work, saved or not, my works within the thresholds, one per group of mine, at most 5. Its hash from the catalog,
+  else its thumbnail is hashed on the request (not stored: the worker hashes it once it is saved). Skipped: its own
+  group, pairs I voted no on. Same merges (`POST /me/merges/works`, a reported yes); Not same is a no vote
+  (`POST /works/look-alikes/not-same`) and closes the possible duplicate for the pair if there is one. Panel:
+  [extension.md](extension.md#confirm-duplicates).
+- **Not yet:** Confirm Duplicates on the site's tiles, picture matches as a signal for artists, tuning the thresholds
+  on the real catalog.
 
 ## Decisions
 

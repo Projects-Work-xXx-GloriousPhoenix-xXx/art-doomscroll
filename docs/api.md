@@ -36,6 +36,11 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 │                                                           a merged work once, with sources (main first) and conflict
 ├── GET    /works/find?url=                      [done]     my work by its Pixiv or X link (Report duplicate); 400 not such a link,
 │                                                           404 not in my library
+├── GET    /works/look-alikes?url=&thumbnailUrl= [done]     my works whose picture looks like the open work (Confirm
+│                                                           Duplicates): its catalog hash or its thumbnail hashed now;
+│                                                           [{work, reason, distance}], at most 5; 400 not such a link
+├── POST   /works/look-alikes/not-same           [done]     {url, otherId}: my no vote on the pair; 404 if the open work
+│                                                           is not in the catalog or otherId not in my library
 ├── GET    /works/similar                        [done]     similar results for ?search (pg_trgm), as GET /artists/similar
 ├── GET    /works/{id}                           [done]     work card: my library entry (or null), artist
 ├── POST   /works/{id}/split                     [done]     take this copy out of its merged work → { mergeId } (undo: DELETE /me/merges/{id});

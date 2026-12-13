@@ -9,8 +9,9 @@ What is planned, roughly in order. Done features are described in the other docs
   (the system suggests by perceptual hash) are two ways into one system; a "same" merges at once in my library and
   counts as a vote for the shared catalog; every merge is reversible. Steps: groups and personal merges → votes and
   catalog merges → detection. Step 1 is built (merges in my library on the site and in the panel, Conflicts, undo,
-  Possible duplicates from titles and names), and step 2 (roles, votes, catalog merges, Moderation); left:
-  Confirm Duplicates in the panel (step 3's picture hashes are built on the server).
+  Possible duplicates from titles and names), step 2 (roles, votes, catalog merges, Moderation) and step 3 (picture
+  hashes, Confirm Duplicates in the panel); left: Confirm Duplicates on the site's tiles, pictures as a signal for
+  artists.
 - **More platforms.** X is done ([x-dependencies.md](x-dependencies.md)); next: Danbooru, DeviantArt, ArtStation.
   The extension is built for it ([extension.md](extension.md#adding-a-platform)):
   a `Platform` value, a page reader returning `WorkPayload`, a content script reusing the panel. The API takes the
