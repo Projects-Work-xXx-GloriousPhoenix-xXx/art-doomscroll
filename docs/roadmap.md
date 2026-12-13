@@ -4,8 +4,9 @@ What is planned, roughly in order. Done features are described in the other docs
 
 ## Platforms
 
-- **Duplicates: tune on the real catalog.** All three steps of [duplicates.md](duplicates.md) are built; left are
-  its open questions: the picture thresholds (`Hashes`), the title threshold and generic titles, the vote thresholds.
+- **Duplicates: tune again on a bigger catalog** (about a thousand works or several users): checked on 195 works,
+  thresholds kept ([duplicates.md](duplicates.md#tuning-on-the-real-catalog)); the vote thresholds wait for real
+  votes.
 - **More platforms.** X, Danbooru and ArtStation are done ([x-dependencies.md](x-dependencies.md),
   [danbooru-dependencies.md](danbooru-dependencies.md), [artstation-dependencies.md](artstation-dependencies.md));
   next: DeviantArt.

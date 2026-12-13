@@ -5,7 +5,7 @@ library) is built and described in [Step 1: groups in my library](#step-1-groups
 duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); step 2 (roles, votes, catalog merges,
 moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3 (picture hashes,
 Confirm Duplicates in the panel and on the site's tiles, artists with works in common) in
-[Step 3: pictures](#step-3-pictures). All built; what is left to tune is in [Open questions](#open-questions).
+[Step 3: pictures](#step-3-pictures). All built; the thresholds checked on the real catalog are in [Tuning](#tuning-on-the-real-catalog), what is left in [Open questions](#open-questions).
 
 ## The problem
 
@@ -249,7 +249,9 @@ Built: hashes on the server, picture matches in Possible duplicates, Confirm Dup
   unreadable). Decoding with **SkiaSharp** (MIT; `SkiaSharp.NativeAssets.Linux.NoDependencies` for the Docker image).
   Not ImageSharp: its 3.2+ and 4.x builds stop without a Six Labors license key, even for open source.
 - **`ImageHashWorker`** (`Features/Catalog/`): 20 works a batch, oldest first, claimed with `FOR UPDATE SKIP LOCKED`
-  (Render and a local API on the shared database take different works), 300 ms between downloads. Each new hash is
+  (Render and a local API on the shared database take different works), 300 ms between downloads. A download that
+  may pass (no connection, a timeout, 429, 5xx) is tried twice more, 2 s and 5 s later, before the work is marked
+  unreadable. Each new hash is
   compared with every hashed work in memory (Hamming distance); pairs of different catalog groups within
   `MaxPDistance` 10 and `MaxDDistance` 12 bits become `ImageMatches` (A < B, both distances). A work saved again with
   another thumbnail is hashed again. Settings: `Hashes` (`Enabled`, thresholds, batch, delays).
@@ -268,7 +270,7 @@ Built: hashes on the server, picture matches in Possible duplicates, Confirm Dup
 - **On the site's tiles:** `GET /me/duplicates/count` also lists the works and artists in pending pairs; their
   Library tiles and Artists rows get **⧉ Duplicate?**, a link to Possible duplicates (the "To review" list).
 - **Artists from works:** see Step 1.5 (artists with works in common).
-- **Not yet:** tuning the thresholds on the real catalog.
+- **Thresholds checked** on the real catalog (14 December 2026, below): kept as they are.
 
 ## Decisions
 
@@ -326,9 +328,29 @@ Watching and Seen. This happens on my own merge and, more often, on a catalog me
 - Small platform icons on the tile: the tile opens the main source, an icon opens that platform's.
 - A merged artist the same way: one row, the name and avatar of the earliest profile, profile icons.
 
+## Tuning on the real catalog
+
+The queries are in `backend/Sql/duplicates-tuning.sql` (read only; run each on its own in Supabase's SQL editor).
+They compare the thresholds with what is known: pairs grouped in a library or the catalog, Same answers and yes
+votes ("same"); Not same, no votes and rejected pairs ("not same").
+
+**14 December 2026:** 195 works (Pixiv 105, X 85 of them 39 videos, ArtStation 3, Danbooru 2), 192 hashed, 3
+thumbnails unreadable (two test works without a thumbnail; one ArtStation thumbnail that loads fine now: a failed
+download marked it for good, hence the retries above). Too few to fit a threshold; what they show:
+
+- **Pictures.** The 3 known same pairs (Pixiv, X, Danbooru copies of one picture) are at pHash 0–2 bits, dHash 2–6.
+  The closest pairs that are not the same are at pHash 14 and 16 (dHash 12–42): two works of one character by one
+  artist, video frames, unrelated pictures. Nothing between 3 and 13, so `MaxPDistance` 10, `MaxDDistance` 12 and
+  "Same picture" at 4 stay. dHash alone does not tell them apart (an unrelated pair at dHash 12); pHash does.
+- **Text.** One suggestion so far (Same, score 1). Danbooru titles are its tags ("cammy white, chun-li and 8
+  more (fatal fury)"), so a Danbooru copy is found by its picture only. Titles shared by three or more artists are
+  character names (Vivian, ビビアン): not generic, and the text rule needs the same artist anyway. Threshold 0.6 and
+  the generic list stay.
+- **Again** once the catalog has about a thousand works, or several users: the same queries, then Q3 (pHash 5–16)
+  looked at by eye.
+
 ## Open questions
 
 - Conflicts: whether a default (the stronger status) can be applied to all at once.
-- Possible duplicates: tune the title threshold and the generic titles on the real library.
-- Picture matches: tune `MaxPDistance` / `MaxDDistance` on the real catalog; whether video thumbnails (a frame) and
-  Pixiv `_custom1200` (cropped) thumbnails need a looser rule or none.
+- Video thumbnails (a frame) and Pixiv `_custom1200` (cropped) thumbnails: whether they need a looser rule or none.
+  No known pair with either yet.
