@@ -3,7 +3,8 @@
 Design of finding and merging duplicate works and artists, agreed before writing code. Step 1 (merges in my
 library) is built and described in [Step 1: groups in my library](#step-1-groups-in-my-library), with Possible
 duplicates from text ([Step 1.5](#step-15-possible-duplicates-from-text)); step 2 (roles, votes, catalog merges,
-moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3 is planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
+moderation) in [Step 2: votes and the catalog](#step-2-votes-and-the-catalog); step 3's server part (picture
+hashes) in [Step 3: pictures](#step-3-pictures), Confirm Duplicates in the panel is planned, [roadmap.md](roadmap.md) points here. Do this before adding more platforms: every new platform adds
 duplicates.
 
 ## The problem
@@ -98,26 +99,12 @@ raise confidence for the rest. Only suggestions: nothing is merged without a cli
 The vertical slices stay. A background job is one more entry point into a slice, like an endpoint; no layers, CQRS
 or message broker.
 
-- **The database is the queue.** A work gets `PerceptualHash` and `HashedAt`; a `BackgroundService` takes batches
-  of works without a hash (`... WHERE "HashedAt" IS NULL LIMIT 20 FOR UPDATE SKIP LOCKED`), hashes them, finds
-  matches and writes pairs to `DuplicateCandidates`. It survives restarts (free Render sleeps after 15 min idle),
-  and the backfill of existing works is the same loop. Not an in-memory `Channel<T>` (lost on restart), not
-  Hangfire/Quartz (too much for one job).
-- Hashing downloads through the same `HttpClient` and host allowlist as `/images`. Library: `CoenM.ImageHash` (on
-  ImageSharp, Six Labors Split License: free for open source and small companies). pHash fits Render's 512 MB;
-  CLIP on CPU would be tight.
-
-Sketch:
-
-```
-Features/Duplicates/
-  GetCandidates.cs        GET  /duplicates          pairs to review
-  ResolveCandidate.cs     POST /duplicates/{id}     Same / Not same / Skip (a vote)
-  ReportDuplicate.cs      POST /duplicates          manual report (a link or a work id)
-  DuplicateScanWorker.cs  BackgroundService: hashes and candidate pairs
-  ImageHasher.cs          download + pHash/dHash
-Features/Artists/MergeArtists.cs, Features/Works/MergeWorks.cs   (and their undo)
-```
+- **The database is the queue.** A `BackgroundService` takes batches of works without a hash (`HashedAt IS NULL`,
+  `FOR UPDATE SKIP LOCKED`), hashes them and writes close pairs to `ImageMatches`. It survives restarts, and the
+  backfill of existing works is the same loop. Not an in-memory `Channel<T>` (lost on restart), not Hangfire/Quartz
+  (too much for one job). As built: [Step 3](#step-3-pictures).
+- Hashing downloads through the same `HttpClient` and host allowlist as `/images`. pHash fits Render's 512 MB; CLIP
+  on CPU would be tight.
 
 ## Order
 
@@ -251,6 +238,28 @@ removed since stay removed). Artists merged in the catalog do not move their wor
 the earliest catalog merge holding both entries; in a group of three or more joined by several merges, Undo merge
 undoes that one.
 
+## Step 3: pictures
+
+Server part built; Confirm Duplicates in the extension's panel is next.
+
+- **Hashes:** `Work.PHash` (DCT of a 32×32 grey copy, 8×8 low frequencies above the median) and `Work.DHash` (9×8,
+  brighter than the right neighbour), 64 bits each, of the thumbnail; `HashedAt` (null: not yet; set with null hashes:
+  unreadable). Decoding with **SkiaSharp** (MIT; `SkiaSharp.NativeAssets.Linux.NoDependencies` for the Docker image).
+  Not ImageSharp: its 3.2+ and 4.x builds stop without a Six Labors license key, even for open source.
+- **`ImageHashWorker`** (`Features/Catalog/`): 20 works a batch, oldest first, claimed with `FOR UPDATE SKIP LOCKED`
+  (Render and a local API on the shared database take different works), 300 ms between downloads. Each new hash is
+  compared with every hashed work in memory (Hamming distance); pairs of different catalog groups within
+  `MaxPDistance` 10 and `MaxDDistance` 12 bits become `ImageMatches` (A < B, both distances). A work saved again with
+  another thumbnail is hashed again. Settings: `Hashes` (`Enabled`, thresholds, batch, delays).
+- **Into libraries:** Possible duplicates adds `ImageMatches` whose two works are both in my library and in different
+  groups of mine: "Same picture" (pHash ≤ 4 bits, score 1) or "Similar picture" (0.9), on any platforms; with a text
+  match for the same groups, both reasons. A new match anywhere makes libraries rescan on their next request.
+- Seen on a test picture: the same picture resized to 540 px and saved as JPEG q50 differs by 0 (pHash) and 5 (dHash)
+  bits; another picture by 30 and 28. The real "street fighter summer" on Pixiv (540 px) and X (`name=small`): 0 and 6.
+  The first backfill hashed 118 works (4 thumbnails unreadable).
+- **Not yet:** Confirm Duplicates in the panel (the open work is similar to N in my library), picture matches as a
+  signal for artists, tuning the thresholds on the real catalog.
+
 ## Decisions
 
 ### Votes: when the catalog merges
@@ -311,3 +320,5 @@ Watching and Seen. This happens on my own merge and, more often, on a catalog me
 
 - Conflicts: whether a default (the stronger status) can be applied to all at once.
 - Possible duplicates: tune the title threshold and the generic titles on the real library.
+- Picture matches: tune `MaxPDistance` / `MaxDDistance` on the real catalog; whether video thumbnails (a frame) and
+  Pixiv `_custom1200` (cropped) thumbnails need a looser rule or none.
