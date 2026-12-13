@@ -20,6 +20,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
     public DbSet<DuplicatePair> DuplicatePairs => Set<DuplicatePair>();
     public DbSet<DuplicateVote> DuplicateVotes => Set<DuplicateVote>();
     public DbSet<CatalogMerge> CatalogMerges => Set<CatalogMerge>();
+    public DbSet<ImageMatch> ImageMatches => Set<ImageMatch>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -76,6 +77,15 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         });
         b.Entity<MergeLog>().HasIndex(x => x.CatalogMergeId);
         b.Entity<Work>().HasIndex(x => x.CatalogGroupId);
+        // The hash worker's queue: works not hashed yet.
+        b.Entity<Work>().HasIndex(x => x.CreatedAt).HasFilter("\"HashedAt\" IS NULL").HasDatabaseName("IX_Works_NotHashed");
+        b.Entity<ImageMatch>(m =>
+        {
+            m.HasIndex(x => new { x.AId, x.BId }).IsUnique();
+            m.HasIndex(x => x.BId);
+            m.HasOne<Work>().WithMany().HasForeignKey(x => x.AId).OnDelete(DeleteBehavior.Cascade);
+            m.HasOne<Work>().WithMany().HasForeignKey(x => x.BId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<Artist>().HasIndex(x => x.CatalogGroupId);
         // Rows written by code that does not know the column (the deployed version while the migration is applied).
         b.Entity<User>().Property(x => x.Role).HasDefaultValueSql("'User'").HasSentinel(Role.User);

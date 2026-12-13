@@ -1,4 +1,4 @@
-using ArtDoomscroll.API.Data;
+﻿using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
 using Microsoft.EntityFrameworkCore;
 using static ArtDoomscroll.API.Features.Duplicates.DuplicateDetector;
@@ -64,8 +64,8 @@ public static class DuplicateScanner
         rejected.UnionWith(mine);
         bool NotRejected(string kind, Pair p) => !rejected.Contains((kind, p.AId, p.BId));
 
-        Apply(db, userId, MergeKind.Work, [.. DuplicateDetector.Works(workRows).Where(p => NotRejected(MergeKind.Work, p))],
-            workGroups, existing);
+        var workPairs = WithPictures(DuplicateDetector.Works(workRows), await PictureMatchesAsync(db, workGroups, ct), workGroups);
+        Apply(db, userId, MergeKind.Work, [.. workPairs.Where(p => NotRejected(MergeKind.Work, p))], workGroups, existing);
         Apply(db, userId, MergeKind.Artist, [.. DuplicateDetector.Artists(artistRows).Where(p => NotRejected(MergeKind.Artist, p))],
             artistGroups, existing);
 
@@ -105,6 +105,48 @@ public static class DuplicateScanner
         }
         // Pending pairs no longer found (merged, removed, renamed): gone.
         db.DuplicateSuggestions.RemoveRange(pending.Where(kv => !keep.Contains(kv.Key)).Select(kv => kv.Value));
+    }
+
+    // Pairs of my works whose thumbnails look the same (ImageMatches, step 3), as detector pairs: 1 for (almost) the
+    // same hash, 0.9 a few bits more.
+    private static async Task<List<Pair>> PictureMatchesAsync(AppDoomscrollDbContext db, Dictionary<Guid, Guid> groups,
+        CancellationToken ct)
+    {
+        var ids = groups.Keys.ToList();
+        var matches = await db.ImageMatches.AsNoTracking()
+            .Where(m => ids.Contains(m.AId) && ids.Contains(m.BId))
+            .Select(m => new { m.AId, m.BId, m.PDistance })
+            .ToListAsync(ct);
+        return matches
+            .Where(m => groups[m.AId] != groups[m.BId])
+            .Select(m => m.PDistance <= 4
+                ? new Pair(m.AId, m.BId, 1.0, "Same picture")
+                : new Pair(m.AId, m.BId, 0.9, "Similar picture"))
+            .ToList();
+    }
+
+    // Text and picture pairs together, one per two groups: the best score; when both say so, both reasons.
+    private static List<Pair> WithPictures(List<Pair> text, List<Pair> pictures, Dictionary<Guid, Guid> groups)
+    {
+        (Guid, Guid) Key(Pair p)
+        {
+            var (a, b) = (groups[p.AId], groups[p.BId]);
+            return a.CompareTo(b) < 0 ? (a, b) : (b, a);
+        }
+        var best = text.ToDictionary(Key);
+        foreach (var p in pictures)
+        {
+            var key = Key(p);
+            if (!best.TryGetValue(key, out var t))
+            {
+                best[key] = p;
+                continue;
+            }
+            // "Same picture · same artist · similar title".
+            var reason = p.Reason + " · " + char.ToLowerInvariant(t.Reason[0]) + t.Reason[1..];
+            best[key] = t with { Score = Math.Max(t.Score, p.Score), Reason = reason };
+        }
+        return [.. best.Values];
     }
 
     private static async Task<(List<WorkRow>, Dictionary<Guid, Guid>)> LoadWorksAsync(AppDoomscrollDbContext db,
@@ -174,10 +216,14 @@ public static class DuplicateScanner
             .GroupBy(_ => 1)
             .Select(g => new { Count = g.Count(), Undone = g.Max(m => m.UndoneAt) })
             .FirstOrDefaultAsync(ct);
+        // New picture matches (anyone's works being hashed) may concern my works: rescan when there are new ones.
+        var pictures = await db.ImageMatches.GroupBy(_ => 1)
+            .Select(g => new { Count = g.Count(), Last = g.Max(m => m.CreatedAt) })
+            .FirstOrDefaultAsync(ct);
         return $"v{Version}:w{works?.Count ?? 0}@{works?.Last.Ticks ?? 0}:a{artists?.Count ?? 0}@{artists?.Last.Ticks ?? 0}"
-            + $":m{merges?.Count ?? 0}@{merges?.Undone?.Ticks ?? 0}";
+            + $":m{merges?.Count ?? 0}@{merges?.Undone?.Ticks ?? 0}:p{pictures?.Count ?? 0}@{pictures?.Last.Ticks ?? 0}";
     }
 
     // Raise when the detector changes, so every library is scanned again with it.
-    private const int Version = 2;
+    private const int Version = 3;
 }

@@ -74,6 +74,8 @@ public static class AddWork
         else
         {
             work.Title = req.Title ?? work.Title;
+            // Another thumbnail: hashed again (ImageHashWorker).
+            if (req.ThumbnailUrl is not null && req.ThumbnailUrl != work.ThumbnailUrl) work.HashedAt = null;
             work.ThumbnailUrl = req.ThumbnailUrl ?? work.ThumbnailUrl;
             work.MediaType = req.MediaType ?? work.MediaType;
             work.PublishedAt ??= req.PublishedAt?.ToUniversalTime();

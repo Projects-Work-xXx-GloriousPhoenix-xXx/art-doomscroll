@@ -11,6 +11,20 @@ public static class GetImage
         ["pbs.twimg.com"] = null,
     };
 
+    // A GET for an image on an allowed host, with the Referer it needs; null for any other URL. Shared with the image
+    // hasher (Features/Catalog/ImageHashWorker), which downloads thumbnails the same way.
+    public static HttpRequestMessage? CreateRequest(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort
+            || !AllowedHosts.TryGetValue(uri.Host, out var referer))
+        {
+            return null;
+        }
+        var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        if (referer is not null) request.Headers.Referrer = new Uri(referer);
+        return request;
+    }
+
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/images", Handle).AllowAnonymous();
 
     private static async Task<IResult> Handle(string? url, IHttpClientFactory httpClientFactory, HttpContext http, CancellationToken ct)
