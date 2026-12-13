@@ -15,7 +15,7 @@ export async function findOtherCopy(url: string): Promise<FindOutcome> {
     const { work, save } = getState();
     try {
         const result = await sendMessage('findWork', { url: url.trim() });
-        if (result.kind === 'notLink') return { kind: 'error', message: 'Not a link to a Pixiv artwork or an X post.' };
+        if (result.kind === 'notLink') return { kind: 'error', message: 'Not a link to a Pixiv artwork, an X post or a Danbooru post.' };
         if (result.kind === 'notSaved') {
             return { kind: 'error', message: 'That work is not in your library. Save it there first (Like or Later).' };
         }
