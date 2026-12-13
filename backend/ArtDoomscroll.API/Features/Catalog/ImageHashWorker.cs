@@ -53,7 +53,7 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
             var client = http.CreateClient(GetImage.ClientName);
             foreach (var work in batch)
             {
-                var hashes = await HashAsync(client, work.ThumbnailUrl, ct);
+                var hashes = await HashAsync(client, work.ThumbnailUrl, ct, retries: 2);
                 work.PHash = hashes?.PHash;
                 work.DHash = hashes?.DHash;
                 work.HashedAt = time.GetUtcNow().UtcDateTime;
@@ -78,20 +78,33 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
         }
     }
 
-    internal static async Task<(long PHash, long DHash)?> HashAsync(HttpClient client, string? url, CancellationToken ct)
+    // Null: no thumbnail, a host we do not fetch, a 4xx, or a file that is not a picture. A failure that may pass (no
+    // connection, a timeout, 429, 5xx) is tried again `retries` times, 2 s and then 5 s apart: the worker marks a
+    // work unreadable for good, so one blip of the image host must not do it. Look-alikes (a request) does not wait.
+    internal static async Task<(long PHash, long DHash)?> HashAsync(HttpClient client, string? url, CancellationToken ct,
+        int retries = 0)
     {
-        using var request = GetImage.CreateRequest(url);
-        if (request is null) return null;
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            using var response = await client.SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode) return null;
-            var bytes = await response.Content.ReadAsByteArrayAsync(ct);
-            return ImageHasher.Compute(bytes);
-        }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
-        {
-            return null;
+            using var request = GetImage.CreateRequest(url);
+            if (request is null) return null;
+            var transient = false;
+            try
+            {
+                using var response = await client.SendAsync(request, ct);
+                if (response.IsSuccessStatusCode)
+                {
+                    var bytes = await response.Content.ReadAsByteArrayAsync(ct);
+                    return ImageHasher.Compute(bytes);
+                }
+                transient = (int)response.StatusCode is 429 or >= 500;
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                transient = true;
+            }
+            if (!transient || attempt >= retries) return null;
+            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), ct);
         }
     }
 
