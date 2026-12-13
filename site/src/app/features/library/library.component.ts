@@ -19,6 +19,7 @@ import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-butt
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
 import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
+import { CompactCountPipe } from '../../shared/compact-count.pipe';
 
 const PAGE_SIZE = 40;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +34,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-library',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',

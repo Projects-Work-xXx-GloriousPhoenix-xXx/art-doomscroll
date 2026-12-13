@@ -427,7 +427,7 @@ to this page.
 
 `features/stats/` (`/statistics`, the **Statistics** link in the top bar): what the library holds and how it grew. Counts by
 status from `GET /me/stats`, the rest from `GET /me/stats/overview` with the browser's UTC offset (local days). No
-chart library: CSS grid and flex bars.
+chart library: CSS grid and flex bars, an SVG circle for the donut.
 
 - **Tiles:** works, liked share, artists, days collecting (since the first addition), the busiest day.
 - **By status:** a bar split by share for works and for artists; the legend links to the Library or Artists tab.
@@ -436,6 +436,15 @@ chart library: CSS grid and flex bars.
   a day shows its date and counts by status under the chart. Scrolls sideways on narrow screens, opening at the
   recent weeks.
 - **Added per month:** stacked bars (Liked on top), the last 24 months from the first one; hover shows the counts.
+- **Works by platform:** a donut of the saved copies by platform with the total in the middle (a hovered slice or
+  legend row shows its own); the legend gives counts and shares.
+- **Saved from:** an UpSet chart of the platforms works are saved from: a row per set of platforms (dots in the
+  platforms' columns, joined by a line), a bar of its works with the merged part light, the count; hover shows the
+  row under the chart. The title counts merged works. At most 8 rows, the biggest sets: the rest (5 platforms make
+  up to 31 sets) fold into one "+N more combinations · M works" row that unfolds them (a single extra row is shown
+  as is); the bars keep one scale either way. Platform colors are fixed (Pixiv blue `#338ced`, X aqua
+  `#00a888`, Danbooru orange `#e76624`, others gray), checked together for color blindness on the card's `#181818`;
+  a new platform needs a color that passes with them.
 - **Top artists:** the 10 artists with the most works in the library: avatar, name (opens their works in the
   Library), a bar (liked part highlighted), works and liked counts.
 - Refresh button for both requests. Empty library: a short message instead of charts.
@@ -450,6 +459,7 @@ chart library: CSS grid and flex bars.
 | `shared/keyboard.ts` | `isTyping`, `hasModifier`, `isPlainPress`, `isLetter`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: an image URL (Pixiv, X) through the API's image proxy |
+| `shared/compact-count.pipe.ts` | `{{ n \| compactCount }}`: a count whole up to 9999, then four significant digits with K / M / B (12.35K, 1.235M), as in the extension's popup. The Library and Artists tab counts use it, with the exact number in a tooltip from 10000 |
 | `shared/source-icons/` | `<app-source-icons [sources]="…">`: a merged work's sources or artist's profiles as round icons in the platforms' colors, the main first; at most 3, the rest behind **+N** (its tooltip lists them, a click opens a menu of links; a click outside or Escape closes it). Never wraps |
 | `shared/merge-dialog/` | `<app-merge-dialog [work] [other] (merged) (pick) (closed)>`: Report duplicate (see the Library page) |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |

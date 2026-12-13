@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Me;
 
-// The Statistics page on the site: works added per day (by status), top artists by works, the first and latest addition.
+// The Statistics page on the site: works added per day (by status), top artists by works, the first and latest addition,
+// copies by platform and the platforms each work is saved from.
 // Counts by status are GET /me/stats. Days are the user's local days: tzOffset is minutes east of UTC
 // (-new Date().getTimezoneOffset() in the browser), clamped to ±14 h.
 public static class GetStatsOverview
@@ -13,10 +14,17 @@ public static class GetStatsOverview
     private const int TopArtists = 10;
 
     public record Query(int TzOffset = 0);
-    public record Response(DateTime? FirstAddedAt, DateTime? LastAddedAt, List<Day> Days, List<TopArtist> TopArtists);
+    public record Response(DateTime? FirstAddedAt, DateTime? LastAddedAt, List<Day> Days, List<TopArtist> TopArtists,
+        List<PlatformCount> Sources, List<Combination> Combinations);
     public record Day(DateOnly Date, int Liked, int Queued, int Disliked);
     public record TopArtist(Guid Id, string DisplayName, string? Handle, string? AvatarUrl, string ProfileUrl,
         ArtistStatus? Status, int Works, int Liked);
+
+    // Saved copies on a platform: a work merged from a Pixiv and an X copy counts once for each.
+    public record PlatformCount(Platform Platform, int Works);
+    // Works (tiles) saved from exactly these platforms; Merged: of them, those of more than one copy (always, for
+    // several platforms; two copies on one platform otherwise).
+    public record Combination(List<Platform> Platforms, int Works, int Merged);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/me/stats/overview", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q, AppDoomscrollDbContext db, ICurrentUser currentUser,
@@ -76,12 +84,30 @@ public static class GetStatsOverview
             })
             .ToDictionaryAsync(a => a.Id, ct);
 
+        // Every copy with its work's group key: a few thousand rows, grouped here.
+        var copies = await db.UserWorks
+            .Where(uw => uw.UserId == userId)
+            .Select(uw => new { Key = uw.GroupId ?? uw.WorkId, uw.Work.Platform })
+            .ToListAsync(ct);
+        var sources = copies
+            .GroupBy(c => c.Platform)
+            .OrderBy(g => g.Key)
+            .Select(g => new PlatformCount(g.Key, g.Count()))
+            .ToList();
+        var combinations = copies
+            .GroupBy(c => c.Key)
+            .Select(g => new { Platforms = g.Select(c => c.Platform).Distinct().Order().ToList(), Copies = g.Count() })
+            .GroupBy(w => string.Join(',', w.Platforms))
+            .Select(g => new Combination(g.First().Platforms, g.Count(), g.Count(w => w.Copies > 1)))
+            .OrderByDescending(c => c.Works)
+            .ToList();
+
         return Results.Ok(new Response(range?.First, range?.Last, days,
             top.Where(t => artists.ContainsKey(t.ArtistId)).Select(t =>
             {
                 var a = artists[t.ArtistId];
                 return new TopArtist(a.Id, a.DisplayName, a.Profile.Handle, a.Profile.AvatarUrl, a.Profile.ProfileUrl,
                     a.Status, t.Works, t.Liked);
-            }).ToList()));
+            }).ToList(), sources, combinations));
     }
 }

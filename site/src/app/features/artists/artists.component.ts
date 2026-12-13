@@ -17,6 +17,7 @@ import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-butt
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
 import { isLetter, isPlainPress, isUndoPress } from '../../shared/keyboard';
 import { searchVariants } from '../../shared/search-variants';
+import { CompactCountPipe } from '../../shared/compact-count.pipe';
 
 const PAGE_SIZE = 20;
 // The API's limit (UpdateArtistNote).
@@ -32,7 +33,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-artists',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',

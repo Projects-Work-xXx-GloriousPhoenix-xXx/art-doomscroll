@@ -14,6 +14,18 @@ interface Counts { liked: number; queued: number; disliked: number; total: numbe
 interface HeatCell { date: string; counts: Counts; level: number; future: boolean }
 interface Month { key: string; label: string; counts: Counts }
 
+// Platforms in a fixed order, each with its own color (validated as a set: tells apart with color blindness too);
+// a color follows the platform, whatever else is in the library. Others are gray.
+const PLATFORM_ORDER = ['Pixiv', 'X', 'Danbooru'];
+const DONUT_R = 52;
+const DONUT_C = 2 * Math.PI * DONUT_R;
+const DONUT_GAP = 2;
+// Rows of the UpSet chart before the rest folds into one "+N more" row (5 platforms make up to 31 sets).
+const COMBO_ROWS = 8;
+
+interface Slice { platform: string; works: number; percent: number; dash: string; offset: number }
+interface ComboRow { platforms: Set<string>; label: string; works: number; merged: number }
+
 // For the share bars: a status, its count and its share of the total (percent).
 interface Share<S> { status: S; count: number; percent: number }
 
@@ -132,6 +144,60 @@ export default class StatsComponent {
     });
     protected readonly monthMax = computed(() => Math.max(1, ...this.months().map((m) => m.counts.total)));
 
+    // Copies by platform as donut slices (stroke dashes on one circle, 2px gaps between them).
+    protected readonly slices = computed(() => {
+        const sources = [...(this.overview.value()?.sources ?? [])].sort((a, b) => platformRank(a.platform) - platformRank(b.platform));
+        const total = sum(sources.map((s) => s.works));
+        let start = 0;
+        return sources.map((s): Slice => {
+            const length = total > 0 ? (s.works / total) * DONUT_C : 0;
+            const gap = sources.length > 1 ? Math.min(DONUT_GAP, length / 2) : 0;
+            const slice = { platform: s.platform, works: s.works, percent: total > 0 ? (s.works / total) * 100 : 0,
+                dash: `${length - gap} ${DONUT_C - length + gap}`, offset: -start };
+            start += length;
+            return slice;
+        });
+    });
+    protected readonly copies = computed(() => sum(this.slices().map((s) => s.works)));
+    protected readonly donut = { r: DONUT_R, c: DONUT_C };
+
+    // The platforms works are saved from, as an UpSet chart: a row per set of platforms (dots in the platforms'
+    // columns, joined), the bar its works, the merged part brighter.
+    protected readonly comboPlatforms = computed(() =>
+        [...new Set((this.overview.value()?.combinations ?? []).flatMap((c) => c.platforms))].sort((a, b) => platformRank(a) - platformRank(b)));
+    protected readonly combos = computed(() =>
+        (this.overview.value()?.combinations ?? []).map((c): ComboRow => ({
+            platforms: new Set(c.platforms),
+            label: [...c.platforms].sort((a, b) => platformRank(a) - platformRank(b)).join(' + '),
+            works: c.works,
+            merged: c.merged,
+        })));
+    // The biggest sets; the rest behind one row that unfolds them (folded again on refresh). Folding only pays
+    // off for two rows or more, so one extra row is shown as is.
+    protected readonly combosOpen = signal(false);
+    protected readonly shownCombos = computed(() => {
+        const all = this.combos();
+        return this.combosOpen() || all.length <= COMBO_ROWS + 1 ? all : all.slice(0, COMBO_ROWS);
+    });
+    protected readonly foldedCombos = computed(() => {
+        const rest = this.combos().length > COMBO_ROWS + 1 ? this.combos().slice(COMBO_ROWS) : [];
+        return { count: rest.length, works: sum(rest.map((c) => c.works)) };
+    });
+    protected readonly comboMax = computed(() => Math.max(1, ...this.combos().map((c) => c.works)));
+    protected readonly mergedWorks = computed(() => sum(this.combos().map((c) => c.merged)));
+
+    // The span of a combination's dots (first to last platform column, in percent of the dot area), for the line
+    // that joins them.
+    protected comboSpan(c: ComboRow): { left: number; width: number } | null {
+        const cols = this.comboPlatforms().map((p, i) => (c.platforms.has(p) ? i : -1)).filter((i) => i >= 0);
+        if (cols.length < 2) return null;
+        const step = 100 / this.comboPlatforms().length;
+        return { left: (cols[0] + 0.5) * step, width: (cols[cols.length - 1] - cols[0]) * step };
+    }
+
+    protected readonly hoveredSlice = signal<Slice | null>(null);
+    protected readonly hoveredCombo = signal<ComboRow | null>(null);
+
     protected readonly topMax = computed(() => Math.max(1, ...(this.overview.value()?.topArtists ?? []).map((a) => a.works)));
 
     // The heatmap day or the month under the pointer, shown in the line under the chart.
@@ -139,6 +205,7 @@ export default class StatsComponent {
     protected readonly hoveredMonth = signal<Month | null>(null);
 
     protected refresh(): void {
+        this.combosOpen.set(false);
         this.stats.reload();
         this.overview.reload();
     }
@@ -154,6 +221,11 @@ function shares<S extends WorkStatus | ArtistStatus>(order: readonly S[], counts
         const count = counts?.[status] ?? 0;
         return { status, count, percent: total > 0 ? (count / total) * 100 : 0 };
     });
+}
+
+function platformRank(p: string): number {
+    const i = PLATFORM_ORDER.indexOf(p);
+    return i < 0 ? PLATFORM_ORDER.length : i;
 }
 
 function sum(values: number[]): number {
