@@ -1,6 +1,6 @@
 {
   "name": "art-doomscroll-extension",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Save artists and works while scrolling",
   "type": "module",
