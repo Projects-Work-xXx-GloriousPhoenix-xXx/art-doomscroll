@@ -43,7 +43,7 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
             // Claimed with a row lock: another instance (a local API on the same database) skips these.
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var batch = await db.Works
-                .FromSqlInterpolated($"""
+                .FromSql($"""
                     SELECT * FROM "Works" WHERE "HashedAt" IS NULL ORDER BY "CreatedAt" LIMIT {o.BatchSize}
                     FOR UPDATE SKIP LOCKED
                     """)

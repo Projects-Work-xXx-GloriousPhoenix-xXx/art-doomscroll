@@ -46,7 +46,7 @@ public static class DuplicateScanner
 
         // One scan per user at a time: two pages loading at once would insert the same pairs twice.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM "Users" WHERE "Id" = {userId} FOR UPDATE""", ct);
+        await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Users" WHERE "Id" = {userId} FOR UPDATE""", ct);
         var user = await db.Users.FirstAsync(u => u.Id == userId, ct);
         if (user.DuplicatesScanKey == key) return;
 
