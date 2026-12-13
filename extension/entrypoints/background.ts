@@ -95,6 +95,27 @@ export default defineBackground(() => {
         }
     });
 
+    onMessage('lookAlikes', async ({ data }) => {
+        const params = new URLSearchParams({ url: data.url });
+        if (data.thumbnailUrl) params.set('thumbnailUrl', data.thumbnailUrl);
+        const res = await apiFetch(`/works/look-alikes?${params}`);
+        return res.json();
+    });
+
+    onMessage('lookAlikeNotSame', async ({ data }) => {
+        try {
+            await apiFetch('/works/look-alikes/not-same', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: data.url, otherId: data.otherId }),
+            });
+            return true;
+        } catch (e) {
+            if (e instanceof ApiError && e.status === 404) return false;
+            throw e;
+        }
+    });
+
     onMessage('mergeWorks', async ({ data }) => {
         const res = await apiFetch('/me/merges/works', {
             method: 'POST',
