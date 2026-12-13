@@ -2,9 +2,9 @@
 
 # art-doomscroll
 
-**Save the art you scroll past on Pixiv, X and Danbooru — and come back to it.**
+**Save the art you scroll past on Pixiv, X, Danbooru and ArtStation — and come back to it.**
 
-A browser extension adds a small panel to Pixiv, X and Danbooru: like, dislike or save a work for later, follow an artist, all
+A browser extension adds a small panel to Pixiv, X, Danbooru and ArtStation: like, dislike or save a work for later, follow an artist, all
 with one key. Everything goes into your own library, which you browse, search and filter on the
 [site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one.
 
@@ -56,6 +56,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
   buttons on their media, and so does a profile's Media grid. X's own Like, Bookmark and Follow save too.
 - **On Danbooru:** open a post; the same panel and hotkeys, **⏱ Later** on thumbnails. The artist is the post's
   artist tag. Danbooru's Favorite saves too.
+- **On ArtStation:** open a project; the same panel and hotkeys, **⏱ Later** on thumbnails. ArtStation's Like and
+  Follow save too.
 - **Copies:** open a picture you already saved on another platform and the panel says so, with **Same** to merge
   them.
 - **Import:** the popup's **Import** (from Pixiv, X or Danbooru) brings in your bookmarks, likes, favorites and followed artists, with a
@@ -68,7 +70,7 @@ Everything else — queue mode, undo, all hotkeys, the site — is in the **[use
 
 ## Privacy
 
-The extension reads only Pixiv, X and Danbooru pages and sends what you save, plus the IDs, links and thumbnails it needs to
+The extension reads only Pixiv, X, Danbooru and ArtStation pages and sends what you save, plus the IDs, links and thumbnails it needs to
 show what is already in your library (not stored). See the
 [privacy policy](https://art-doomscroll.onrender.com/privacy).
 

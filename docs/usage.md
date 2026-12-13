@@ -1,6 +1,6 @@
 # User guide
 
-How to use art-doomscroll: the extension on Pixiv, X and Danbooru, and the [site](https://art-doomscroll.onrender.com).
+How to use art-doomscroll: the extension on Pixiv, X, Danbooru and ArtStation, and the [site](https://art-doomscroll.onrender.com).
 Installation is in the [README](../README.md#install).
 
 - [Signing in](#signing-in)
@@ -38,7 +38,7 @@ Dislike and Seen are worth setting too: the site shows them, so you know what yo
 
 ## The panel
 
-On a Pixiv artwork page, an X post with a picture or a video, or a Danbooru post, a panel appears in the bottom-right corner:
+On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post or an ArtStation project, a panel appears in the bottom-right corner:
 
 ```text
 ┌──────────────────────────────────────────┐
@@ -136,7 +136,7 @@ the next one. On a queued work `→` / `←` move through the queue too. Decided
 (or use **Open library** in the extension's popup).
 
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
-  pages. A tile opens the work on Pixiv, X or Danbooru; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
+  pages. A tile opens the work on Pixiv, X, Danbooru or ArtStation; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
   8 seconds to undo a removal (**Undo** or `Ctrl+Z`). **Group** splits the pages by the day added, the day of
   the last change (when you liked it) or by artist; the choice is remembered. **Select** lets you pick many tiles
   (click, `Shift`+click for a range, or **Select page**) and like, queue, dislike or remove them at once; the picks
@@ -223,9 +223,16 @@ Danbooru's Favorite (the heart under the picture, or `F`) also saves the post as
 come in with Import from Danbooru. On a post page `Shift+F` follows the artist (Danbooru's own `Shift+F`,
 unfavorite, is replaced there).
 
+## ArtStation
+
+The panel works on ArtStation projects as on Pixiv, and on a profile it shows the artist; **⏱ Later** is on every
+thumbnail (top left). A project with several pictures is one work, shown by its cover. ArtStation's own **Like**
+saves the project as ♥ **Liked**, and **Follow** follows the artist. On a project page `L` is the panel's Like
+(ArtStation's own `L` is replaced there: like with its button).
+
 ## Questions
 
-**The panel does not appear.** Reload the Pixiv, X or Danbooru tab once after installing or updating the extension. The panel
+**The panel does not appear.** Reload the Pixiv, X, Danbooru or ArtStation tab once after installing or updating the extension. The panel
 is shown on artwork, post and profile pages only.
 
 **A picture from X does not show on the site.** An ad blocker may hide some X video previews; allow the site in it.
