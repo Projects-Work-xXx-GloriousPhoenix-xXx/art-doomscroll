@@ -2,6 +2,7 @@ import { handleHotkey } from '@/utils/hotkeys';
 import { fetchArtist, fetchWork, getArtistPage, getPostId, type ArtistPage } from '@/utils/danbooru/api';
 import type { WorkPayload } from '@/utils/pixiv/api';
 import { observePreviews } from '@/utils/danbooru/cards';
+import { handleFacadeClick, handleFacadeKey } from '@/utils/danbooru/facade';
 import { createPanel } from '@/components/panel/panel';
 import { storage } from 'wxt/utils/storage';
 import { isNotSignedIn } from '@/utils/errors';
@@ -9,9 +10,10 @@ import { sendMessage, type LookupWorkResult } from '@/utils/messaging';
 import { getState, setState } from '@/utils/state';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
+import { IMPORT_HASH, openDanbooruImport } from '@/components/danbooru-import/danbooru-import';
 
 // Danbooru (docs/danbooru-dependencies.md): the panel on a post page (/posts/123) and on an artist's page
-// (/artists/123, or a search for the artist's tag alone), ⏱ Later on thumbnails. Pages load whole (no SPA), but the
+// (/artists/123, or a search for the artist's tag alone), ⏱ Later on thumbnails, Favorite saving as Liked. Pages load whole (no SPA), but the
 // location events are kept as on Pixiv for back / forward.
 export default defineContentScript({
     matches: ['*://danbooru.donmai.us/*', '*://safebooru.donmai.us/*'],
@@ -25,6 +27,15 @@ export default defineContentScript({
         handleChangeLocation(location.href);
         ctx.onInvalidated(watchQueue('Danbooru'));
         loadQueue('Danbooru');
+
+        // "Import from Danbooru" (popup, site Settings) opens Danbooru with #art-doomscroll-import.
+        const checkImportHash = () => {
+            if (location.hash !== IMPORT_HASH) return;
+            history.replaceState(history.state, '', location.pathname + location.search);
+            void openDanbooruImport(ctx);
+        };
+        checkImportHash();
+        ctx.addEventListener(window, 'hashchange', checkImportHash);
 
         ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
             handleChangeLocation(newUrl.href);
@@ -42,6 +53,9 @@ export default defineContentScript({
         // Danbooru's own keys (A / D for the previous / next post, E to edit, …) stay its own unless ours have
         // something to act on here, as on X.
         ctx.addEventListener(window, 'keydown', (e) => handleHotkey(e, 'Danbooru', { yieldToPage: true }), { capture: true });
+        // Danbooru's Favorite (the heart, the sidebar's link, F) also saves the post as Liked.
+        ctx.addEventListener(document, 'click', (e) => handleFacadeClick(e), { capture: true });
+        ctx.addEventListener(window, 'keydown', (e) => handleFacadeKey(e));
 
         const unwatch = storage.watch('local:session', (session, previous) => {
             if (!!session === !!previous) return;

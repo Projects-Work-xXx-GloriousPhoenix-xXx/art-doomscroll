@@ -76,12 +76,14 @@ function render(view: View): void {
 }
 
 // "Import": one button; a click opens the list of platforms under it (more will come). Each opens the platform with
-// the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts).
+// the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts, danbooru-import.ts).
 const IMPORT_SOURCES = [
     { label: 'From Pixiv', platform: 'Pixiv', url: 'https://www.pixiv.net/#art-doomscroll-import',
         title: 'Your Pixiv bookmarks and followed artists into the library' },
     { label: 'From X', platform: 'X', url: 'https://x.com/i/history/likes#art-doomscroll-import',
         title: 'Your X likes, bookmarks and followed accounts into the library' },
+    { label: 'From Danbooru', platform: 'Danbooru', url: 'https://danbooru.donmai.us/posts#art-doomscroll-import',
+        title: 'Your Danbooru favorites into the library' },
 ];
 
 function importRow(): HTMLElement {
@@ -109,7 +111,8 @@ function importRow(): HTMLElement {
     return box;
 }
 
-// A platform's round icon, as on the site (shared/source-icons): P on Pixiv blue, the X logo on black.
+// A platform's round icon, as on the site (shared/source-icons): P on Pixiv blue, the X logo on black, a box on
+// Danbooru's dark blue.
 function platformIcon(platform: string): HTMLElement {
     const icon = document.createElement('span');
     icon.className = 'platform';
@@ -125,6 +128,29 @@ function platformIcon(platform: string): HTMLElement {
         path.setAttribute('fill', 'currentColor');
         path.setAttribute('d', 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z');
         svg.append(path);
+        icon.append(svg);
+    } else if (platform === 'Danbooru') {
+        // Danbooru's mark, a box (drawn here, not copied): front, top and right faces.
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('width', '12');
+        svg.setAttribute('height', '12');
+        svg.setAttribute('aria-hidden', 'true');
+        const faces: [string, string][] = [
+            ['#a27a55', 'M2.5 6h8v8h-8z'],
+            ['#8a6545', 'M2.5 6l3-3.5h8l-3 3.5z'],
+            ['#6f4f34', 'M10.5 6l3-3.5v8l-3 3.5z'],
+        ];
+        for (const [fill, d] of faces) {
+            const path = document.createElementNS(ns, 'path');
+            path.setAttribute('fill', fill);
+            path.setAttribute('stroke', '#2a1a0e');
+            path.setAttribute('stroke-width', '1');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.setAttribute('d', d);
+            svg.append(path);
+        }
         icon.append(svg);
     } else {
         icon.textContent = platform.charAt(0);

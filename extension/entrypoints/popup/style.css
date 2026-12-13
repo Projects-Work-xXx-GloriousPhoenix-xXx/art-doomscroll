@@ -116,5 +116,5 @@ button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; c
     font-size: 11px; font-weight: 600; line-height: 1;
 }
 .platform[data-platform='Pixiv'] { background: #0096fa; color: #fff; }
-.platform[data-platform='Danbooru'] { background: #3a4a8c; color: #fff; }
+.platform[data-platform='Danbooru'] { background: #1f2131; color: #fff; box-shadow: 0 0 0 1px #444; }
 .platform[data-platform='X'] { background: #000; color: #fff; box-shadow: 0 0 0 1px #444; }
