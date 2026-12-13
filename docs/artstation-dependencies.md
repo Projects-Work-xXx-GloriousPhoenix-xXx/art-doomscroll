@@ -5,7 +5,8 @@ markup. Use it to triage reports like "the panel / buttons stopped working on Ar
 [pixiv-dependencies.md](pixiv-dependencies.md), [x-dependencies.md](x-dependencies.md) and
 [danbooru-dependencies.md](danbooru-dependencies.md).
 
-All ArtStation-specific code lives in `extension/utils/artstation/` and `extension/entrypoints/artstation.content.ts`.
+All ArtStation-specific code lives in `extension/utils/artstation/`, `extension/entrypoints/artstation.content.ts` and
+`extension/entrypoints/artstation-import-flag.content.ts` (Import from ArtStation, see below).
 Written from ArtStation's pages signed out (December 2026); what changes once signed in (the Like and Follow
 buttons' titles) is the maintainer's check, in Firefox.
 
@@ -20,11 +21,13 @@ The markup is used only to find thumbnails and ArtStation's own buttons.
 - **Work = a project.** `externalId` is its `hash_id` (`0aE0OG`, case-sensitive); the link stored is
   `https://www.artstation.com/artwork/<hash_id>`. A project may hold several pictures; its cover stands for it.
 - **Artist = the project's user.** `externalId` is the user's numeric `id` (a username can change), `handle` the
-  username, the name `full_name`, the avatar `medium_avatar_url`, the profile link `permalink`.
+  username, the name `full_name`, the avatar `medium_avatar_url`, the profile link `https://www.artstation.com/<username>`
+  (not `permalink`: the likes list has it as `http://`).
 - **Title:** the project's `title`.
 - **Thumbnail:** `cover_url` in the `small` size (`/medium/` → `/small/` in the path, about 400px wide; `medium`
   is several times bigger), on `cdna` / `cdnb` / `cdn.artstation.com` (in the API's image proxy allowlist, no
-  Referer). The `*_square` sizes answer 403 to the proxy.
+  Referer). The `*_square` sizes of a project's images (`/p/assets/images/…`) answer 403 to the proxy; an imported like
+  has only its cover's square crop (`/p/assets/covers/…/small_square/`), which loads.
 - **Media type:** the first asset's `asset_type` `video` / `video_clip` → Video, else Image (3D viewers and
   panoramas have a still cover).
 - **Posted:** `published_at`, else `created_at`.
@@ -34,7 +37,10 @@ The markup is used only to find thumbnails and ArtStation's own buttons.
 | Request | Used by | Fields read |
 |---|---|---|
 | `GET /projects/{hash_id}.json` | `fetchWork` (panel, Later on thumbnails) | `hash_id`, `title`, `cover_url`, `published_at`, `created_at`, `assets[].asset_type`, `user` (`id`, `username`, `full_name`, `permalink`, `medium_avatar_url`) |
-| `GET /users/{username}.json` | `fetchArtist` (a profile) | `id`, `username`, `full_name`, `permalink`, `medium_avatar_url`; 404 for a page that is not a user |
+| `GET /users/{username}.json` | `fetchArtist` (a profile) | `id`, `username`, `full_name`, `medium_avatar_url`; 404 for a page that is not a user |
+| `GET /api/v2/auth/user_data.json` | `fetchMe` (Import from ArtStation) | the signed-in user's `username` (at the top, or in `user` / `current_user`); signed out: no user (`beta_access`, `csrf_token` only) |
+| `GET /users/{username}/likes.json?page=N` | `fetchMe`, `readLikes` (Import) | `total_count`; `data[]`: 50 liked projects, newest first: `hash_id`, `title`, `published_at`, `created_at`, `icons` (`video`, `video_clip`), `cover.small_square_url`, `user` |
+| `GET /users/{username}/following.json?page=N` | `fetchMe`, `readFollowing` (Import) | `total_count`; `data[]`: 20 followed users: `id`, `username`, `full_name`, `medium_avatar_url` |
 
 ## URLs
 
@@ -71,7 +77,6 @@ does not like the project on ArtStation).
 
 ## Not done
 
-- **Import from ArtStation** (my likes and follows).
 - **Collections** (ArtStation's "Add to collection") do not save.
 
 ## Quick triage
@@ -85,4 +90,7 @@ does not like the project on ArtStation).
 | ⏱ Later opens the project instead | the grid's hover overlay (`div.gallery-grid-overlay`, z-index 4) covers the button and takes the click | the button's `z-index` (10) in `scan` (`cards.ts`) |
 | No Later buttons on thumbnails | the grid's markup changed | `CARD_SELECTOR`, `LINK_SELECTOR` in `cards.ts` |
 | Like / Follow on ArtStation does not save | the buttons' elements or titles changed | `LIKE_SELECTOR`, `FOLLOW_SELECTOR` in `facade.ts` |
+| Import from ArtStation opens ArtStation but no dialog | the fragment was lost before `artstation-import-flag.content.ts` ran, or that script is not registered (`npm run dev:firefox` restarted?) | the tab's `sessionStorage` key `art-doomscroll-import`, the console |
+| Import from ArtStation: "Sign in to ArtStation first" while signed in | `user_data.json` keeps the user elsewhere | the keys in the console's warning, `usernameOf` in `import.ts` |
+| Import reads fewer likes than the count | hidden or deleted projects, or no cover | `readLikes`; the count is the list's `total_count` |
 | Thumbnails missing on the site | a new CDN host, or the `small` size gone | `GetImage.AllowedHosts`, `thumbnailOf` |

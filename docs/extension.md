@@ -16,10 +16,10 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)) an
 - **Popup** (toolbar icon): dark like the site, a header with the logo. Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; whole up to 9999, then
   four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the row goes away
-  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru; a new
+  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation; a new
   platform is one more entry in `IMPORT_SOURCES`), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).
-- **Import from Pixiv**, **Import from X** and **Import from Danbooru**: what I saved there (bookmarks, likes,
+- **Import from Pixiv**, **Import from X**, **Import from Danbooru** and **Import from ArtStation**: what I saved there (bookmarks, likes,
   follows, favorites) into the library, with a preview first.
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
@@ -702,6 +702,27 @@ steps and dialog as Import from Pixiv.
 - **The file:** favorites → ♥ Liked works, with `publishedAt`; no artists (Danbooru has no follows: an artist comes
   with its works). `addedAt` goes down from now in list order.
 
+## Import from ArtStation
+
+`components/artstation-import/` (dialog), `utils/artstation/import.ts` (reading ArtStation, building the file). Same
+steps and dialog as Import from Danbooru, with two lists.
+
+- **Opened by** `#art-doomscroll-import` on any ArtStation page: the popup's Import → **From ArtStation** opens
+  `https://www.artstation.com/?sort_by=community&dimension=all#art-doomscroll-import` (ArtStation redirects a bare
+  `/` to that query and drops the fragment on the way), the site's Settings links to it. ArtStation's app may still
+  rewrite the address while it starts, before the main content script looks: `entrypoints/artstation-import-flag.content.ts`
+  runs at `document_start`, sees the fragment and leaves a note in the tab's `sessionStorage`
+  (`art-doomscroll-import`); the main script opens the dialog from the fragment or the note.
+- **Account:** `/api/v2/auth/user_data.json` with the page's session, what ArtStation's own app asks; its user's
+  `username` (looked for at the top and in `user` / `current_user`). Signed out it has no user: "Sign in to
+  ArtStation first" (the console lists its keys, not its values: it holds a CSRF token). The counts are the
+  `total_count` of the first page of each list.
+- **Reading:** `/users/<name>/likes.json?page=N` (50 a page) and `/users/<name>/following.json?page=N` (20 a page),
+  newest first, a page every 300 ms; 429 and 5xx are retried. Likes have a square cover only (`small_square_url`),
+  which becomes the thumbnail.
+- **The file:** likes → ♥ Liked works, followed users → Watching artists (`buildArtStationImportFile`), with
+  `publishedAt`. `addedAt` goes down from now in list order.
+
 ## Messages
 
 Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [api.md](api.md) for the endpoints.
@@ -784,7 +805,7 @@ model (a project is a work, its user the artist), every endpoint and selector, w
   profile's header) → the artist Watching; taking them back changes nothing. The extension does not press
   ArtStation's buttons.
 - **Queue** on ArtStation goes through `www.artstation.com/artwork/<id>` (its own queue).
-- No import yet.
+- **Import from ArtStation**: my likes and followed artists (see [Import from ArtStation](#import-from-artstation)).
 
 ## Adding a platform
 
