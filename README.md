@@ -62,7 +62,7 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
   Favourites and Watch save too.
 - **Copies:** open a picture you already saved on another platform and the panel says so, with **Same** to merge
   them.
-- **Import:** the popup's **Import** (from Pixiv, X, Danbooru or ArtStation) brings in your bookmarks, likes, favorites and followed artists, with a
+- **Import:** the popup's **Import** (from Pixiv, X, Danbooru, ArtStation or DeviantArt) brings in your bookmarks, likes, favorites and followed artists, with a
   preview first.
 - **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
   by status, with search; merge a work or an artist saved twice (the site also suggests likely pairs). Settings has

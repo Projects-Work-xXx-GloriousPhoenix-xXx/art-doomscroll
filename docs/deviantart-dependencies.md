@@ -5,7 +5,9 @@ markup. Use it to triage reports like "the panel / buttons stopped working on De
 [pixiv-dependencies.md](pixiv-dependencies.md), [x-dependencies.md](x-dependencies.md),
 [danbooru-dependencies.md](danbooru-dependencies.md) and [artstation-dependencies.md](artstation-dependencies.md).
 
-All DeviantArt-specific code lives in `extension/utils/deviantart/` and `extension/entrypoints/deviantart.content.ts`.
+All DeviantArt-specific code lives in `extension/utils/deviantart/`, `extension/entrypoints/deviantart.content.ts`
+and `extension/components/deviantart-import/`; `extension/entrypoints/import-flag.content.ts` keeps the import's
+fragment (shared with ArtStation).
 Written from DeviantArt's pages signed out (December 2026); what changes once signed in (the Favourite and Watch
 buttons' labels) is the maintainer's check, in Firefox.
 
@@ -50,6 +52,15 @@ found by links, test ids, labels and text.
 | a deviation's page, `@@entities.deviation[<id>]` | `fetchWork` (panel, Later on thumbnails) | `deviationId`, `title`, `url`, `type`, `filetype`, `isVideo`, `publishedTime`, `author`, `media` (`baseUri`, `prettyName`, `token`, `types[]`: `t`, `c`) |
 | the same page, `@@entities.user[<author>]` | `fetchWork` | `userId`, `username`, `usericon` |
 | a profile's page, `@@entities.user` | `fetchArtist` (a profile) | the user whose `username` matches (case ignored) and is not a group (`isGroup`); none: not a user, no panel |
+| the open page, `@@publicSession` | `fetchMe` (Import) | `isLoggedIn`, `user.username`, `csrfToken` (kept in memory, never logged) |
+| `/<me>/about`, `profileOwner.stats` | `fetchMe` (Import) | `favourites`, `watching` (the counts) |
+| `/<me>/favourites/all?page=N`, `@@streams["folder-deviations-collection--1"]` and `@@entities` | `readFavourites` (Import) | `items` (deviation ids in order), `hasMore`; the deviations and authors as on a deviation's page. 10–24 a page |
+
+## Endpoints
+
+| Request | Used by | Fields read |
+|---|---|---|
+| `GET /_puppy/dashared/user/friends?user_type=deviant&offset=N&limit=24&da_minor_version=20230710&csrf_token=…` (what DeviantArt's app asks for my watched deviants; found in its scripts, December 2026: its `/_puppy` requests without a prefix of their own go under `dashared`) | `readWatching` (Import) | `results[]` (a user, or `{ user }`: `userId`, `username`, `usericon`, `isGroup`), `hasMore`. Another shape: the console lists the first entry's keys |
 
 ## URLs
 
@@ -90,8 +101,10 @@ a toast. Taking them back changes nothing in the library. The extension never pr
 | No thumbnail on saved works, 403 in the proxy | the thumbnail token is missing or the image host changed | `media.token`, `media.baseUri`, `GetImage.cs` |
 | No ⏱ Later on thumbnails | the thumbnail's markup changed (`data-testid="thumb"`) | `cards.ts` |
 | Favourite or Watch no longer saves | their labels changed (signed in they may read otherwise) | `facade.ts` |
+| Import: "Sign in to DeviantArt first" while signed in | the session moved in the state (`@@publicSession`) | the page source, `fetchMe` |
+| Import: no watched artists, or "DeviantArt answered 400 / 403 / 404" (the error names the path) | `/_puppy/dashared/user/friends` changed, or its `da_minor_version` is too old | the console (the entry's keys), DeviantArt's scripts (`/user/friends`, `da_minor_version`) |
+| Import: fewer favourites than the count | private or hidden deviations, or the stream's name changed | `FAVOURITES_STREAM` in `import.ts` |
 
 ## Not done
 
-- **Import from DeviantArt** (favourites, watched artists).
 - **Collections** other than the default Favourites folder, **Add to Private Collection**: do not save.
