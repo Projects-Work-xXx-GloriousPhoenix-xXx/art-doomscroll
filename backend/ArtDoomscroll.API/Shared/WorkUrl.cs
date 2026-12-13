@@ -4,7 +4,7 @@ using ArtDoomscroll.API.Enums;
 namespace ArtDoomscroll.API.Shared;
 
 // A work's platform and id from a link pasted by the user (Report duplicate): a Pixiv artwork, an X post, a
-// Danbooru post or an ArtStation project.
+// Danbooru post, an ArtStation project or a DeviantArt deviation.
 public static partial class WorkUrl
 {
     [GeneratedRegex(@"^/(?:[a-z]{2}/)?artworks/(\d+)")]
@@ -19,6 +19,10 @@ public static partial class WorkUrl
     // ArtStation: /artwork/<hash_id>; a portfolio site's project (<name>.artstation.com/projects/<hash_id>) is the same.
     [GeneratedRegex(@"^/(?:artwork|projects)/([A-Za-z0-9]+)/?$")]
     private static partial Regex ArtStationProject();
+
+    // DeviantArt: /<user>/art/<Title-words>-<id> (the title part may be empty).
+    [GeneratedRegex(@"^/[A-Za-z0-9-]+/art/(?:[^/]*-)?(\d+)/?$")]
+    private static partial Regex DeviantArtDeviation();
 
     public static (Platform Platform, string ExternalId)? Parse(string? url)
     {
@@ -44,6 +48,11 @@ public static partial class WorkUrl
         {
             var m = ArtStationProject().Match(uri.AbsolutePath);
             return m.Success ? (Platform.ArtStation, m.Groups[1].Value) : null;
+        }
+        if (host is "www.deviantart.com" or "deviantart.com")
+        {
+            var m = DeviantArtDeviation().Match(uri.AbsolutePath);
+            return m.Success ? (Platform.DeviantArt, m.Groups[1].Value) : null;
         }
         return null;
     }
