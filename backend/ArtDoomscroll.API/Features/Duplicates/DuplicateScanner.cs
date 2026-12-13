@@ -64,10 +64,13 @@ public static class DuplicateScanner
         rejected.UnionWith(mine);
         bool NotRejected(string kind, Pair p) => !rejected.Contains((kind, p.AId, p.BId));
 
-        var workPairs = WithPictures(DuplicateDetector.Works(workRows), await PictureMatchesAsync(db, workGroups, ct), workGroups);
+        var pictures = await PictureMatchesAsync(db, workGroups, ct);
+        var workPairs = Combine(DuplicateDetector.Works(workRows), pictures, workGroups);
         Apply(db, userId, MergeKind.Work, [.. workPairs.Where(p => NotRejected(MergeKind.Work, p))], workGroups, existing);
-        Apply(db, userId, MergeKind.Artist, [.. DuplicateDetector.Artists(artistRows).Where(p => NotRejected(MergeKind.Artist, p))],
-            artistGroups, existing);
+        // Artists: same handle or name, and artists whose works are the same (merged by me or the same picture).
+        var artistPairs = Combine(DuplicateDetector.Artists(artistRows),
+            DuplicateDetector.ArtistsFromWorks(workRows, pictures, artistGroups), artistGroups);
+        Apply(db, userId, MergeKind.Artist, [.. artistPairs.Where(p => NotRejected(MergeKind.Artist, p))], artistGroups, existing);
 
         user.DuplicatesScanKey = key;
         await db.SaveChangesAsync(ct);
@@ -125,8 +128,9 @@ public static class DuplicateScanner
             .ToList();
     }
 
-    // Text and picture pairs together, one per two groups: the best score; when both say so, both reasons.
-    private static List<Pair> WithPictures(List<Pair> text, List<Pair> pictures, Dictionary<Guid, Guid> groups)
+    // Two kinds of pairs together (text and pictures; names and shared works), one per two groups: the best score;
+    // when both say so, both reasons.
+    private static List<Pair> Combine(List<Pair> text, List<Pair> pictures, Dictionary<Guid, Guid> groups)
     {
         (Guid, Guid) Key(Pair p)
         {
@@ -225,5 +229,5 @@ public static class DuplicateScanner
     }
 
     // Raise when the detector changes, so every library is scanned again with it.
-    private const int Version = 3;
+    private const int Version = 4;
 }
