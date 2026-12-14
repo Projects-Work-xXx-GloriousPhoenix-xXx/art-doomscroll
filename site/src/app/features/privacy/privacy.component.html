@@ -1,5 +1,8 @@
 <article class="privacy">
-    <a routerLink="/sign-in" class="back">‹ Art Doomscroll</a>
+    <header class="top">
+        <a [routerLink]="home()" class="brand"><img src="favicon.svg" alt="" width="24" height="24">Art Doomscroll</a>
+        <a [routerLink]="home()" class="home">{{ auth.user() ? 'Back to library' : 'Sign in' }}</a>
+    </header>
     <h1>Privacy policy</h1>
     <p class="muted">Last updated: {{ updated }}</p>
 

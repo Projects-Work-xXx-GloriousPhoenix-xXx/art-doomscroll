@@ -84,8 +84,11 @@ public static class AuthGoogle
             user.AvatarUrl = picture;
         }
 
-        var issued = tokens.Issue(user.Id,
-            tokens.NewSession(req.Cookie ? SessionClient.Site : SessionClient.Extension, http.Request));
+        // The site: the browser's session goes on if it is this user's (see SiteSessionAsync).
+        var session = req.Cookie
+            ? await tokens.SiteSessionAsync(user.Id, http.Request, ct)
+            : tokens.NewSession(SessionClient.Extension, http.Request);
+        var issued = tokens.Issue(user.Id, session);
         await db.SaveChangesAsync(ct);
 
         // The admin is whoever Admin:Email names (docs/duplicates.md, Roles).

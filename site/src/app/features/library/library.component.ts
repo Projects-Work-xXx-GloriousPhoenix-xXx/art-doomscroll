@@ -99,7 +99,7 @@ export default class LibraryComponent {
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
     // Artist id from the Artists page ("N works ›"); anything that is not a GUID is ignored.
     readonly artist = input(null, { transform: (v: string | undefined) => (v && GUID.test(v) ? v : null) });
-    // ?group=added|changed|artist|none; without it, the last choice in this browser (localStorage), else none.
+    // ?group=added|changed|artist|platform|none; without it, the last choice in this browser (localStorage), else none.
     readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
 
     protected readonly groupings = GROUPINGS;

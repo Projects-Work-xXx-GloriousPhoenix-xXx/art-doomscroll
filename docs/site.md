@@ -85,7 +85,7 @@ src/app/
 | Path | Page | Guard |
 |---|---|---|
 | `/sign-in` | `SignInComponent`, no shell; links to the privacy policy | none |
-| `/privacy` | `PrivacyComponent`, no shell: the privacy policy Google's consent screen links to | none |
+| `/privacy` | `PrivacyComponent`, no shell: the privacy policy Google's consent screen links to; a header of its own with the logo and **Back to library** (signed in) or **Sign in** | none |
 | `/settings` | `SettingsComponent` in the shell (from the account menu) | `authGuard` |
 | `/users` | `UsersComponent` in the shell (account menu → Users, the admin only) | `authGuard`, `roleGuard('Admin')` |
 | `/moderation` | `ModerationComponent` in the shell; **Moderation N** in the top bar for moderators and the admin | `authGuard`, `roleGuard('Moderator')` |
@@ -240,7 +240,8 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
   `shared/user-agent.ts`), signed-in date and last activity (`timeAgo`; "now" for this device, marked "This device").
   Sign out on another row → `DELETE /me/sessions/{id}`; on this device it is the normal Sign out. "Sign out of all
   other devices" (shown when there are others) asks in place, then `POST /me/sessions/end-others`; if the server
-  could not keep the current session (`currentKept: false`), the site signs out too.
+  could not keep the current session (`currentKept: false`), the site signs out too. The list shows this device
+  and the 4 most recently active others; the rest behind **Show N more** (then **Show fewer**).
 - **Ended elsewhere:** when `/auth/refresh` answers `401` with `reason: "signedOutRemotely"` or `"accountDeleted"`,
   `AuthService.endedReason` is set (`remotely` / `accountDeleted`); the sign-in page then says "You were signed out
   from another device." or "This account is scheduled for deletion." and keeps Google's automatic sign-in off, as
@@ -257,8 +258,14 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
   extension's dialog there does the rest (see [extension.md](extension.md#import-from-pixiv)). The same for X
   (`https://x.com/i/history/likes#…`), Danbooru (`https://danbooru.donmai.us/posts#…`), ArtStation
   (`https://www.artstation.com/?sort_by=community&dimension=all#…`) and DeviantArt (`https://www.deviantart.com/#…`).
-- **Clear library:** checkboxes per work status and artist status with their counts (`/me/stats`); "Clear
-  selected…" asks in place ("Remove 7 works and 3 artists? You can undo it for a few seconds."). Remove starts a
+- **Clear library:** checkboxes per work status and artist status with their counts, and **From**: the platforms,
+  all ticked (sent as none: all, so a new platform is included). The counts come from
+  `GET /me/library/clear/counts` for the ticked platforms (every entry, as the clear removes them); none ticked:
+  zeros. A status with nothing to remove, and a platform with nothing of mine on it (`platforms` in the counts),
+  is disabled and dimmed (a ticked status stays enabled, so it can be unticked); nothing is disabled while the
+  counts load. **Select all** ticks every status that has something to remove (then **Select none**; the platforms
+  stay as they are); disabled when there is none. "Clear selected…" asks in place ("Remove 7 works and 3 artists from Pixiv? You can undo it for a few
+  seconds."). Remove starts a
   10-second countdown ("Removing … in 7 s…" with **Undo**); only then `POST /me/library/clear` is sent, the result
   shown and the counts reloaded. Undo drops it before anything is sent. The selection is copied when Remove is
   pressed and the checkboxes are disabled meanwhile. Leaving Settings inside the app sends the pending clear at once
@@ -314,12 +321,14 @@ Only the button creates an account.
   while it reloads. **R** does the same (see Refresh button details).
 - **Grouping** (`features/library/grouping.ts`): a **Group** pill next to the tabs (styled like them; "Group:
   Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
-  added), Changed (day of the last status change: when liked, on the Liked tab), Artist (hints in the tooltips).
+  added), Changed (day of the last status change: when liked, on the Liked tab), Artist, Platform (a merged work
+  under its main source's; hints in the tooltips).
   A choice, a click outside or Escape slides them back.
   - In `?group=` (so reload and Back keep it); without it, the last choice in this browser (`localStorage`
     `library.group`), else None. Changing it goes back to page 1.
-  - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`); paging is unchanged (40 per
-    page). The page splits its works into groups of consecutive works with the same local day or artist; each group
+  - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`); paging is
+    unchanged (40 per page). The page splits its works into groups of consecutive works with the same local day,
+    artist or platform; each group
     has a header (day — Today / Yesterday / `Wed, 10 Dec 2026` — or the artist: avatar → their profile on the platform (title "… on Pixiv / X"), name → their works
     in the Library; the count on this page) and its own grid.
   - Groups are framed boxes on one page-wide grid: as many columns as the plain grid would have (tiles of at least

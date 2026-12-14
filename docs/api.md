@@ -72,7 +72,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/stats/overview                    [done]     works added per local day by status, top 10 artists, platforms (?tzOffset)
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
-├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
+├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses (optionally from some platforms) → counts removed
+├── GET    /me/library/clear/counts              [done]     what each status would remove (?platforms=…) → { works, artists, platforms }
 ├── POST   /me/merges/works                      [done]     merge works of my library { workIds, mainWorkId? } → { mergeId, groupId, conflict }
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
 ├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
@@ -176,9 +177,17 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
       confirming, with the same database checks;
     - `version` other than 1 → `400`. No `version` (files exported before it was added) counts as 1 if the file
       has `works` or `artists`; more than 20 000 works and artists together → `400`.
-  - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[] }` →
-    `{ worksDeleted, artistsDeleted }`, in one transaction. Both lists empty or missing → `400`. Removes only the
-    user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay.
+  - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[], platforms?: Platform[] }` →
+    `{ worksDeleted, artistsDeleted }`, in one transaction. Both status lists empty or missing → `400`. Removes only
+    the user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay. `platforms` empty or
+    missing: all. Otherwise a work entry goes when its work is on one of them (a merged work loses only those
+    sources; its group gets a new main if needed), an artist entry when every profile of the artist is on one of
+    them (an artist also on another platform stays).
+  - `GET /me/library/clear/counts?platforms=Pixiv&platforms=X` (none: all) → `{ works: { Liked, Queued, Disliked },
+    artists: { Watching, Queued, Seen }, platforms: { Pixiv, X, … } }`: how many entries each status would remove,
+    counted as the clear removes them (every entry, so a merged work's sources one by one; `/me/stats` counts merged
+    works once). `platforms`: how many of my work entries and artists are on each platform at all, whatever was
+    asked (an artist counts on every platform it has a profile on).
   - `DELETE /me { email }`: the email must equal the account's (trimmed, case-insensitive), else `400`. Nothing is
     deleted yet (see **Account deletion** below): sets `Users.DeletionScheduledAt` to now + 30 days and revokes every
     refresh token (`AccountDeleted`), in one transaction. Clears the refresh cookie → `200 { deletionAt }`. Access
@@ -188,8 +197,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - List filters are optional and combined with AND; no filter means no restriction.
 - `GET /works?sort=`: `Newest` (default) or `Oldest` by the date added to my library (the extension's queue mode uses
   `Oldest`, first in, first out); `Updated`, last status change first (`updatedAt`); `Artist`, by artist name (then
-  artist id, so namesakes stay apart), newest first within an artist. The site's Library grouping uses `Updated` and
-  `Artist`. Values are case-sensitive; anything else returns `400`. Works carry `addedAt` and `updatedAt`.
+  artist id, so namesakes stay apart), newest first within an artist; `Platform`, by the work's platform (a merged
+  work: its main source's; stored as text, so ArtStation, Danbooru, DeviantArt, Pixiv, X), newest first within one.
+  The site's Library grouping uses `Updated`, `Artist` and `Platform`. Values are case-sensitive; anything else returns `400`. Works carry `addedAt` and `updatedAt`.
   `?search=` is case-insensitive (works: title, artist name, handle; artists: name, any profile's handle or display name).
   It matches a substring literally (`%` and `_` are not wildcards) and may repeat: `?search=mi&search=み&search=ミ`
   matches entries containing any of the terms (`ILIKE ANY`). Blanks and duplicates are dropped, at most 5 terms.
@@ -248,14 +258,19 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   - Reuse detection: presenting a token that was already **rotated** revokes **all** of the user's refresh tokens and
     returns `401`. Clients must therefore never send the same refresh token twice, including in parallel requests:
     run one refresh at a time and let other requests wait for its result.
-  - Every revocation records why (`RevokedReason`: `Rotated`, `SignedOut`, `SignedOutRemotely`, `ReuseDetected`;
+  - Every revocation records why (`RevokedReason`: `Rotated`, `SignedOut`, `SignedOutRemotely`, `ReuseDetected`,
+    `Replaced`;
     `null` on rows older than the column counts as `Rotated`). Only `Rotated` triggers reuse detection: a token that
     was signed out or ended from another device just gets `401`, so a device that refreshes after its session was
     ended does not sign out every other session.
   - A token ended from another device gets `401` with a problem body `{ title: "Signed out", reason: "signedOutRemotely" }`:
     the site and the extension then keep their automatic sign-in off instead of signing straight back in.
   - Any other refresh failure (unknown, revoked, expired) returns a plain `401`: the client signs in again.
-- **Sessions.** Every sign-in (`/auth/google`, `/auth/handoff/redeem`, `/auth/dev`) starts a session; every refresh
+- **Sessions.** Every sign-in (`/auth/google`, `/auth/handoff/redeem`, `/auth/dev`) starts a session, except on the
+  site in a browser that still has a live session: when the request carries the refresh cookie of an unrevoked,
+  unexpired token, that token is revoked (`Replaced`) and, if it is the same user's, its session goes on with the
+  new token (`TokenService.SiteSessionAsync`). So "Open library" from the extension, again and again, stays one site
+  session per browser; another account's session in that browser ends. Every refresh
   carries it over to the new token: `SessionId`, `SessionStartedAt`, `Client` (`Site` with the cookie, `Extension`
   with the body, `Dev`) and `UserAgent` (the request's, updated on every refresh, up to 512 characters). A session is
   alive while it has an unrevoked, unexpired token; its last activity is that token's `CreatedAt`.

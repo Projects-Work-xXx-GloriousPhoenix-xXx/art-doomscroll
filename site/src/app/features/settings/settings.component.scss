@@ -3,7 +3,7 @@
     margin: 0 auto;
 }
 
-h1 { margin: 0 0 20px; font-size: 24px; }
+h1 { margin: 0 0 20px; font-size: 24px; text-align: center; }
 h2 { margin: 0 0 8px; font-size: 16px; }
 p { margin: 0 0 12px; }
 
@@ -80,7 +80,11 @@ button.danger.solid:hover:not(:disabled) { background: #dc2626; }
 .session-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .session-title { color: #eee; }
 .session-meta { font-size: 13px; }
+/* Sign out keeps one line; the session's text wraps instead (a phone). */
+.sessions li > button { flex: none; white-space: nowrap; }
 .this-device {
+    display: inline-block;
+    white-space: nowrap;
     margin-left: 6px;
     padding: 1px 8px;
     border-radius: 999px;
@@ -142,3 +146,10 @@ a.support-link {
     text-decoration: none;
 }
 a.support-link:hover { background: #ff6b85; border-color: #ff6b85; }
+
+/* A status or platform with nothing to remove. */
+fieldset label:has(input:disabled) { cursor: default; opacity: 0.45; }
+
+/* "Show 15 more" under the sessions: a quiet text button. */
+button.more-sessions { margin-top: 8px; padding: 4px 0; border: none; background: none; color: #8ab4f8; }
+button.more-sessions:hover:not(:disabled) { background: none; color: #aecbfa; text-decoration: underline; }
