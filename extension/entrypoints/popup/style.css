@@ -135,3 +135,7 @@ button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; c
 .platform[data-platform='ArtStation'] { background: #171a1f; color: #13aff0; box-shadow: 0 0 0 1px #444; }
 .platform[data-platform='DeviantArt'] { background: #06070d; color: #05cc47; box-shadow: 0 0 0 1px #444; }
 .platform[data-platform='X'] { background: #000; color: #fff; box-shadow: 0 0 0 1px #444; }
+
+/* "Support Art Doomscroll": a quiet link under Import. */
+a.support { align-self: center; color: #ff8fa3; font-size: 12px; text-decoration: none; }
+a.support:hover { color: #ffb3c1; text-decoration: underline; }
