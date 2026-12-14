@@ -81,6 +81,17 @@ export class AuthService {
         await this.loadUser();
     }
 
+    // Restore after a redirect sign-in (iPhone, iPad): the API kept the ID token in a short-lived cookie
+    // (POST /auth/google/redirect), so the request carries none.
+    async restoreAfterRedirect(): Promise<void> {
+        const tokens = await firstValueFrom(
+            this.http.post<TokenResponse>(`${environment.apiUrl}/auth/google/restore`, null, this.authOptions()),
+        );
+        this.endedReason.set(null);
+        this.setAccess(tokens);
+        await this.loadUser();
+    }
+
     // A session from the extension's handoff code if the page was opened with one, otherwise from the cookie.
     ensureSession(): Promise<boolean> {
         if (this.user()) return Promise.resolve(true);

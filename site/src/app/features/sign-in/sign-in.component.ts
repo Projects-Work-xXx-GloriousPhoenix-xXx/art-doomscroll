@@ -20,11 +20,22 @@ export default class SignInComponent implements AfterViewInit {
     protected readonly endedReason = inject(AuthService).endedReason;
     // Just deleted in Settings: the date it will be deleted (from the navigation state).
     protected readonly deletionAt: string | null = history.state?.deletionAt ?? null;
-    // A sign-in found the account scheduled for deletion: offer to restore it with the same ID token.
-    protected readonly restoreOffer = signal<{ idToken: string; deletionAt: string } | null>(null);
+    // A sign-in found the account scheduled for deletion: offer to restore it with the same ID token (null: after a
+    // redirect sign-in, the API keeps it in a cookie).
+    protected readonly restoreOffer = signal<{ idToken: string | null; deletionAt: string } | null>(null);
     protected readonly restoring = signal(false);
 
     async ngAfterViewInit(): Promise<void> {
+        // Back from a redirect sign-in that did not end in /library (AuthGoogleRedirect): say why, then drop the
+        // query so a reload does not repeat it.
+        const query = new URLSearchParams(location.search);
+        const deletionScheduled = query.get('deletionScheduled');
+        if (deletionScheduled) this.restoreOffer.set({ idToken: null, deletionAt: deletionScheduled });
+        if (query.has('signInError')) this.error.set("Couldn't sign in. Try again.");
+        if (deletionScheduled || query.has('signInError')) {
+            await this.router.navigate([], { queryParams: {}, replaceUrl: true, state: history.state });
+        }
+
         if (await this.auth.ensureSession()) {
             await this.router.navigateByUrl('/library');
             return;
@@ -37,7 +48,15 @@ export default class SignInComponent implements AfterViewInit {
             return;
         }
 
-        google.accounts.id.initialize({
+        // iPhone and iPad: Safari's tracking prevention breaks Google's popup (a blank page that never returns), so
+        // the button goes to Google and back instead: Google posts the ID token to the API (AuthGoogleRedirect),
+        // which sets the session cookie and redirects to /library. No automatic sign-in there.
+        const redirect = useRedirectSignIn();
+        google.accounts.id.initialize(redirect ? {
+            client_id: environment.googleClientId,
+            ux_mode: 'redirect',
+            login_uri: new URL(`${environment.apiUrl}/auth/google/redirect`, location.origin).href,
+        } : {
             client_id: environment.googleClientId,
             // select_by is 'auto' or 'fedcm_auto' when Google signed in without a click.
             callback: ({ credential, select_by }) => this.onCredential(credential, !select_by.includes('auto')),
@@ -63,7 +82,9 @@ export default class SignInComponent implements AfterViewInit {
 
         // After an explicit Sign out, signing straight back in would undo it: disableAutoSelect turns automatic
         // sign-in off (Google keeps that in its g_state cookie) until the user signs in with the button again.
-        if (history.state?.signedOut || this.auth.endedReason()) {
+        if (redirect) {
+            // The button only.
+        } else if (history.state?.signedOut || this.auth.endedReason()) {
             google.accounts.id.disableAutoSelect();
         } else {
             google.accounts.id.prompt();
@@ -76,7 +97,8 @@ export default class SignInComponent implements AfterViewInit {
         this.restoring.set(true);
         this.error.set(null);
         try {
-            await this.auth.signInWithGoogle(offer.idToken, true, true);
+            if (offer.idToken) await this.auth.signInWithGoogle(offer.idToken, true, true);
+            else await this.auth.restoreAfterRedirect();
             await this.router.navigateByUrl('/library');
         } catch {
             // Most likely the ID token expired (an hour): a new sign-in brings the offer back.
@@ -107,4 +129,12 @@ export default class SignInComponent implements AfterViewInit {
             if (createAccount) this.error.set("Couldn't sign in. Try again.");
         }
     }
+}
+
+// Redirect sign-in: on iPhone and iPad (every browser there is Safari underneath; an iPad asks for the desktop site
+// and says "Macintosh", but has a touch screen), or anywhere with ?redirect=1 (to try it on a computer).
+function useRedirectSignIn(): boolean {
+    if (new URLSearchParams(location.search).has('redirect')) return true;
+    return /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
