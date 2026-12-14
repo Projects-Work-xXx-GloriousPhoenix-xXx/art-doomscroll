@@ -139,7 +139,8 @@
 
     <section class="card">
         <h2>Clear library</h2>
-        <p class="muted">Remove saved works and artists by status. Pixiv, X, Danbooru, ArtStation and DeviantArt are not touched (bookmarks, likes, follows and favorites stay).</p>
+        <p class="muted">Remove saved works and artists by status, from every platform or only some. A merged work loses
+            only its sources on those platforms; an artist goes only if all its profiles are there. Pixiv, X, Danbooru, ArtStation and DeviantArt are not touched (bookmarks, likes, follows and favorites stay).</p>
 
         <div class="groups">
             <fieldset>
@@ -149,7 +150,7 @@
                         <input type="checkbox" [checked]="clearWorks().has(status)" (change)="toggleWork(status)"
                             [disabled]="!!pendingClear() || clearing()" />
                         <span class="status-badge" [attr.data-status]="status">{{ status }}</span>
-                        <span class="count">{{ stats.value()?.works?.[status] ?? '…' }}</span>
+                        <span class="count">{{ counts()?.works?.[status] ?? '…' }}</span>
                     </label>
                 }
             </fieldset>
@@ -160,7 +161,17 @@
                         <input type="checkbox" [checked]="clearArtists().has(status)" (change)="toggleArtist(status)"
                             [disabled]="!!pendingClear() || clearing()" />
                         <span class="status-badge" [attr.data-status]="status">{{ status }}</span>
-                        <span class="count">{{ stats.value()?.artists?.[status] ?? '…' }}</span>
+                        <span class="count">{{ counts()?.artists?.[status] ?? '…' }}</span>
+                    </label>
+                }
+            </fieldset>
+            <fieldset>
+                <legend>From</legend>
+                @for (platform of platforms; track platform) {
+                    <label>
+                        <input type="checkbox" [checked]="clearPlatforms().has(platform)" (change)="togglePlatform(platform)"
+                            [disabled]="!!pendingClear() || clearing()" />
+                        {{ platform }}
                     </label>
                 }
             </fieldset>
@@ -169,7 +180,7 @@
         <div class="actions">
             @if (pendingClear(); as p) {
                 <span class="confirm">
-                    Removing {{ plural(p.works, 'work') }} and {{ plural(p.artists, 'artist') }} in {{ p.secondsLeft }} s…
+                    Removing {{ plural(p.works, 'work') }} and {{ plural(p.artists, 'artist') }}{{ p.from }} in {{ p.secondsLeft }} s…
                 </span>
                 <button type="button" class="primary" (click)="undoClear()">Undo</button>
             } @else if (clearing()) {
@@ -180,7 +191,7 @@
                 </button>
             } @else {
                 <span class="confirm">
-                    Remove {{ plural(clearCounts().works, 'work') }} and {{ plural(clearCounts().artists, 'artist') }}?
+                    Remove {{ plural(clearCounts().works, 'work') }} and {{ plural(clearCounts().artists, 'artist') }}{{ clearFrom() }}?
                     You can undo it for a few seconds.
                 </span>
                 <button type="button" (click)="confirmingClear.set(false)">Cancel</button>

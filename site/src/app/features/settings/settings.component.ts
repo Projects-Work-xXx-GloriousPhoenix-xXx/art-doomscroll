@@ -4,7 +4,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ARTIST_STATUSES, ArtistStatus, Session, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { ARTIST_STATUSES, ArtistStatus, PLATFORMS, Platform, Session, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { AuthService } from '../../core/auth.service';
 import { SUPPORT_URL } from '../../core/support';
 import { describeUserAgent, timeAgo } from '../../shared/user-agent';
@@ -43,9 +43,9 @@ export default class SettingsComponent {
     private readonly auth = inject(AuthService);
 
     protected readonly user = this.auth.user;
-    protected readonly stats = httpResource<Stats>(() => `${environment.apiUrl}/me/stats`);
     protected readonly workStatuses = WORK_STATUSES;
     protected readonly artistStatuses = ARTIST_STATUSES;
+    protected readonly platforms = PLATFORMS;
 
     // Sessions
     protected readonly sessions = httpResource<Session[]>(() => `${environment.apiUrl}/me/sessions`);
@@ -75,17 +75,37 @@ export default class SettingsComponent {
     // Clear library
     protected readonly clearWorks = signal<ReadonlySet<WorkStatus>>(new Set());
     protected readonly clearArtists = signal<ReadonlySet<ArtistStatus>>(new Set());
+    // From which platforms; all by default. Sent as null when all are ticked (so a new platform is included too).
+    protected readonly clearPlatforms = signal<ReadonlySet<Platform>>(new Set(PLATFORMS));
+    private readonly chosenPlatforms = computed(() =>
+        this.clearPlatforms().size === PLATFORMS.length ? null : PLATFORMS.filter(p => this.clearPlatforms().has(p)));
+    // What each status would remove from the chosen platforms, counted as the server removes (every entry, so the
+    // sources of a merged work one by one).
+    protected readonly stats = httpResource<Stats>(() => {
+        const query = new URLSearchParams();
+        for (const p of this.chosenPlatforms() ?? []) query.append('platforms', p);
+        return `${environment.apiUrl}/me/library/clear/counts${query.size ? `?${query}` : ''}`;
+    });
+    // No platform ticked: nothing to remove.
+    protected readonly counts = computed<Stats | undefined>(() =>
+        this.clearPlatforms().size === 0 ? NO_COUNTS : this.stats.value());
     protected readonly confirmingClear = signal(false);
     protected readonly clearing = signal(false);
     protected readonly clearResult = signal<string | null>(null);
     protected readonly clearError = signal<string | null>(null);
     protected readonly clearCounts = computed(() => {
-        const stats = this.stats.value();
+        const stats = this.counts();
         const works = [...this.clearWorks()].reduce((sum, s) => sum + (stats?.works[s] ?? 0), 0);
         const artists = [...this.clearArtists()].reduce((sum, s) => sum + (stats?.artists[s] ?? 0), 0);
         return { works, artists };
     });
-    protected readonly canClear = computed(() => this.clearCounts().works + this.clearCounts().artists > 0);
+    protected readonly canClear = computed(() =>
+        this.clearPlatforms().size > 0 && this.clearCounts().works + this.clearCounts().artists > 0);
+    // " from Pixiv and X" when not every platform is ticked.
+    protected readonly clearFrom = computed(() => {
+        const platforms = this.chosenPlatforms();
+        return platforms && platforms.length > 0 ? ` from ${joinAnd(platforms)}` : '';
+    });
     // A confirmed clear that is not sent yet: Undo drops it; leaving the page in the app sends it at once.
     protected readonly pendingClear = signal<PendingClear | null>(null);
     private clearTimer: ReturnType<typeof setInterval> | null = null;
@@ -256,6 +276,11 @@ export default class SettingsComponent {
         this.resetClear();
     }
 
+    protected togglePlatform(platform: Platform): void {
+        this.clearPlatforms.update(set => toggled(set, platform));
+        this.resetClear();
+    }
+
     constructor() {
         // Navigating away inside the app (Library, Artists…) sends a pending clear rather than dropping it: the user
         // confirmed it. Closing or reloading the tab asks first (warnIfClearPending); if they leave anyway, nothing
@@ -275,6 +300,8 @@ export default class SettingsComponent {
         this.pendingClear.set({
             workStatuses: [...this.clearWorks()],
             artistStatuses: [...this.clearArtists()],
+            platforms: this.chosenPlatforms(),
+            from: this.clearFrom(),
             ...this.clearCounts(),
             secondsLeft: UNDO_SECONDS,
         });
@@ -312,6 +339,7 @@ export default class SettingsComponent {
             const result = await firstValueFrom(this.http.post<ClearResult>(`${environment.apiUrl}/me/library/clear`, {
                 workStatuses: pending.workStatuses,
                 artistStatuses: pending.artistStatuses,
+                platforms: pending.platforms,
             }));
             this.clearResult.set(`Removed ${plural(result.worksDeleted, 'work')} and ${plural(result.artistsDeleted, 'artist')}.`);
             this.clearWorks.set(new Set());
@@ -352,9 +380,21 @@ const UNDO_SECONDS = 10;
 interface PendingClear {
     workStatuses: WorkStatus[];
     artistStatuses: ArtistStatus[];
+    platforms: Platform[] | null;
+    // " from Pixiv and X", or empty for every platform.
+    from: string;
     works: number;
     artists: number;
     secondsLeft: number;
+}
+
+const NO_COUNTS: Stats = {
+    works: { Queued: 0, Liked: 0, Disliked: 0 },
+    artists: { Queued: 0, Watching: 0, Seen: 0 },
+};
+
+function joinAnd(items: readonly string[]): string {
+    return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }
 
 function toggled<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {

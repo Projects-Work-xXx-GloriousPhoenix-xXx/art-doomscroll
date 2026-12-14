@@ -6,6 +6,10 @@ export type MediaType = 'Image' | 'Animation' | 'Video';
 export const WORK_STATUSES: readonly WorkStatus[] = ['Liked', 'Queued', 'Disliked'];
 export const ARTIST_STATUSES: readonly ArtistStatus[] = ['Watching', 'Queued', 'Seen'];
 
+// The platforms the extension saves from, in the order the site lists them.
+export const PLATFORMS = ['Pixiv', 'X', 'Danbooru', 'ArtStation', 'DeviantArt'] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
 export interface Page<T> {
     pageNumber: number;
     pageSize: number;

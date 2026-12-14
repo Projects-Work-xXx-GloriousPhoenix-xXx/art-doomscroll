@@ -135,6 +135,8 @@
                                     {{ a.displayName }}
                                 </button>
                             }
+                        } @else if (g.platform) {
+                            <span class="group-title">{{ g.platform }}</span>
                         } @else {
                             <span class="group-title">
                                 {{ relativeDay(g.day!) ?? (g.day! | date: 'EEE, d MMM y') }}
