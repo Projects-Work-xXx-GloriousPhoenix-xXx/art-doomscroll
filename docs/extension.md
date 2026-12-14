@@ -211,6 +211,7 @@ Pixiv page                                          Extension
 | `utils/x/cards.ts`, `facade.ts` | Later buttons on posts; X's Like / Bookmark / Follow call actions |
 | `utils/hotkeys.ts` | `bindings()`, `handleHotkey`, `describeBinding`, `undoHint()` |
 | `utils/settings.ts` | the extension's settings: `loadSettings`, `getSettings`, `watchSettings`, `saveSettings`, `undoMs` (see [Settings](#settings)) |
+| `utils/settings-sync.ts` | the settings with the account, run by the background: `syncSettings`, `pushSettings` (see [Settings](#settings)) |
 | `entrypoints/options/` | the options page (see [Settings](#settings)) |
 | `utils/undo.ts` | one-step undo for the panel: `offerUndo`, `undoLast`, `settleUndo`, `cancelPendingRemoval`, `onUndoChange` |
 | `utils/actions.ts` | User actions (see below) |
@@ -762,7 +763,7 @@ The options page (`entrypoints/options/`, opened in a tab by the popup's ⚙ or 
   previous in the queue). Click its button, press the new key: letters and digits, with or without Shift
   (`event.code`, any layout); Escape cancels; a key another action has is refused. **Reset hotkeys**. `Ctrl+Z` and
   the arrows stay fixed.
-- **Hotkeys off on** Pixiv / X / Danbooru / ArtStation: there the site keeps its own keys (ArtStation's `L`,
+- **Hotkeys off on** Pixiv / X / Danbooru / ArtStation / DeviantArt: there the site keeps its own keys (ArtStation's `L`,
   Danbooru's `Shift+F`); `Ctrl+Z` still undoes.
 - **Later queue:** oldest first (default) or newest first. Changing it drops the cached queue (`local:queueCache`);
   the next page loads it in the new order.
@@ -771,7 +772,17 @@ The options page (`entrypoints/options/`, opened in a tab by the popup's ⚙ or 
   everyone who kept the old one); anything malformed falls back to its default. Content scripts read it at start
   (`loadSettings`, with `getUser`) and follow changes (`watchSettings`, one storage watch): the panel's help, the
   hotkeys and the Undo time change on open tabs at once, the queue order from the next page.
-- Not on the server yet: the settings do not follow the account to another browser (see [Roadmap](#roadmap)).
+- **With the account** (`utils/settings-sync.ts`, run by the background; `GET` / `PUT /me/extension-settings`): signed
+  in, the settings follow the account to other browsers; the last change wins.
+  - A change on the options page sets `local:settingsDirty`; the background sends the stored settings 1.5 s later
+    (several clicks go as one) and clears the flag once the account has them. Until then the account's copy does
+    not replace them (a failed send is retried at the next sync).
+  - Otherwise the account's copy replaces `local:settings` when it differs; open tabs follow it as after a change
+    here. An account with none yet gets this browser's settings, if they differ from the defaults.
+  - Read when the background starts (at most every 10 minutes, `session:settingsPulledAt`), at sign-in, and when
+    the options page opens (`syncSettings` message). Signed out nothing is sent; the settings stay in the browser
+    and a sign-out keeps them.
+  - The page says so under the sections: "Signed in, these settings are kept with your account…".
 
 ## Messages
 

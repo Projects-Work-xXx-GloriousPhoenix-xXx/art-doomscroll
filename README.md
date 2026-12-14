@@ -74,7 +74,7 @@ Everything else — queue mode, undo, all hotkeys, the site — is in the **[use
 
 ## Privacy
 
-The extension reads only Pixiv, X, Danbooru, ArtStation and DeviantArt pages and sends what you save, plus the IDs, links and thumbnails it needs to
+The extension reads only Pixiv, X, Danbooru, ArtStation and DeviantArt pages and sends what you save and, signed in, its settings, plus the IDs, links and thumbnails it needs to
 show what is already in your library (not stored). See the
 [privacy policy](https://art-doomscroll.onrender.com/privacy).
 

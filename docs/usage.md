@@ -148,7 +148,8 @@ The ⚙ in the extension's popup opens its settings in a tab. Every change appli
 - **Later queue:** oldest first (the order you queued) or newest first, from the next page you open.
 - **Undo:** how long the undo bar stays: 5, 8, 15 or 30 seconds.
 
-The settings are kept in this browser only.
+Signed in to the extension, the settings are kept with your account: in another browser they arrive when you sign
+in there (or within a few minutes, or when you open the settings). The last change wins.
 
 ## The site
 

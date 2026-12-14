@@ -88,7 +88,9 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── DELETE /me                                   [done]     schedule the account for deletion in 30 days; body { email } confirms
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
-└── POST   /me/sessions/end-others               [done]     end every session but the current one → { ended, currentKept }
+├── POST   /me/sessions/end-others               [done]     end every session but the current one → { ended, currentKept }
+├── GET    /me/extension-settings                [done]     the extension's settings kept with the account → { settings, updatedAt }
+└── PUT    /me/extension-settings                [done]     save them: { settings } (a JSON object, at most 4096 characters) → { updatedAt }
 
 /admin                                                      the admin (403 for others; the role is read from the DB per request)
 ├── GET    /admin/users                          [done]     users, staff first then newest, 50 a page (?search= name or email, ?role=, ?page=):
@@ -264,6 +266,12 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
     false only for an access token without `sid` (issued before sessions existed): then every session is ended.
   - Rows written by code that does not know these columns get database defaults (`gen_random_uuid()`, `now()`): each
     such token is a session of its own (migration `AddSessions`).
+- **Extension settings** (`GetExtensionSettings`, `SaveExtensionSettings`): the extension's hotkeys, where they are
+  off, the queue's order and the Undo time, so they follow the account to another browser. Opaque to the server:
+  `Users.ExtensionSettings` (`jsonb`) holds the object as the extension sent it (only what differs from its defaults;
+  the extension checks it when reading), `Users.ExtensionSettingsUpdatedAt` when. `GET` returns `settings: null`
+  if no browser saved any; `PUT` takes a JSON object of at most 4096 characters (`400` otherwise), the last save wins.
+  Migration `ExtensionSettings`.
 - `POST /auth/logout { refreshToken }` (or with the cookie) revokes that token (`SignedOut`), clears the cookie and always returns
   `204`, also for unknown or already revoked tokens.
 - No refresh token in the body or the cookie: `/auth/refresh` returns `401`.
