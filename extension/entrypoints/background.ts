@@ -4,6 +4,8 @@ import { QUEUE_CACHE_KEY } from '@/utils/queue';
 import { storage } from 'wxt/utils/storage';
 import { isSiteUrl } from '@/utils/site';
 import { ApiError } from '@/utils/errors';
+import { settingsDirtyItem } from '@/utils/settings';
+import { pushSettings, syncSettings } from '@/utils/settings-sync';
 
 // How long "Open library" waits for a handoff code. A sleeping server (Render's free plan) takes about a minute to
 // wake up: rather than a click that does nothing for that long, the site opens without the code and signs in as
@@ -149,6 +151,8 @@ export default defineBackground(() => {
     });
 
     onMessage('getUser', () => getUser());
+    // The options page as it opens: the account's settings first (settings-sync.ts).
+    onMessage('syncSettings', () => syncSettings(true).catch(warnSync));
     onMessage('signIn', () => signIn());
     onMessage('signOut', () => signOut());
 
@@ -162,11 +166,28 @@ export default defineBackground(() => {
         });
     });
 
-    // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account.
-    storage.watch('local:session', (session) => {
+    // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account. A sign-in:
+    // the account's settings.
+    storage.watch('local:session', (session, previous) => {
         if (!session) storage.removeItem(QUEUE_CACHE_KEY);
+        else if (!previous) void syncSettings(true).catch(warnSync);
+    });
+
+    // The extension's settings with the account: read now (at most every few minutes), and a change on the options
+    // page sent a moment later (several clicks in a row go as one).
+    void syncSettings().catch(warnSync);
+    let pushTimer: ReturnType<typeof setTimeout> | undefined;
+    settingsDirtyItem.watch((dirty) => {
+        if (!dirty) return;
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => void pushSettings().catch(warnSync), 1_500);
     });
 });
+
+// Not saved with the account this time: the settings stay in this browser and go at the next sync.
+function warnSync(e: unknown) {
+    console.warn('art-doomscroll: settings not synced with the account:', e instanceof Error ? e.message : e);
+}
 
 // The extension's session for the site: a one-time code from POST /auth/handoff in the URL fragment
 // (#handoff=..., never sent to a server or in a Referer); the site exchanges it for its own session and removes it

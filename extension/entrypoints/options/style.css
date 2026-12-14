@@ -58,3 +58,4 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 .choice { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .choice input { margin: 0; accent-color: var(--accent); }
+.sync-note { margin-top: 20px; }

@@ -106,6 +106,8 @@ interface ProtocolMap {
     getStats(): LibraryStats;
 
     getUser(): AuthUser | null;
+    // The extension's settings with the account (settings-sync.ts), before the options page shows them.
+    syncSettings(): void;
     signIn(): AuthUser;
     signOut(): void;
 

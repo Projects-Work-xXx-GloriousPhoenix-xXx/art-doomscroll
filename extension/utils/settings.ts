@@ -4,7 +4,8 @@ import type { Platform, WorkSort } from '@/utils/types';
 // The extension's settings (the options page, entrypoints/options/): hotkeys, where they are off, the Later queue's
 // order and how long Undo is offered. Kept in this browser's extension storage; only what differs from the defaults
 // is stored, so a new default reaches everyone who did not change it. Content scripts read them once and follow
-// changes (watchSettings), so a page picks up a change without a reload.
+// changes (watchSettings), so a page picks up a change without a reload. Signed in, the background keeps them with
+// the account too (settings-sync.ts), so they follow it to another browser.
 
 // The panel's actions a key can be set for (Ctrl+Z, Shift+← / → and ← / → in the queue stay fixed).
 export const HOTKEY_ACTIONS = [
@@ -51,9 +52,22 @@ export const DEFAULT_SETTINGS: Settings = {
     undoSeconds: 8,
 };
 
-type StoredSettings = Partial<Omit<Settings, 'keys'>> & { keys?: Partial<Record<HotkeyAction, KeyCombo>> };
+// What is stored (and sent to the account): only what differs from the defaults.
+export type StoredSettings = Partial<Omit<Settings, 'keys'>> & { keys?: Partial<Record<HotkeyAction, KeyCombo>> };
 
 const settingsItem = storage.defineItem<StoredSettings>('local:settings', { fallback: {} });
+// Set by a change made here, cleared once the account has it (settings-sync.ts): such a change is sent, not
+// replaced by the account's copy.
+export const settingsDirtyItem = storage.defineItem<boolean>('local:settingsDirty', { fallback: false });
+
+export async function readStoredSettings(): Promise<StoredSettings> {
+    return (await settingsItem.getValue().catch(() => null)) ?? {};
+}
+
+// The account's copy, from another browser (settings-sync.ts): not a change made here, so not sent back.
+export async function writeStoredSettings(stored: StoredSettings): Promise<void> {
+    await settingsItem.setValue(stored);
+}
 
 let current: Settings = DEFAULT_SETTINGS;
 const listeners = new Set<(s: Settings) => void>();
@@ -117,6 +131,7 @@ export async function saveSettings(next: Settings): Promise<void> {
     if (next.queueOrder !== DEFAULT_SETTINGS.queueOrder) stored.queueOrder = next.queueOrder;
     if (next.undoSeconds !== DEFAULT_SETTINGS.undoSeconds) stored.undoSeconds = next.undoSeconds;
     current = next;
+    await settingsDirtyItem.setValue(true);
     await settingsItem.setValue(stored);
 }
 
