@@ -38,7 +38,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Pin the extension to the toolbar and click it to **Sign in with Google**.
 
-**Update:** download the new `.zip`, unzip it over the same folder and press **Reload** on the extension's card.
+**Update:** when a new version is out, the toolbar icon shows ↑ and the popup says so. Download the new `.zip`,
+unzip it over the same folder and press **Reload** on the extension's card.
 
 ### Firefox
 
@@ -46,7 +47,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
 2. Allow the installation and confirm. The add-on is signed by Mozilla.
 3. Click the toolbar icon to **Sign in with Google**.
 
-**Update:** open the newer `.xpi` the same way.
+**Update:** from 0.16.0 on Firefox updates the add-on by itself (about once a day). An older version: open the
+newer `.xpi` the same way, once.
 
 ## Use
 

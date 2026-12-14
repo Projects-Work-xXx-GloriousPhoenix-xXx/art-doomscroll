@@ -47,6 +47,9 @@ export default defineConfig({
     },
 });
 
+// Where the releases are (GitHub): Firefox's update_url, and utils/update-check.ts has the same.
+const RELEASES_REPO = 'Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll';
+
 // Public key of the Chrome extension: fixes its id across machines and builds (not a secret).
 const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/jFsanchxIvPvsT5ymEF65FawOayYCPiVRS/l866efHa2CR00DJji6cGAZuwQAepZ85pKpV8o6j3qLWWu+KpDS0mjwfCL523T5hkLQAJ9fpEJwRBUo3UsTXFsoENqyPLGsSV0ik5848EJ40IKdedpqpNV3oCTmVy0N/+Gy18bPVxaA+Jb9EzxeYhzsIqj8j9WOmlNXpIVGqFWzy6rBb/iS1KEtpZykyR09lTKMmjsh/dfQgrcUeG+hJDU+Er9ajxSmEy7gs+TlqhF0ICTx8cOzqc0Qs8ogWnuPErwI/FqranQcKjMePFUInxxhxZpdiyJ4U80hwIDAQAB';
 
@@ -57,13 +60,18 @@ const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/
 //   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv, X, Danbooru, ArtStation and DeviantArt works and artists
 //   the user saves (titles, links, thumbnails, posting dates); the open work's link and thumbnail for lookups
 //   (Confirm Duplicates), not stored; Import from Pixiv / X / Danbooru / ArtStation / DeviantArt sends the bookmarks, likes,
-//   follows and favorites read there; signed in, the extension's settings (hotkeys, queue order, Undo time).
+//   follows and favorites read there; signed in, the extension's settings (hotkeys, queue order, Undo time). The
+//   check for a new version (utils/update-check.ts) asks GitHub for the latest release and sends nothing of the user.
+// - update_url: Firefox updates a self-distributed add-on from this file by itself (about once a day). The release
+//   workflow attaches updates.json (this version and its signed .xpi) to every release; releases/latest/download
+//   always points at the newest one.
 function firefoxManifest() {
     return {
         browser_specific_settings: {
             gecko: {
                 id: '{6f4451d6-4c6c-4729-ab6d-60b127da2a7a}',
                 strict_min_version: '140.0',
+                update_url: `https://github.com/${RELEASES_REPO}/releases/latest/download/updates.json`,
                 data_collection_permissions: {
                     required: ['personallyIdentifyingInfo', 'authenticationInfo', 'websiteContent'],
                 },

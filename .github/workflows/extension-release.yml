@@ -70,6 +70,15 @@ jobs:
             --approval-timeout 1800000
           version=$(node -p "require('./package.json').version")
           mv .output/signed/*.xpi ".output/art-doomscroll-extension-$version-firefox.xpi"
+          # Firefox's update_url (wxt.config.ts) reads releases/latest/download/updates.json: this version and its .xpi,
+          # so Firefox updates by itself.
+          id=$(node -p "require('./.output/firefox-mv3/manifest.json').browser_specific_settings.gecko.id")
+          link="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/art-doomscroll-extension-$version-firefox.xpi"
+          node -e '
+            const [id, version, link] = process.argv.slice(1);
+            const file = { addons: { [id]: { updates: [{ version, update_link: link }] } } };
+            require("fs").writeFileSync(".output/updates.json", JSON.stringify(file, null, 2));
+          ' "$id" "$version" "$link"
 
       - name: Create the release
         env:
@@ -87,15 +96,17 @@ jobs:
           ## Install (Firefox)
 
           Open \`art-doomscroll-extension-$version-firefox.xpi\` below in Firefox (140 or newer) and confirm.
-          It is signed by Mozilla. To update, open the newer .xpi the same way.
+          It is signed by Mozilla. From 0.16.0 on Firefox updates it by itself (about once a day); an older version
+          updates once by opening the newer .xpi the same way.
 
           EOF
           # The same files without the version as well: the README links to releases/latest/download/<name>, which
           # needs a name that is the same in every release.
           shopt -s nullglob
+          # updates*.json is a glob too: without Firefox signing there is none, and nullglob drops it.
           for f in .output/*-chrome.zip; do cp "$f" .output/art-doomscroll-chrome.zip; done
           for f in .output/*-firefox.xpi; do cp "$f" .output/art-doomscroll-firefox.xpi; done
-          gh release create "$GITHUB_REF_NAME" .output/*-chrome.zip .output/*-firefox.xpi \
+          gh release create "$GITHUB_REF_NAME" .output/*-chrome.zip .output/*-firefox.xpi .output/updates*.json \
             --title "Extension $version" \
             --notes-file notes.md \
             --generate-notes

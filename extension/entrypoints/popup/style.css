@@ -139,3 +139,19 @@ button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; c
 /* "Support Art Doomscroll": a quiet link under Import. */
 a.support { align-self: center; color: #ff8fa3; font-size: 12px; text-decoration: none; }
 a.support:hover { color: #ffb3c1; text-decoration: underline; }
+
+/* "Version X is out": a bar between the header and the rest. */
+.update {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 8px 14px;
+    border-bottom: 1px solid var(--line);
+    background: #172033;
+    font-size: 12px;
+}
+.update[hidden] { display: none; }
+.update-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.update-text strong { color: #fff; font-size: 13px; }
+.update button.small { flex: none; padding: 5px 10px; font-size: 12px; }
+.update .close { flex: none; font-size: 16px; line-height: 1; }
