@@ -211,6 +211,8 @@ DeleteAccount.Map(api);
 ListSessions.Map(api);
 EndSession.Map(api);
 EndOtherSessions.Map(api);
+GetExtensionSettings.Map(api);
+SaveExtensionSettings.Map(api);
 
 GetImage.Map(api);
 
