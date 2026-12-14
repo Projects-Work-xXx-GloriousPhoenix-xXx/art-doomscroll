@@ -73,7 +73,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
 ├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses (optionally from some platforms) → counts removed
-├── GET    /me/library/clear/counts              [done]     what each status would remove (?platforms=…) → { works, artists }
+├── GET    /me/library/clear/counts              [done]     what each status would remove (?platforms=…) → { works, artists, platforms }
 ├── POST   /me/merges/works                      [done]     merge works of my library { workIds, mainWorkId? } → { mergeId, groupId, conflict }
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
 ├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
@@ -184,8 +184,10 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
     sources; its group gets a new main if needed), an artist entry when every profile of the artist is on one of
     them (an artist also on another platform stays).
   - `GET /me/library/clear/counts?platforms=Pixiv&platforms=X` (none: all) → `{ works: { Liked, Queued, Disliked },
-    artists: { Watching, Queued, Seen } }`: how many entries each status would remove, counted as the clear removes
-    them (every entry, so a merged work's sources one by one; `/me/stats` counts merged works once).
+    artists: { Watching, Queued, Seen }, platforms: { Pixiv, X, … } }`: how many entries each status would remove,
+    counted as the clear removes them (every entry, so a merged work's sources one by one; `/me/stats` counts merged
+    works once). `platforms`: how many of my work entries and artists are on each platform at all, whatever was
+    asked (an artist counts on every platform it has a profile on).
   - `DELETE /me { email }`: the email must equal the account's (trimmed, case-insensitive), else `400`. Nothing is
     deleted yet (see **Account deletion** below): sets `Users.DeletionScheduledAt` to now + 30 days and revokes every
     refresh token (`AccountDeleted`), in one transaction. Clears the refresh cookie → `200 { deletionAt }`. Access

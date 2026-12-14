@@ -9,6 +9,12 @@ import { AuthService } from '../../core/auth.service';
 import { SUPPORT_URL } from '../../core/support';
 import { describeUserAgent, timeAgo } from '../../shared/user-agent';
 
+// GET /me/library/clear/counts: what each status would remove from the chosen platforms, and how much of the
+// library is on each platform at all.
+interface ClearCounts extends Stats {
+    platforms: Record<Platform, number>;
+}
+
 interface ClearResult {
     worksDeleted: number;
     artistsDeleted: number;
@@ -81,7 +87,7 @@ export default class SettingsComponent {
         this.clearPlatforms().size === PLATFORMS.length ? null : PLATFORMS.filter(p => this.clearPlatforms().has(p)));
     // What each status would remove from the chosen platforms, counted as the server removes (every entry, so the
     // sources of a merged work one by one).
-    protected readonly stats = httpResource<Stats>(() => {
+    protected readonly stats = httpResource<ClearCounts>(() => {
         const query = new URLSearchParams();
         for (const p of this.chosenPlatforms() ?? []) query.append('platforms', p);
         return `${environment.apiUrl}/me/library/clear/counts${query.size ? `?${query}` : ''}`;
@@ -89,6 +95,12 @@ export default class SettingsComponent {
     // No platform ticked: nothing to remove.
     protected readonly counts = computed<Stats | undefined>(() =>
         this.clearPlatforms().size === 0 ? NO_COUNTS : this.stats.value());
+    // Statuses and platforms with nothing in them are disabled (a ticked one stays enabled, so it can be unticked).
+    // While the counts load, nothing is disabled.
+    protected readonly emptyWorks = computed(() => new Set(WORK_STATUSES.filter(s => this.counts()?.works[s] === 0)));
+    protected readonly emptyArtists = computed(() => new Set(ARTIST_STATUSES.filter(s => this.counts()?.artists[s] === 0)));
+    protected readonly emptyPlatforms = computed(() =>
+        new Set(PLATFORMS.filter(p => (this.stats.value()?.platforms[p] ?? 1) === 0)));
     protected readonly confirmingClear = signal(false);
     protected readonly clearing = signal(false);
     protected readonly clearResult = signal<string | null>(null);
@@ -276,14 +288,21 @@ export default class SettingsComponent {
         this.resetClear();
     }
 
-    // "Select all" ticks every work and artist status (the platforms stay as they are); "Select none" unticks them.
+    // "Select all" ticks every work and artist status that has something to remove (the platforms stay as they
+    // are); "Select none" unticks them. Disabled when there is nothing to select.
+    private readonly fullWorks = computed(() => WORK_STATUSES.filter(s => !this.emptyWorks().has(s)));
+    private readonly fullArtists = computed(() => ARTIST_STATUSES.filter(s => !this.emptyArtists().has(s)));
+    protected readonly nothingToSelect = computed(() =>
+        this.fullWorks().length + this.fullArtists().length === 0 && this.clearWorks().size + this.clearArtists().size === 0);
     protected readonly allStatusesTicked = computed(() =>
-        this.clearWorks().size === WORK_STATUSES.length && this.clearArtists().size === ARTIST_STATUSES.length);
+        this.fullWorks().length + this.fullArtists().length > 0
+        && this.fullWorks().every(s => this.clearWorks().has(s))
+        && this.fullArtists().every(s => this.clearArtists().has(s)));
 
     protected toggleAllStatuses(): void {
         const all = !this.allStatusesTicked();
-        this.clearWorks.set(new Set(all ? WORK_STATUSES : []));
-        this.clearArtists.set(new Set(all ? ARTIST_STATUSES : []));
+        this.clearWorks.set(new Set(all ? this.fullWorks() : []));
+        this.clearArtists.set(new Set(all ? this.fullArtists() : []));
         this.resetClear();
     }
 

@@ -146,3 +146,6 @@ a.support-link {
     text-decoration: none;
 }
 a.support-link:hover { background: #ff6b85; border-color: #ff6b85; }
+
+/* A status or platform with nothing to remove. */
+fieldset label:has(input:disabled) { cursor: default; opacity: 0.45; }
