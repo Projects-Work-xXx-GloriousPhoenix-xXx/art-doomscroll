@@ -2,6 +2,7 @@ export type WorkStatus = 'Queued' | 'Liked' | 'Disliked';
 export type ArtistStatus = 'Queued' | 'Watching' | 'Seen';
 // What a work is: a still image, an animation (Pixiv's ugoira, a GIF) or a video.
 export type MediaType = 'Image' | 'Animation' | 'Video';
+export const MEDIA_TYPES: readonly MediaType[] = ['Image', 'Animation', 'Video'];
 
 export const WORK_STATUSES: readonly WorkStatus[] = ['Liked', 'Queued', 'Disliked'];
 export const ARTIST_STATUSES: readonly ArtistStatus[] = ['Watching', 'Queued', 'Seen'];
