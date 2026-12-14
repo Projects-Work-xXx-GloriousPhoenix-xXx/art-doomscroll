@@ -240,7 +240,8 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
   `shared/user-agent.ts`), signed-in date and last activity (`timeAgo`; "now" for this device, marked "This device").
   Sign out on another row → `DELETE /me/sessions/{id}`; on this device it is the normal Sign out. "Sign out of all
   other devices" (shown when there are others) asks in place, then `POST /me/sessions/end-others`; if the server
-  could not keep the current session (`currentKept: false`), the site signs out too.
+  could not keep the current session (`currentKept: false`), the site signs out too. The list shows this device
+  and the 4 most recently active others; the rest behind **Show N more** (then **Show fewer**).
 - **Ended elsewhere:** when `/auth/refresh` answers `401` with `reason: "signedOutRemotely"` or `"accountDeleted"`,
   `AuthService.endedReason` is set (`remotely` / `accountDeleted`); the sign-in page then says "You were signed out
   from another device." or "This account is scheduled for deletion." and keeps Google's automatic sign-in off, as

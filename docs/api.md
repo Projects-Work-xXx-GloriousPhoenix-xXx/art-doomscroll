@@ -258,14 +258,19 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   - Reuse detection: presenting a token that was already **rotated** revokes **all** of the user's refresh tokens and
     returns `401`. Clients must therefore never send the same refresh token twice, including in parallel requests:
     run one refresh at a time and let other requests wait for its result.
-  - Every revocation records why (`RevokedReason`: `Rotated`, `SignedOut`, `SignedOutRemotely`, `ReuseDetected`;
+  - Every revocation records why (`RevokedReason`: `Rotated`, `SignedOut`, `SignedOutRemotely`, `ReuseDetected`,
+    `Replaced`;
     `null` on rows older than the column counts as `Rotated`). Only `Rotated` triggers reuse detection: a token that
     was signed out or ended from another device just gets `401`, so a device that refreshes after its session was
     ended does not sign out every other session.
   - A token ended from another device gets `401` with a problem body `{ title: "Signed out", reason: "signedOutRemotely" }`:
     the site and the extension then keep their automatic sign-in off instead of signing straight back in.
   - Any other refresh failure (unknown, revoked, expired) returns a plain `401`: the client signs in again.
-- **Sessions.** Every sign-in (`/auth/google`, `/auth/handoff/redeem`, `/auth/dev`) starts a session; every refresh
+- **Sessions.** Every sign-in (`/auth/google`, `/auth/handoff/redeem`, `/auth/dev`) starts a session, except on the
+  site in a browser that still has a live session: when the request carries the refresh cookie of an unrevoked,
+  unexpired token, that token is revoked (`Replaced`) and, if it is the same user's, its session goes on with the
+  new token (`TokenService.SiteSessionAsync`). So "Open library" from the extension, again and again, stays one site
+  session per browser; another account's session in that browser ends. Every refresh
   carries it over to the new token: `SessionId`, `SessionStartedAt`, `Client` (`Site` with the cookie, `Extension`
   with the body, `Dev`) and `UserAgent` (the request's, updated on every refresh, up to 512 characters). A session is
   alive while it has an unrevoked, unexpired token; its last activity is that token's `CreatedAt`.

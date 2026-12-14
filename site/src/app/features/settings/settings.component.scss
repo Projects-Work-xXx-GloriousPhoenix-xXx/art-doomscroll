@@ -149,3 +149,7 @@ a.support-link:hover { background: #ff6b85; border-color: #ff6b85; }
 
 /* A status or platform with nothing to remove. */
 fieldset label:has(input:disabled) { cursor: default; opacity: 0.45; }
+
+/* "Show 15 more" under the sessions: a quiet text button. */
+button.more-sessions { margin-top: 8px; padding: 4px 0; border: none; background: none; color: #8ab4f8; }
+button.more-sessions:hover:not(:disabled) { background: none; color: #aecbfa; text-decoration: underline; }

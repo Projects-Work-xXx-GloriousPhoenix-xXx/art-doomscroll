@@ -55,6 +55,14 @@ export default class SettingsComponent {
 
     // Sessions
     protected readonly sessions = httpResource<Session[]>(() => `${environment.apiUrl}/me/sessions`);
+    // The list shows this device and the most recently active others (the API sorts them so); the rest behind
+    // "Show N more".
+    protected readonly SESSIONS_SHOWN = 5;
+    protected readonly showAllSessions = signal(false);
+    protected readonly shownSessions = computed(() => {
+        const list = this.sessions.value() ?? [];
+        return this.showAllSessions() ? list : list.slice(0, this.SESSIONS_SHOWN);
+    });
     protected readonly confirmingEndOthers = signal(false);
     protected readonly endingSession = signal<string | null>(null); // a session id, or 'others'
     protected readonly sessionsResult = signal<string | null>(null);

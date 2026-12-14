@@ -37,7 +37,7 @@
 
         @if (sessions.value(); as list) {
             <ul class="sessions">
-                @for (s of list; track s.id) {
+                @for (s of shownSessions(); track s.id) {
                     <li>
                         <div class="session-info">
                             <span class="session-title">
@@ -54,6 +54,11 @@
                     </li>
                 }
             </ul>
+            @if (list.length > SESSIONS_SHOWN) {
+                <button type="button" class="more-sessions" (click)="showAllSessions.set(!showAllSessions())">
+                    {{ showAllSessions() ? 'Show fewer' : 'Show ' + (list.length - SESSIONS_SHOWN) + ' more' }}
+                </button>
+            }
         } @else if (sessions.error()) {
             <p class="error">Couldn't load sessions.</p>
         } @else {
