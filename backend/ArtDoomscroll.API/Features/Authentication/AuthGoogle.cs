@@ -19,27 +19,59 @@ public static class AuthGoogle
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/auth/google", Handle).AllowAnonymous();
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, HttpContext http, TokenService tokens, IOptions<GoogleOptions> google, IOptions<AdminOptions> admin, CancellationToken ct)
     {
-        var validationErrors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(req.IdToken))
         {
-            validationErrors.Add("idToken", ["Required field"]);
-        }
-        if (validationErrors.Count != 0)
-        {
-            return Results.ValidationProblem(validationErrors);
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["idToken"] = ["Required field"] });
         }
 
+        var outcome = await SignInAsync(req.IdToken, req.Cookie, req.CreateAccount, req.Restore, db, http, tokens,
+            google.Value, admin.Value, ct);
+        switch (outcome)
+        {
+            case Outcome.InvalidToken:
+                return Results.Unauthorized();
+            case Outcome.NoAccount:
+                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "No account",
+                    detail: "There is no account for this Google account yet; sign in with the button to create one.");
+            case Outcome.DeletionScheduled scheduled:
+                return AccountDeletion.Scheduled(scheduled.DeletionAt);
+        }
+
+        var issued = ((Outcome.SignedIn)outcome).Tokens;
+        if (!req.Cookie)
+        {
+            return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, issued.RefreshToken));
+        }
+
+        RefreshCookie.Set(http.Response, issued.RefreshToken, issued.RefreshTokenExpiresAt);
+        return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, null));
+    }
+
+    internal abstract record Outcome
+    {
+        public sealed record SignedIn(AuthTokens Tokens) : Outcome;
+        public sealed record InvalidToken : Outcome;
+        public sealed record NoAccount : Outcome;
+        public sealed record DeletionScheduled(DateTime DeletionAt) : Outcome;
+    }
+
+    // The sign-in itself, shared with AuthGoogleRedirect (iOS): checks the ID token, finds or creates the user and
+    // starts a session (cookie: the site's, else the extension's). The caller sets the refresh cookie.
+    internal static async Task<Outcome> SignInAsync(string idToken, bool cookie, bool createAccount, bool restore,
+        AppDoomscrollDbContext db, HttpContext http, TokenService tokens, GoogleOptions google, AdminOptions admin,
+        CancellationToken ct)
+    {
         GoogleJsonWebSignature.Payload payload;
         try
         {
-            payload = await GoogleJsonWebSignature.ValidateAsync(req.IdToken,
-                new GoogleJsonWebSignature.ValidationSettings { Audience = google.Value.ClientIds });
+            payload = await GoogleJsonWebSignature.ValidateAsync(idToken,
+                new GoogleJsonWebSignature.ValidationSettings { Audience = google.ClientIds });
         }
         catch (InvalidJwtException)
         {
-            return Results.Unauthorized();
+            return new Outcome.InvalidToken();
         }
-        
+
         var (sub, email, name, picture) = (payload.Subject, payload.Email, payload.Name, payload.Picture);
 
         var userLogin = await db.UserLogins
@@ -48,10 +80,9 @@ public static class AuthGoogle
             .FirstOrDefaultAsync(ct);
 
         User user;
-        if (userLogin is null && !req.CreateAccount)
+        if (userLogin is null && !createAccount)
         {
-            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "No account",
-                detail: "There is no account for this Google account yet; sign in with the button to create one.");
+            return new Outcome.NoAccount();
         }
         if (userLogin is null)
         {
@@ -76,7 +107,7 @@ public static class AuthGoogle
             user = userLogin.User;
             if (user.DeletionScheduledAt is { } deletionAt)
             {
-                if (!req.Restore) return AccountDeletion.Scheduled(deletionAt);
+                if (!restore) return new Outcome.DeletionScheduled(deletionAt);
                 user.DeletionScheduledAt = null;
             }
             user.DisplayName = name ?? email;
@@ -85,24 +116,18 @@ public static class AuthGoogle
         }
 
         // The site: the browser's session goes on if it is this user's (see SiteSessionAsync).
-        var session = req.Cookie
+        var session = cookie
             ? await tokens.SiteSessionAsync(user.Id, http.Request, ct)
             : tokens.NewSession(SessionClient.Extension, http.Request);
         var issued = tokens.Issue(user.Id, session);
         await db.SaveChangesAsync(ct);
 
         // The admin is whoever Admin:Email names (docs/duplicates.md, Roles).
-        if (payload.EmailVerified && admin.Value.IsAdminEmail(email) && user.Role != Role.Admin)
+        if (payload.EmailVerified && admin.IsAdminEmail(email) && user.Role != Role.Admin)
         {
             await Roles.MakeAdminAsync(db, user.Id, ct);
         }
 
-        if (!req.Cookie)
-        {
-            return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, issued.RefreshToken));
-        }
-
-        RefreshCookie.Set(http.Response, issued.RefreshToken, issued.RefreshTokenExpiresAt);
-        return Results.Ok(new Response(issued.AccessToken, issued.AccessTokenExpiresAt, null));
+        return new Outcome.SignedIn(issued);
     }
 }
