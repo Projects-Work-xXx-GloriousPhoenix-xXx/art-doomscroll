@@ -197,7 +197,8 @@ The account menu (your avatar, top right) → **Settings**:
   unless you tick "Update statuses and notes that are newer in the file".
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status, from every platform or only the ones you tick under
-  **From** (a merged work loses only its copies there; an artist goes only if all its profiles are there). You
+  **From** (a merged work loses only its copies there; an artist goes only if all its profiles are there).
+  **Select all** ticks every status at once. You
   have 10 seconds to undo.
 - **Support Art Doomscroll:** a donation through monobank (any card, Apple Pay, Google Pay). The same link is in
   the account menu and in the extension's popup.

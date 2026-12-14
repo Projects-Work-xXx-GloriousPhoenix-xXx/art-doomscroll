@@ -186,6 +186,7 @@
             } @else if (clearing()) {
                 <span class="confirm">Removing…</span>
             } @else if (!confirmingClear()) {
+                <button type="button" (click)="toggleAllStatuses()">{{ allStatusesTicked() ? 'Select none' : 'Select all' }}</button>
                 <button type="button" class="danger" [disabled]="!canClear()" (click)="confirmingClear.set(true)">
                     Clear selected…
                 </button>

@@ -260,7 +260,8 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
 - **Clear library:** checkboxes per work status and artist status with their counts, and **From**: the platforms,
   all ticked (sent as none: all, so a new platform is included). The counts come from
   `GET /me/library/clear/counts` for the ticked platforms (every entry, as the clear removes them); none ticked:
-  zeros. "Clear selected…" asks in place ("Remove 7 works and 3 artists from Pixiv? You can undo it for a few
+  zeros. **Select all** ticks every work and artist status (then **Select none**; the platforms stay as they
+  are). "Clear selected…" asks in place ("Remove 7 works and 3 artists from Pixiv? You can undo it for a few
   seconds."). Remove starts a
   10-second countdown ("Removing … in 7 s…" with **Undo**); only then `POST /me/library/clear` is sent, the result
   shown and the counts reloaded. Undo drops it before anything is sent. The selection is copied when Remove is

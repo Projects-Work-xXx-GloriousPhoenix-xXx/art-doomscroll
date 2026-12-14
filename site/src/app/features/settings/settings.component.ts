@@ -276,6 +276,17 @@ export default class SettingsComponent {
         this.resetClear();
     }
 
+    // "Select all" ticks every work and artist status (the platforms stay as they are); "Select none" unticks them.
+    protected readonly allStatusesTicked = computed(() =>
+        this.clearWorks().size === WORK_STATUSES.length && this.clearArtists().size === ARTIST_STATUSES.length);
+
+    protected toggleAllStatuses(): void {
+        const all = !this.allStatusesTicked();
+        this.clearWorks.set(new Set(all ? WORK_STATUSES : []));
+        this.clearArtists.set(new Set(all ? ARTIST_STATUSES : []));
+        this.resetClear();
+    }
+
     protected togglePlatform(platform: Platform): void {
         this.clearPlatforms.update(set => toggled(set, platform));
         this.resetClear();
