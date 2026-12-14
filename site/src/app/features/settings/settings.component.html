@@ -191,6 +191,17 @@
         @if (clearError()) { <p class="error">{{ clearError() }}</p> }
     </section>
 
+    <section class="card support">
+        <h2>Support Art Doomscroll</h2>
+        <p class="muted">
+            Art Doomscroll is free and made by one person. If it is useful to you, a donation helps keep the server
+            running and new platforms coming. It goes through monobank (any card, Apple Pay, Google Pay).
+        </p>
+        <div class="actions">
+            <a class="button support-link" [href]="supportUrl" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">♥ Support</a>
+        </div>
+    </section>
+
     <section class="card danger-zone">
         <h2>Delete account</h2>
         <p class="muted">

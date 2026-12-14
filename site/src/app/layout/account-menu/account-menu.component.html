@@ -31,6 +31,7 @@
                     <a routerLink="/users" (click)="open.set(false)">Users</a>
                 }
                 <a routerLink="/privacy" (click)="open.set(false)">Privacy policy</a>
+                <a class="support" [href]="supportUrl" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" (click)="open.set(false)">♥ Support Art Doomscroll</a>
             </nav>
             <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
         </div>

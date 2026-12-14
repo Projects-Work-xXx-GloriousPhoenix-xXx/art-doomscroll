@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, ArtistStatus, Session, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { AuthService } from '../../core/auth.service';
+import { SUPPORT_URL } from '../../core/support';
 import { describeUserAgent, timeAgo } from '../../shared/user-agent';
 
 interface ClearResult {
@@ -37,6 +38,7 @@ interface ImportResult {
     host: { '(window:beforeunload)': 'warnIfClearPending($event)' },
 })
 export default class SettingsComponent {
+    protected readonly supportUrl = SUPPORT_URL;
     private readonly http = inject(HttpClient);
     private readonly auth = inject(AuthService);
 
