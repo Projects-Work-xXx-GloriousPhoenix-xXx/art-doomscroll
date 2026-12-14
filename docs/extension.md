@@ -23,6 +23,7 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
   **Sign out** (an outlined button, not a grey link: easy to find).
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt**: what I saved there (bookmarks, likes,
   follows, favorites) into the library, with a preview first.
+- **New version**: ↑ on the toolbar icon and a bar at the top of the popup (see [Updates](#updates)).
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
   handoff code from the API and adds it to the URL (`openSite` message, see [site.md](site.md)).
@@ -124,15 +125,34 @@ Production builds are published as GitHub Releases by `.github/workflows/extensi
 
 3. The workflow builds with `npm run zip` and `npm run zip:firefox` (mode `production`: `.env.production`, Render
    API and site), signs the Firefox build at addons.mozilla.org (see [Firefox](#firefox)) and creates the release
-   "Extension 0.2.0" with `art-doomscroll-extension-0.2.0-chrome.zip`, `art-doomscroll-extension-0.2.0-firefox.xpi`
-   and install notes; the rest of the notes is generated from the merged PRs.
+   "Extension 0.2.0" with `art-doomscroll-extension-0.2.0-chrome.zip`, `art-doomscroll-extension-0.2.0-firefox.xpi`,
+   `updates.json` (Firefox's update manifest, see [Updates](#updates)) and install notes; the rest of the notes is
+   generated from the merged PRs.
 
 CI has no `.env` (it is not committed): the workflow copies `.env.example`, and `.env.production` overrides every
 value, the Google client id included.
 
 Install from a release: unzip into a folder you keep, `chrome://extensions` → Developer mode → Load unpacked.
 Update: unzip the new version over the same folder and press Reload (the extension id stays the same, so the
-session and settings survive). In Firefox: open the `.xpi` from the release and confirm; a newer `.xpi` updates it.
+session and settings survive). In Firefox: open the `.xpi` from the release and confirm; then it updates by itself.
+
+### Updates
+
+- **Firefox updates by itself** (from 0.16.0): the manifest's `update_url` is
+  `https://github.com/<repo>/releases/latest/download/updates.json`. The release workflow writes that file after
+  signing (`{ addons: { <id>: { updates: [{ version, update_link }] } } }`, the link to this release's `.xpi`) and
+  attaches it, so `latest` always serves the newest. Firefox checks about once a day and installs it with the
+  session and settings kept. Versions before 0.16.0 have no `update_url`: they update once by hand.
+- **The notice** (`utils/update-check.ts`, both browsers; Chrome cannot update an unpacked extension by itself):
+  when the background starts, at most every 12 hours, it asks `api.github.com/repos/<repo>/releases/latest`
+  (no permission needed: GitHub allows any origin; nothing of the user is sent). A tag `extension-vX.Y.Z` newer than
+  the manifest's version shows ↑ on the toolbar icon (blue badge) and a bar at the top of the popup: "Version X is
+  out", how to update (Firefox: by itself within a day, or the new `.xpi`; Chrome: unzip over the folder, Reload),
+  **Download** (the release page) and × (hidden until the next version, `local:updateDismissed`; the badge goes
+  too). The last answer is kept in `local:updateCheck`; offline or GitHub down: tried again at the next start.
+  To see it in development, in the background's console:
+  `browser.storage.local.set({ updateCheck: { checkedAt: Date.now(), latest: { version: '9.9.9', url: 'https://github.com' } } })`,
+  then reload the extension.
 
 ### Firefox
 

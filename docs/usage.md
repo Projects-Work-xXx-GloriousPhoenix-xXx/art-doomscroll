@@ -12,6 +12,7 @@ Installation is in the [README](../README.md#install).
 - [Notifications](#notifications)
 - [Undo](#undo)
 - [Queue mode](#queue-mode)
+- [Updating the extension](#updating-the-extension)
 - [Extension settings](#extension-settings)
 - [The site](#the-site)
 - [Settings](#settings)
@@ -137,6 +138,12 @@ Everything saved as **⏱ Later** forms a queue, oldest first, one per site (Pix
 
 Press `N` (or **›**) to open the first queued work, decide — `L`, `D`, follow the artist — and press `N` again for
 the next one. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
+
+## Updating the extension
+
+Firefox updates the extension by itself. In Chrome (and Edge, Opera, Brave) a new version shows ↑ on the toolbar
+icon and a bar at the top of the popup: **Download** opens the release; unzip it over the same folder and press
+**Reload** on the extensions page. × hides the bar until the next version.
 
 ## Extension settings
 
