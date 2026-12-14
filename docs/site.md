@@ -139,7 +139,9 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 2. Otherwise it loads Google Identity Services and renders Google's button (`renderButton`). Google draws it;
    sign-in happens in Google's popup or FedCM dialog (Firefox has no FedCM and uses the popup).
    If the browser is signed in to Google, Google shows its personalized variant ("Continue as …" with the account's
-   name and email); the button has a fixed width (300px), so both variants are the same size.
+   name and email); the button has a fixed width (300px), so both variants are the same size. A phone narrower
+   than the card gets less padding (under 480px), and the button takes the card's width if 300px does not fit
+   (Google's minimum is 200px), so the page never scrolls sideways.
    Its container has `color-scheme: light`: the button's iframe is light, and with the site's dark scheme Chrome
    would paint a white backdrop behind it.
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
@@ -321,7 +323,8 @@ Only the button creates an account.
   while it reloads. **R** does the same (see Refresh button details).
 - **Filter:** a **Filter** pill after Group ("Filter: Pixiv · Video" and highlighted while filtering). A click
   opens a panel under it with two rows of pills: Platform (Any, Pixiv, X, Danbooru, ArtStation, DeviantArt) and
-  Kind (Any, Image, Animation, Video); it stays open while choosing, a click outside or Escape closes it. In the URL
+  Kind (Any, Image, Animation, Video); it stays open while choosing, a click outside or Escape closes it. On phones
+  (under 600px) the panel spans the toolbar's width, each row's label above its pills. In the URL
   (`?platform=`, `?type=`), back to page 1 on a change; combined with the tab, the search, the artist and the
   grouping (`platform` / `mediaType` on `GET /works`, `/works/similar` and `/me/stats`, so the tab counts follow it).
   Nothing matching: "No works match the filter. Show all".
@@ -329,7 +332,8 @@ Only the button creates an account.
   Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
   added), Changed (day of the last status change: when liked, on the Liked tab), Artist, Platform (a merged work
   under its main source's; hints in the tooltips).
-  A choice, a click outside or Escape slides them back.
+  A choice, a click outside or Escape slides them back. On phones (under 600px) they open instead in a panel under
+  the pill spanning the toolbar, like Filter's.
   - In `?group=` (so reload and Back keep it); without it, the last choice in this browser (`localStorage`
     `library.group`), else None. Changing it goes back to page 1.
   - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`); paging is
@@ -524,7 +528,7 @@ desktop layout.
 - **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line.
   Page padding drops from 24px to 12px.
 - **Toolbar (Library, Artists):** the tabs, refresh and search flow as one wrapping row (`display: contents` on
-  `.tabs` and `.toolbar-end`): refresh follows the last tab (Group, with its options when open), and the search box
+  `.tabs` and `.toolbar-end`): refresh follows the last tab (then Group, Filter, Select), and the search box
   takes a line of its own at full width (`app-search-box` sets its width on the host, 260px by default).
 - **Library:** tiles from 140px instead of 170px, so two fit side by side; smaller gaps and group padding. Both come
   from `--tile-min` and `--group-gap` on the component's host, which `LibraryComponent` also reads to count the

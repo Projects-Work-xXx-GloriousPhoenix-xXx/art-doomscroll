@@ -8,6 +8,11 @@
 }
 
 .sign-in {
+    box-sizing: border-box;
+    // A grid item is at least as wide as its content (the 300px button) unless min-width is 0: without it the card
+    // would push past a narrow screen instead of letting the button shrink.
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -20,7 +25,7 @@
 }
 .logo { display: block; }
 h1 { margin: 0; font-size: 24px; }
-p { margin: 0; color: #aaa; }
+p { margin: 0; color: #aaa; overflow-wrap: anywhere; }
 .error { color: #f87171; }
 .notice { color: #fbbf24; }
 .restore {
@@ -53,6 +58,15 @@ p { margin: 0; color: #aaa; }
 // The height is reserved so the card does not jump when the button appears.
 .google-button {
     color-scheme: light;
+    width: 300px;
+    max-width: 100%;
     min-height: 44px;
     margin-top: 8px;
+}
+
+// Phones: less padding around and inside the card, so it and the 300px button fit a 360px screen without
+// scrolling sideways (narrower still: the button takes the card's width, see renderButton).
+@media (max-width: 480px) {
+    :host { padding: 16px 12px; }
+    .sign-in { width: 100%; padding: 24px 16px; }
 }

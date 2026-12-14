@@ -61,10 +61,30 @@
 }
 .open .group-options { max-width: 420px; margin-left: 6px; opacity: 1; }
 .tabs .group-options button { white-space: nowrap; }
-// Phones: no room to the right of Group; the options wrap onto a line of their own under it.
+// Phones: no room to the right of Group; the options open in a panel under it like Filter's (see below).
 @media (max-width: 600px) {
-    .group-menu-wrap { flex-wrap: wrap; row-gap: 6px; max-width: 100%; }
-    .open .group-options { max-width: 100%; margin-left: 0; }
+    // align-items: the panel's static position (top: auto) follows the wrap's alignment; centered, it would ride up.
+    .group-menu-wrap { position: static; align-items: flex-start; }
+    .group-options {
+        position: absolute;
+        top: auto;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        flex-wrap: wrap;
+        max-width: none;
+        margin-top: 41px;
+        padding: 10px 12px;
+        box-sizing: border-box;
+        border: 1px solid #333;
+        border-radius: 10px;
+        background: #1c1c1c;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+        overflow: visible;
+        visibility: hidden;
+        transition: opacity 0.15s ease, visibility 0.15s;
+    }
+    .open .group-options { max-width: none; margin-left: 0; visibility: visible; }
 }
 
 // Groups as framed boxes on one page-wide grid: --cols columns (from the width, LibraryComponent.columns), a group
@@ -289,5 +309,16 @@ button.group-title:hover { text-decoration: underline; }
 .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .filter-row-label { width: 64px; color: #888; font-size: 13px; }
 .tabs .filter-options button { white-space: nowrap; }
+// Phones: under the Filter pill there is no room for the panel to grow to the right. It hangs from the toolbar
+// instead (edge to edge; .tabs is display: contents there), each row's label on a line of its own above its pills.
+// Group's panel hangs from the toolbar the same way.
+@media (max-width: 600px) {
+    .toolbar { position: relative; }
+    .filter-menu-wrap { position: static; }
+    // top: auto keeps the panel at the pill's own height (its static position) rather than under the whole toolbar;
+    // the margin is the pill's height (35px) plus the usual 6px gap.
+    .filter-options { top: auto; left: 0; right: 0; width: auto; max-width: none; margin-top: 41px; box-sizing: border-box; }
+    .filter-row-label { width: 100%; }
+}
 .state .link { padding: 0; border: none; background: none; color: #8ab4f8; font: inherit; cursor: pointer; }
 .state .link:hover { text-decoration: underline; }
