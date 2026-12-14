@@ -86,7 +86,9 @@ Keep it only in Render (and a password manager); never in the repository or `app
 ### 5. Google
 
 Google Cloud Console → Credentials → the **site's** OAuth client → Authorized JavaScript origins: add
-`https://art-doomscroll.onrender.com`. The extension's client needs nothing (its redirect is `*.chromiumapp.org`).
+`https://art-doomscroll.onrender.com`. Authorized redirect URIs (redirect sign-in on iPhone and iPad, see
+[api.md](api.md)): `https://art-doomscroll.onrender.com/api/auth/google/redirect`, and for development
+`http://localhost:5256/api/auth/google/redirect` (the API's port, not the site's: Google posts to the API). The extension's client needs nothing (its redirect is `*.chromiumapp.org`).
 Changes take a few minutes.
 
 **Publishing (Production).** In Testing mode only the app's test users can sign in. Production needs, on the

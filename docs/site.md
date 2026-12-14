@@ -147,6 +147,16 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
    is stored, `GET /me` fills `user` → `/library`.
 
+**iPhone and iPad: redirect sign-in.** Safari's tracking prevention (every browser on iOS is Safari underneath)
+breaks Google's popup: a blank page that never returns. There (`useRedirectSignIn()`: the user agent says iPhone,
+iPad or iPod, or Macintosh with a touch screen, which is an iPad asking for the desktop site; or `?redirect=1`
+anywhere, to try it on a computer) the button is initialized with `ux_mode: 'redirect'` and `login_uri`
+`<apiUrl>/auth/google/redirect`: the page goes to Google, Google posts the ID token to the API, and the API sets the
+session cookie and redirects to `/library`, where `ensureSession()` refreshes as after a reload
+([api.md](api.md), Redirect sign-in). No automatic sign-in there, only the button. Coming back with
+`?signInError=1` the page says "Couldn't sign in"; with `?deletionScheduled=<date>` it shows the restore offer, and
+**Restore account** calls `POST /auth/google/restore` (`restoreAfterRedirect()`). The query is then dropped.
+
 **Automatic sign-in.** Besides the button the page calls `google.accounts.id.prompt()` with `auto_select: true`
 (through FedCM, `use_fedcm_for_prompt`):
 
