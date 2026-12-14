@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#232323"/>
+      <stop offset="1" stop-color="#141414"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="card"><rect x="28" y="30" width="70" height="82" rx="10"/></clipPath>
+    <!-- A small feed card: picture, sun, landscape. -->
+    <g id="mini">
+      <rect width="120" height="140" rx="16" fill="#2c2c2c"/>
+      <path d="M0 112l34-30 24 18 22-16 40 34v6a16 16 0 0 1-16 16H16A16 16 0 0 1 0 124z" fill="#3a3a3a"/>
+      <circle cx="34" cy="40" r="12" fill="#3a3a3a"/>
+    </g>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- The feed scrolling past, faint, around the edges. -->
+  <use href="#mini" transform="translate(70 120) rotate(-10)"/>
+  <use href="#mini" transform="translate(830 90) rotate(8)"/>
+  <use href="#mini" transform="translate(60 760) rotate(7)"/>
+  <use href="#mini" transform="translate(840 780) rotate(-9)"/>
+  <use href="#mini" transform="translate(40 440) rotate(-4) scale(0.8)"/>
+  <use href="#mini" transform="translate(900 450) rotate(5) scale(0.8)"/>
+  <circle cx="512" cy="512" r="380" fill="url(#glow)"/>
+  <!-- The app icon (icon.svg) without its tile. -->
+  <g transform="translate(512 512) scale(5.6) translate(-68 -64)">
+    <rect x="34" y="18" width="64" height="76" rx="10" fill="#3a3a3a" transform="rotate(-8 66 56)"/>
+    <rect x="28" y="30" width="70" height="82" rx="10" fill="#f2f2f2"/>
+    <g clip-path="url(#card)">
+      <path d="M28 96l20-20 14 11 12-9 24 22v12H28z" fill="#3b82f6"/>
+      <path d="M28 104l26-14 18 8 26-10v24H28z" fill="#2563eb"/>
+    </g>
+    <circle cx="48" cy="52" r="8" fill="#f5b301"/>
+    <circle cx="94" cy="34" r="19" fill="#ff4d6d" stroke="#1d1d1d" stroke-width="4"/>
+    <path d="M94 44c-6-4-10-7.5-10-12a5 5 0 0 1 10-2.4 5 5 0 0 1 10 2.4c0 4.5-4 8-10 12z" fill="#fff"/>
+  </g>
+</svg>

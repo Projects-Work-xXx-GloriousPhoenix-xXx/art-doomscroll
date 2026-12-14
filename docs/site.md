@@ -68,7 +68,7 @@ src/app/
 ├── core/              auth: service, interceptor, guard, Google Identity Services loader
 ├── layout/
 │   ├── shell/         top bar (navigation, account menu) around the pages
-│   └── account-menu/  avatar button with the account panel: Settings, Privacy policy, Sign out
+│   └── account-menu/  avatar button with the account panel: Settings, Privacy policy, Support, Sign out
 ├── features/
 │   ├── sign-in/       Google sign-in button
 │   ├── privacy/       privacy policy (public)
@@ -199,7 +199,8 @@ For requests to `environment.apiUrl` (others pass untouched, so the token never 
 
 In the account menu (top right, `layout/account-menu/`): the avatar (the name's first letter if there is none or it
 fails to load) opens a panel with the name, the email (both middle-truncated), the role if not User, links to
-Settings, Users (the admin) and the privacy policy, and Sign out. The panel closes on a click outside it, on Esc (focus goes back to the avatar), on a link and
+Settings, Users (the admin), the privacy policy and **♥ Support Art Doomscroll** (the donation jar, `SUPPORT_URL` in
+`core/support.ts`, a new tab with no Referer: the jar's page sends it to monobank, which fails on a localhost one), and Sign out. The panel closes on a click outside it, on Esc (focus goes back to the avatar), on a link and
 on Sign out.
 
 Sign out clears the session, `POST /auth/logout` (revokes the token and clears the cookie), then `/sign-in`, even if
@@ -233,6 +234,8 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
 `/settings` (account menu → Settings), API side in [api.md](api.md) (Account data):
 
 - **Account:** name, email, member since, a link to the privacy policy.
+- **Support Art Doomscroll:** a few words and a **♥ Support** button to the donation jar on monobank
+  (`core/support.ts`, a new tab), above Delete account.
 - **Sessions:** `GET /me/sessions` as rows "Site · Chrome on Windows" (client and `describeUserAgent` from
   `shared/user-agent.ts`), signed-in date and last activity (`timeAgo`; "now" for this device, marked "This device").
   Sign out on another row → `DELETE /me/sessions/{id}`; on this device it is the normal Sign out. "Sign out of all

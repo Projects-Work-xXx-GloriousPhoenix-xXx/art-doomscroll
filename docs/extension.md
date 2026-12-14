@@ -18,7 +18,8 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; whole up to 9999, then
   four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the row goes away
   if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation, From DeviantArt; a new
-  platform is one more entry in `IMPORT_SOURCES`), and a footer with the email and
+  platform is one more entry in `IMPORT_SOURCES`), a quiet **♥ Support Art Doomscroll** link under it (the donation
+  jar, `SUPPORT_URL` in `utils/site.ts`, the same as the site's; a new tab), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt**: what I saved there (bookmarks, likes,
   follows, favorites) into the library, with a preview first.

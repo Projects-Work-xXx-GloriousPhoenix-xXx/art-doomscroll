@@ -19,5 +19,4 @@ What is planned, roughly in order. Done features are described in the other docs
 ## Later
 
 - **Store listings:** Chrome Web Store, Opera Add-ons, a public AMO listing (Firefox is signed unlisted now).
-- **A button to support the author** (a donation link): where to put it (the site, the popup) is open.
 - **Notes on works** (artists have them): not sure they are needed; where to show them in the grid is open too.
