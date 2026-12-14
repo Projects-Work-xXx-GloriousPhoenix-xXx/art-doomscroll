@@ -319,6 +319,12 @@ Only the button creates an account.
 - **Refresh button** (next to the search): `reload()` of the list and the tab counts with the same filters and page,
   for changes made in the extension while the tab was open; also the retry after an error. The list stays on screen
   while it reloads. **R** does the same (see Refresh button details).
+- **Filter:** a **Filter** pill after Group ("Filter: Pixiv · Video" and highlighted while filtering). A click
+  opens a panel under it with two rows of pills: Platform (Any, Pixiv, X, Danbooru, ArtStation, DeviantArt) and
+  Kind (Any, Image, Animation, Video); it stays open while choosing, a click outside or Escape closes it. In the URL
+  (`?platform=`, `?type=`), back to page 1 on a change; combined with the tab, the search, the artist and the
+  grouping (`platform` / `mediaType` on `GET /works`, `/works/similar` and `/me/stats`, so the tab counts follow it).
+  Nothing matching: "No works match the filter. Show all".
 - **Grouping** (`features/library/grouping.ts`): a **Group** pill next to the tabs (styled like them; "Group:
   Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
   added), Changed (day of the last status change: when liked, on the Liked tab), Artist, Platform (a merged work

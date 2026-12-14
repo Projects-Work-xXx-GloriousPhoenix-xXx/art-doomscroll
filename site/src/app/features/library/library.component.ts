@@ -3,7 +3,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { MergeResult, Page, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { MEDIA_TYPES, MediaType, MergeResult, PLATFORMS, Page, Platform, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { MergeDialogComponent } from '../../shared/merge-dialog/merge-dialog.component';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
@@ -102,6 +102,20 @@ export default class LibraryComponent {
     // ?group=added|changed|artist|platform|none; without it, the last choice in this browser (localStorage), else none.
     readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
 
+    // ?platform=Pixiv&type=Video: the Filter menu; one platform and one kind at most, combined with the rest.
+    readonly platform = input(null, { transform: (v: string | undefined) => (PLATFORMS.includes(v as Platform) ? (v as Platform) : null) });
+    readonly mediaType = input(null, { alias: 'type', transform: (v: string | undefined) => (MEDIA_TYPES.includes(v as MediaType) ? (v as MediaType) : null) });
+    protected readonly platforms = PLATFORMS;
+    protected readonly mediaTypes = MEDIA_TYPES;
+    protected readonly filterMenuOpen = signal(false);
+    protected readonly filtered = computed(() => !!this.platform() || !!this.mediaType());
+    protected readonly filterLabel = computed(() => [this.platform(), this.mediaType()].filter(Boolean).join(' · '));
+    // The filter as API parameters (GET /works, /works/similar, /me/stats).
+    private readonly filterParams = computed(() => ({
+        ...(this.platform() ? { platform: this.platform()! } : {}),
+        ...(this.mediaType() ? { mediaType: this.mediaType()! } : {}),
+    }));
+
     protected readonly groupings = GROUPINGS;
     protected readonly min = Math.min;
     protected readonly groupMenuOpen = signal(false);
@@ -129,6 +143,7 @@ export default class LibraryComponent {
                 ...(this.status() ? { status: this.status()! } : {}),
                 ...(search.length > 0 ? { search } : {}),
                 ...(this.artist() ? { artistId: this.artist()! } : {}),
+                ...this.filterParams(),
             },
         };
     });
@@ -147,6 +162,7 @@ export default class LibraryComponent {
                 ...(this.status() ? { status: this.status()! } : {}),
                 ...(search.length > 0 ? { search } : {}),
                 ...(this.artist() ? { artistId: this.artist()! } : {}),
+                ...this.filterParams(),
             },
         };
     });
@@ -182,11 +198,13 @@ export default class LibraryComponent {
                 search,
                 ...(this.status() ? { status: this.status()! } : {}),
                 ...(this.artist() ? { artistId: this.artist()! } : {}),
+                ...this.filterParams(),
             },
         };
     });
 
-    protected readonly stats = httpResource<Stats>(() => `${environment.apiUrl}/me/stats`);
+    // The tab counts follow the filter (not the search or the artist).
+    protected readonly stats = httpResource<Stats>(() => ({ url: `${environment.apiUrl}/me/stats`, params: this.filterParams() }));
 
     protected count(status: WorkStatus | null): number | null {
         const stats = this.stats.value();
@@ -202,6 +220,10 @@ export default class LibraryComponent {
         }
         if (event.key === 'Escape' && this.groupMenuOpen()) {
             this.groupMenuOpen.set(false);
+            return;
+        }
+        if (event.key === 'Escape' && this.filterMenuOpen()) {
+            this.filterMenuOpen.set(false);
             return;
         }
         if (event.key === 'Escape' && this.selection.active()) {
@@ -414,11 +436,24 @@ export default class LibraryComponent {
         if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((w) => w.id !== id));
     }
 
-    // A click outside the Group menu closes it.
+    // A click outside the Group or Filter menu closes it.
     protected onDocumentClick(event: MouseEvent): void {
-        if (this.groupMenuOpen() && !(event.target as Element | null)?.closest('.group-menu-wrap')) {
-            this.groupMenuOpen.set(false);
-        }
+        const target = event.target as Element | null;
+        if (this.groupMenuOpen() && !target?.closest('.group-menu-wrap')) this.groupMenuOpen.set(false);
+        if (this.filterMenuOpen() && !target?.closest('.filter-menu-wrap')) this.filterMenuOpen.set(false);
+    }
+
+    // The menu stays open, so both can be set in a row.
+    protected setPlatform(platform: Platform | null): void {
+        this.navigate({ platform, page: null });
+    }
+
+    protected setMediaType(type: MediaType | null): void {
+        this.navigate({ type, page: null });
+    }
+
+    protected clearFilter(): void {
+        this.navigate({ platform: null, type: null, page: null });
     }
 
     protected setGroup(group: Grouping): void {

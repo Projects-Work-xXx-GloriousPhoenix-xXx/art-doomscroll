@@ -50,7 +50,8 @@ public static class ListWorks
         Platform? Platform = null,
         Guid? ArtistId = null,
         string[]? Search = null,
-        WorkSort Sort = WorkSort.Newest);
+        WorkSort Sort = WorkSort.Newest,
+        MediaType? MediaType = null);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/works", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q,
@@ -59,7 +60,7 @@ public static class ListWorks
         var page = Math.Max(q.Page, 1);
         var pageSize = Math.Clamp(q.PageSize, 1, 100);
 
-        var matching = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId);
+        var matching = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId, q.MediaType);
         matching = WhereSearch(matching, SqlLike.ContainsPatterns(q.Search));
         var query = Groups(db, currentUser.UserId, matching);
 
@@ -103,7 +104,7 @@ public static class ListWorks
 
     // My works, narrowed by the tab (status), platform and artist filters.
     internal static IQueryable<UserWork> Filter(AppDoomscrollDbContext db, Guid userId,
-        WorkStatus? status, Platform? platform, Guid? artistId)
+        WorkStatus? status, Platform? platform, Guid? artistId, MediaType? mediaType = null)
     {
         var query = db.UserWorks
             .AsNoTracking()
@@ -117,6 +118,11 @@ public static class ListWorks
         if (platform is not null)
         {
             query = query.Where(uw => uw.Work.Platform == platform);
+        }
+
+        if (mediaType is not null)
+        {
+            query = query.Where(uw => uw.Work.MediaType == mediaType);
         }
 
         if (artistId is not null)

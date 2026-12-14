@@ -42,6 +42,37 @@
                 }
             </div>
         </div>
+        <div class="filter-menu-wrap">
+            <button
+                type="button"
+                class="filter-button"
+                [class.active]="filtered()"
+                [attr.aria-expanded]="filterMenuOpen()"
+                aria-controls="filter-options"
+                title="Show only one platform or one kind of work"
+                (click)="filterMenuOpen.set(!filterMenuOpen())"
+            >
+                Filter@if (filtered()) {<span class="filter-current">: {{ filterLabel() }}</span>}
+            </button>
+            @if (filterMenuOpen()) {
+                <div id="filter-options" class="filter-options">
+                    <div class="filter-row" role="radiogroup" aria-label="Platform">
+                        <span class="filter-row-label">Platform</span>
+                        <button type="button" role="radio" [attr.aria-checked]="!platform()" [class.active]="!platform()" (click)="setPlatform(null)">Any</button>
+                        @for (p of platforms; track p) {
+                            <button type="button" role="radio" [attr.aria-checked]="platform() === p" [class.active]="platform() === p" (click)="setPlatform(p)">{{ p }}</button>
+                        }
+                    </div>
+                    <div class="filter-row" role="radiogroup" aria-label="Kind">
+                        <span class="filter-row-label">Kind</span>
+                        <button type="button" role="radio" [attr.aria-checked]="!mediaType()" [class.active]="!mediaType()" (click)="setMediaType(null)">Any</button>
+                        @for (t of mediaTypes; track t) {
+                            <button type="button" role="radio" [attr.aria-checked]="mediaType() === t" [class.active]="mediaType() === t" (click)="setMediaType(t)">{{ t }}</button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
     </div>
     <div class="toolbar-end">
         <button type="button" class="select-button" [class.active]="selection.active()" [attr.aria-pressed]="selection.active()" title="Select works to change or remove many at once" (click)="selection.active() ? selection.stop() : startSelecting()">Select</button>
@@ -97,7 +128,9 @@
     <p class="state">Couldn't load your library. Try the refresh button.</p>
 } @else if (shown(); as result) {
     @if (result.items.length === 0) {
-        @if (!q()) {
+        @if (!q() && filtered()) {
+            <p class="state">No works match the filter. <button type="button" class="link" (click)="clearFilter()">Show all</button></p>
+        } @else if (!q()) {
             <p class="state">No works here yet.</p>
         } @else if (similar.value()?.length) {
             <div class="similar-head">

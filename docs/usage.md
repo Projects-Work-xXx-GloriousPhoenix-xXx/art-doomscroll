@@ -159,7 +159,8 @@ in there (or within a few minutes, or when you open the settings). The last chan
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
   pages. A tile opens the work on Pixiv, X, Danbooru, ArtStation or DeviantArt; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
   8 seconds to undo a removal (**Undo** or `Ctrl+Z`). **Group** splits the pages by the day added, the day of
-  the last change (when you liked it), by artist or by platform; the choice is remembered. **Select** lets you pick many tiles
+  the last change (when you liked it), by artist or by platform; the choice is remembered. **Filter** shows only one platform and/or one kind (pictures,
+  animations, videos); the tab counts follow it. **Select** lets you pick many tiles
   (click, `Shift`+click for a range, or **Select page**) and like, queue, dislike or remove them at once; the picks
   stay while you change pages, tabs or search. `Esc` or **Done** leaves it.
 - **Duplicates:** saved the same work twice (on Pixiv and on X)? **⧉** on its tile, then click the other copy (search

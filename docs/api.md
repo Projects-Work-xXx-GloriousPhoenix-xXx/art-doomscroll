@@ -35,7 +35,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
-├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?artistId, ?search, ?sort),
+├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?mediaType, ?artistId, ?search, ?sort),
 │                                                           a merged work once, with sources (main first) and conflict
 ├── GET    /works/find?url=                      [done]     my work by its Pixiv, X, Danbooru, ArtStation or DeviantArt link (Report duplicate); 400 not such a link,
 │                                                           404 not in my library
@@ -68,7 +68,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 
 /me
 ├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt, role
-├── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none)
+├── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none);
+│                                                           ?platform / ?mediaType: the work counts as GET /works shows them with that filter
 ├── GET    /me/stats/overview                    [done]     works added per local day by status, top 10 artists, platforms (?tzOffset)
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
@@ -194,7 +195,10 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
     tokens already issued live up to 15 minutes and still see the library until they expire.
 - Re-saving an existing artist or work never resets its status; status changes only when `status` is passed explicitly.
 - `POST` returns `201 Created` for a new entry in the user's library, `200 OK` if it was already there.
-- List filters are optional and combined with AND; no filter means no restriction.
+- List filters are optional and combined with AND; no filter means no restriction. `GET /works` and `/works/similar`
+  take `platform` (`Pixiv`, `X`, `Danbooru`, `ArtStation`, `DeviantArt`) and `mediaType` (`Image`, `Animation`,
+  `Video`); a merged work matches when any of its sources does. `GET /me/stats?platform=&mediaType=` then counts the
+  works per status the same way (a merged work once; the artist counts stay whole), for the Library's tabs.
 - `GET /works?sort=`: `Newest` (default) or `Oldest` by the date added to my library (the extension's queue mode uses
   `Oldest`, first in, first out); `Updated`, last status change first (`updatedAt`); `Artist`, by artist name (then
   artist id, so namesakes stay apart), newest first within an artist; `Platform`, by the work's platform (a merged
