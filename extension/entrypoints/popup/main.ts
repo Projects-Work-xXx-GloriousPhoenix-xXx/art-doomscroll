@@ -2,6 +2,7 @@ import './style.css';
 import { sendMessage, type LibraryStats } from '@/utils/messaging';
 import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
 import { SUPPORT_URL, libraryUrl } from '@/utils/site';
+import { availableUpdate, dismissUpdate, type AvailableUpdate } from '@/utils/update-check';
 
 type View = { kind: 'loading' } | AuthState;
 
@@ -9,6 +10,36 @@ const app = document.querySelector<HTMLElement>('#app')!;
 // The header's right end (the avatar) and the footer (email, Sign out): shown only when signed in.
 const avatarSlot = document.querySelector<HTMLElement>('#avatar')!;
 const footer = document.querySelector<HTMLElement>('#footer')!;
+
+// A newer version on GitHub: a bar above everything, whether signed in or not.
+void availableUpdate().then((update) => { if (update) showUpdate(update); });
+
+function showUpdate(update: AvailableUpdate): void {
+    const bar = document.querySelector<HTMLElement>('#update')!;
+    const firefox = navigator.userAgent.includes('Firefox/');
+    const title = text('strong', `Version ${update.version} is out`);
+    const how = text('span', firefox
+        ? 'Firefox installs it by itself within a day, or open the new .xpi now.'
+        : 'Unzip it over the same folder, then press Reload on the extensions page.', 'muted');
+    const download = button('Download', () => {
+        void browser.tabs.create({ url: update.url });
+        window.close();
+    });
+    download.className = 'primary small';
+    download.title = 'Open the release on GitHub';
+    const close = button('×', () => {
+        void dismissUpdate(update.version);
+        bar.hidden = true;
+    });
+    close.className = 'icon-button close';
+    close.title = 'Hide until the next version';
+    close.setAttribute('aria-label', 'Hide');
+    const words = document.createElement('div');
+    words.className = 'update-text';
+    words.append(title, how);
+    bar.replaceChildren(words, download, close);
+    bar.hidden = false;
+}
 
 document.querySelector('#settings')!.addEventListener('click', () => {
     void browser.runtime.openOptionsPage();

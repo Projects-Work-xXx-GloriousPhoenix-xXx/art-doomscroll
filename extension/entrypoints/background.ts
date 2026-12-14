@@ -6,6 +6,7 @@ import { isSiteUrl } from '@/utils/site';
 import { ApiError } from '@/utils/errors';
 import { settingsDirtyItem } from '@/utils/settings';
 import { pushSettings, syncSettings } from '@/utils/settings-sync';
+import { checkForUpdate } from '@/utils/update-check';
 
 // How long "Open library" waits for a handoff code. A sleeping server (Render's free plan) takes about a minute to
 // wake up: rather than a click that does nothing for that long, the site opens without the code and signs in as
@@ -176,6 +177,8 @@ export default defineBackground(() => {
     // The extension's settings with the account: read now (at most every few minutes), and a change on the options
     // page sent a moment later (several clicks in a row go as one).
     void syncSettings().catch(warnSync);
+    // A new version of the extension (utils/update-check.ts): the dot on the icon.
+    void checkForUpdate();
     let pushTimer: ReturnType<typeof setTimeout> | undefined;
     settingsDirtyItem.watch((dirty) => {
         if (!dirty) return;
