@@ -101,6 +101,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 
 /auth                                                       anonymous; all other endpoints require a token
 ├── POST   /auth/google                          [done]     sign in with a Google ID token, issue tokens (creates the user on first sign-in)
+├── POST   /auth/google/redirect                 [done]     Google's redirect-mode form post (iPhone, iPad): session cookie, 303 to the site
+├── POST   /auth/google/restore                  [done]     restore an account scheduled for deletion after a redirect sign-in (ID token from a cookie)
 ├── POST   /auth/refresh                         [done]     exchange a refresh token for a new pair (rotation)
 ├── POST   /auth/logout                          [done]     revoke a refresh token, always 204
 ├── POST   /auth/handoff                         [done]     bearer token required: one-time code to sign the site in as me (extension → site)
@@ -230,6 +232,17 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   sign-ins (the extension's silent one, the site's auto-select) send it, so a deleted account is created again only
   by a click on a sign-in button.
   Name, email and avatar are refreshed from Google on every sign-in.
+- **Redirect sign-in** (`AuthGoogleRedirect.cs`; the site uses it on iPhone and iPad, where Safari's tracking
+  prevention breaks Google's popup). Google posts a form to `POST /auth/google/redirect` with `credential` (the ID
+  token) and `g_csrf_token`, which must equal the `g_csrf_token` cookie Google's script set on the site (its
+  double-submit check: another site cannot post someone else's token). It signs in as `/auth/google` with
+  `cookie: true` (creating the account) and answers `303`: signed in → the refresh cookie and `/library`; scheduled
+  for deletion → the ID token in `ad_restore` (HttpOnly, SameSite=Strict, path `/api/auth/google`, 10 minutes) and
+  `/sign-in?deletionScheduled=<date>`; anything else → `/sign-in?signInError=1`. Redirects go to the first of
+  `Cors:Origins` (development: `ng serve` on another port), else to this origin. `POST /auth/google/restore` (no
+  body) takes the token from `ad_restore`, deletes the cookie and restores as `restore: true` does; `401` without it
+  or when the token expired. Google needs the address in the site client's Authorized redirect URIs
+  ([deployment.md](deployment.md#5-google)).
 - **Account deletion** (`Auth/AccountDeletion.cs`, migration `AddAccountDeletion`). `DELETE /me` only schedules it,
   30 days ahead (`GracePeriod`). Meanwhile:
   - `POST /auth/google` for that account (automatic or not) → `403 { title: "Account scheduled for deletion",

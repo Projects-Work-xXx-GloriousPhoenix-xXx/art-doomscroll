@@ -197,6 +197,7 @@ ListConflicts.Map(api);
 LookupLibrary.Map(api);
 
 AuthGoogle.Map(api);
+AuthGoogleRedirect.Map(api);
 RefreshSession.Map(api);
 Logout.Map(api);
 AuthHandoff.Map(api);
