@@ -332,7 +332,8 @@ Only the button creates an account.
   Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
   added), Changed (day of the last status change: when liked, on the Liked tab), Artist, Platform (a merged work
   under its main source's; hints in the tooltips).
-  A choice, a click outside or Escape slides them back.
+  A choice, a click outside or Escape slides them back. On phones (under 600px) they open instead in a panel under
+  the pill spanning the toolbar, like Filter's.
   - In `?group=` (so reload and Back keep it); without it, the last choice in this browser (`localStorage`
     `library.group`), else None. Changing it goes back to page 1.
   - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`); paging is
@@ -527,7 +528,7 @@ desktop layout.
 - **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line.
   Page padding drops from 24px to 12px.
 - **Toolbar (Library, Artists):** the tabs, refresh and search flow as one wrapping row (`display: contents` on
-  `.tabs` and `.toolbar-end`): refresh follows the last tab (Group, with its options when open), and the search box
+  `.tabs` and `.toolbar-end`): refresh follows the last tab (then Group, Filter, Select), and the search box
   takes a line of its own at full width (`app-search-box` sets its width on the host, 260px by default).
 - **Library:** tiles from 140px instead of 170px, so two fit side by side; smaller gaps and group padding. Both come
   from `--tile-min` and `--group-gap` on the component's host, which `LibraryComponent` also reads to count the
