@@ -131,6 +131,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   lists return one item per group, the main's, with `sources` (works: `id`, `platform`, `externalId`, `url`,
   `mediaType`, `status`, `publishedAt`; artists: `id`, `displayName`, `status`; the main first) and `conflict`
   (the statuses differ). A status change applies to the whole group. Migration `AddLibraryGroups`.
+- **Plain text.** Titles, handles and display names are stored as people read them: `POST /works`, the artist
+  profiles it creates or updates and `POST /me/import` decode HTML entities (`Tea &amp; Cake` → `Tea & Cake`,
+  `&#39;` → `'`; twice, for text escaped twice on the way) and trim them; blank is `null` (`Shared/PlainText.cs`).
 - **Publish date.** `POST /works` takes `publishedAt` optionally (when the work was posted on the platform); it is
   kept once known and picks the main of a merged work.
 - **Media type.** A work has `mediaType`: `Image` (default), `Animation` (Pixiv's ugoira, a GIF) or `Video`.

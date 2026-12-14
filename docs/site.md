@@ -139,7 +139,9 @@ API requests ───── authInterceptor ── Authorization: Bearer <acces
 2. Otherwise it loads Google Identity Services and renders Google's button (`renderButton`). Google draws it;
    sign-in happens in Google's popup or FedCM dialog (Firefox has no FedCM and uses the popup).
    If the browser is signed in to Google, Google shows its personalized variant ("Continue as …" with the account's
-   name and email); the button has a fixed width (300px), so both variants are the same size.
+   name and email); the button has a fixed width (300px), so both variants are the same size. A phone narrower
+   than the card gets less padding (under 480px), and the button takes the card's width if 300px does not fit
+   (Google's minimum is 200px), so the page never scrolls sideways.
    Its container has `color-scheme: light`: the button's iframe is light, and with the site's dark scheme Chrome
    would paint a white backdrop behind it.
 3. The callback gets the ID token (`credential`) → `POST /auth/google { idToken, cookie: true }` → the access token
