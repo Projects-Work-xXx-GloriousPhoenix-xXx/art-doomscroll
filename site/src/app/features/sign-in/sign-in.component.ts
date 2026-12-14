@@ -55,8 +55,9 @@ export default class SignInComponent implements AfterViewInit {
             text: 'signin_with',
             type: 'standard',
             // Fixed width: the plain button and the personalized one ("Continue as …" with the last account, two
-            // lines) are the same size, and long names and emails are cut by Google inside it.
-            width: 300,
+            // lines) are the same size, and long names and emails are cut by Google inside it. On a narrow phone:
+            // what the card has room for (Google's minimum is 200), so the page does not scroll sideways.
+            width: Math.max(200, Math.min(300, Math.floor(this.button().nativeElement.clientWidth) || 300)),
             logo_alignment: 'left',
         });
 
