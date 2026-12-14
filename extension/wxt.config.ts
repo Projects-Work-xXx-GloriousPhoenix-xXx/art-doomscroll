@@ -57,7 +57,7 @@ const CHROME_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2ULZwIfqoSUHDrr/
 //   Google account (name, email) and sign-in tokens go to our API, and so do the Pixiv, X, Danbooru, ArtStation and DeviantArt works and artists
 //   the user saves (titles, links, thumbnails, posting dates); the open work's link and thumbnail for lookups
 //   (Confirm Duplicates), not stored; Import from Pixiv / X / Danbooru / ArtStation / DeviantArt sends the bookmarks, likes,
-//   follows and favorites read there.
+//   follows and favorites read there; signed in, the extension's settings (hotkeys, queue order, Undo time).
 function firefoxManifest() {
     return {
         browser_specific_settings: {

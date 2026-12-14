@@ -1,6 +1,7 @@
 import './style.css';
 import { storage } from 'wxt/utils/storage';
 import { QUEUE_CACHE_KEY } from '@/utils/queue';
+import { sendMessage } from '@/utils/messaging';
 import {
     DEFAULT_SETTINGS, HOTKEY_ACTIONS, UNDO_CHOICES, isAllowedKey, keyLabel, loadSettings, sameKey, saveSettings,
     watchSettings, type HotkeyAction, type KeyCombo, type Settings,
@@ -9,6 +10,7 @@ import type { Platform } from '@/utils/types';
 
 // The options page (the popup's ⚙, the browser's extension settings): the panel's hotkeys, where they are off, the
 // Later queue's order and the Undo time. Every change is saved at once (utils/settings.ts); open tabs follow it.
+// Signed in, they are kept with the account too (utils/settings-sync.ts) and follow it to other browsers.
 
 const PLATFORMS: Platform[] = ['Pixiv', 'X', 'Danbooru', 'ArtStation', 'DeviantArt'];
 // Keys the panel already uses for itself.
@@ -28,7 +30,8 @@ const undoSection = section('Undo', 'How long a change in the panel can be undon
 const others = document.createElement('div');
 others.className = 'columns';
 others.append(offSection.box, queueSection.box, undoSection.box);
-app.append(hotkeysSection.box, others);
+app.append(hotkeysSection.box, others,
+    text('p', 'Signed in, these settings are kept with your account and follow it to your other browsers.', 'muted sync-note'));
 
 // The hotkeys in three groups side by side, with short labels (the full ones are in messages).
 const GROUPS: { title: string; keys: [HotkeyAction, string][] }[] = [
@@ -41,6 +44,8 @@ void loadSettings().then((s) => {
     settings = s;
     render();
 });
+// The account's settings, if another browser changed them: they arrive through watchSettings below.
+void sendMessage('syncSettings').catch(() => {});
 // Another tab with this page open.
 watchSettings((s) => {
     settings = s;

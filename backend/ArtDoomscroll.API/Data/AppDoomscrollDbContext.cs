@@ -54,6 +54,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
             d.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<User>().Property(x => x.DuplicatesScanKey).HasMaxLength(128);
+        b.Entity<User>().Property(x => x.ExtensionSettings).HasColumnType("jsonb");
         b.Entity<DuplicatePair>(p =>
         {
             p.HasIndex(x => new { x.Kind, x.AId, x.BId }).IsUnique();

@@ -14,6 +14,9 @@ public class User : BaseEntity
     public DateTime? DeletionScheduledAt { get; set; }
     // What the library looked like at the last scan for possible duplicates (DuplicateScanner); null: never scanned.
     public string? DuplicatesScanKey { get; set; }
+    // The extension's settings as it sent them (jsonb; see Features/Me/GetExtensionSettings), and when; null: none.
+    public string? ExtensionSettings { get; set; }
+    public DateTime? ExtensionSettingsUpdatedAt { get; set; }
 
     public ICollection<UserLogin> Logins { get; init; } = [];
     public ICollection<RefreshToken> RefreshTokens { get; init; } = [];
