@@ -15,4 +15,7 @@ export function isSiteUrl(url: string): boolean {
 }
 
 export const libraryUrl = () => siteUrl('library');
+
+// "Support Art Doomscroll" in the popup: the donation jar on monobank, the same as the site's (site/src/app/core/support.ts).
+export const SUPPORT_URL = 'https://send.monobank.ua/jar/2KfzjqsFmM';
 export const artistWorksUrl = (artistId: string) => siteUrl('library', { artist: artistId });

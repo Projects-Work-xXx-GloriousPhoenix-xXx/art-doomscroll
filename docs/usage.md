@@ -197,6 +197,8 @@ The account menu (your avatar, top right) → **Settings**:
   unless you tick "Update statuses and notes that are newer in the file".
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt:** see [below](#import-from-pixiv).
 - **Clear library:** remove works and artists by status. You have 10 seconds to undo.
+- **Support Art Doomscroll:** a donation through monobank (any card, Apple Pay, Google Pay). The same link is in
+  the account menu and in the extension's popup.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.
   Until then, signing in on the site offers **Restore account**, which brings everything back. Export first if you
   want a copy.

@@ -131,3 +131,14 @@ button.danger.solid:hover:not(:disabled) { background: #dc2626; }
     color: #eee;
     font: inherit;
 }
+
+/* Support: a link styled as a button, in the like color. */
+a.support-link {
+    padding: 6px 14px;
+    border: 1px solid #ff4d6d;
+    border-radius: 6px;
+    background: #ff4d6d;
+    color: #fff;
+    text-decoration: none;
+}
+a.support-link:hover { background: #ff6b85; border-color: #ff6b85; }

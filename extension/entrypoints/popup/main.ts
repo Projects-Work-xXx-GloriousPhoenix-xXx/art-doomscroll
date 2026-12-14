@@ -1,7 +1,7 @@
 import './style.css';
 import { sendMessage, type LibraryStats } from '@/utils/messaging';
 import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
-import { libraryUrl } from '@/utils/site';
+import { SUPPORT_URL, libraryUrl } from '@/utils/site';
 
 type View = { kind: 'loading' } | AuthState;
 
@@ -65,7 +65,7 @@ function render(view: View): void {
 
             const library = button('Open library', openLibrary);
             library.className = 'primary';
-            app.replaceChildren(counts(), library, importRow());
+            app.replaceChildren(counts(), library, importRow(), supportLink());
 
             const email = text('span', '', 'email');
             email.title = user.email;
@@ -96,6 +96,21 @@ const IMPORT_SOURCES = [
     { label: 'From DeviantArt', platform: 'DeviantArt', url: 'https://www.deviantart.com/#art-doomscroll-import',
         title: 'Your DeviantArt favourites and watched artists into the library' },
 ];
+
+// A quiet link under Import: the donation jar in a new tab.
+function supportLink(): HTMLElement {
+    const link = document.createElement('a');
+    link.className = 'support';
+    link.href = SUPPORT_URL;
+    link.textContent = '♥ Support Art Doomscroll';
+    link.title = 'A donation through monobank (any card, Apple Pay, Google Pay)';
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        void browser.tabs.create({ url: SUPPORT_URL });
+        window.close();
+    });
+    return link;
+}
 
 function importRow(): HTMLElement {
     const box = document.createElement('div');

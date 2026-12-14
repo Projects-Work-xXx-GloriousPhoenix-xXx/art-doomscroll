@@ -2,9 +2,10 @@ import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { RouterLink } from '@angular/router';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
+import { SUPPORT_URL } from '../../core/support';
 
-// Avatar button in the top bar; opens a small panel with the account (name, email), links to Settings and the
-// privacy policy, and Sign out.
+// Avatar button in the top bar; opens a small panel with the account (name, email), links to Settings, the
+// privacy policy and the donation jar (Support Art Doomscroll, a new tab), and Sign out.
 // Closes on a click outside, on Esc (focus goes back to the avatar) and after Sign out.
 // Shown only for a signed-in user (the shell renders it inside @if (auth.user())).
 @Component({
@@ -18,6 +19,7 @@ import { FitMiddleDirective } from '../../shared/fit-middle.directive';
     styleUrl: './account-menu.component.scss',
 })
 export class AccountMenuComponent {
+    protected readonly supportUrl = SUPPORT_URL;
     private readonly auth = inject(AuthService);
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
