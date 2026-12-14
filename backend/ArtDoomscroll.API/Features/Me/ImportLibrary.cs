@@ -2,6 +2,7 @@ using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Me;
@@ -176,7 +177,7 @@ public static class ImportLibrary
                 if (!profiles.TryGetValue((platform, a.ExternalId!), out var profile))
                 {
                     profile = NewProfile(platform, a.ExternalId!, a.ProfileUrl!, a.Handle, a.DisplayName, a.AvatarUrl);
-                    var artist = new Artist { DisplayName = a.DisplayName ?? a.Handle ?? a.ExternalId!, Profiles = [profile] };
+                    var artist = new Artist { DisplayName = profile.DisplayName ?? profile.Handle ?? a.ExternalId!, Profiles = [profile] };
                     db.Artists.Add(artist);
                     profiles[(platform, profile.ExternalId)] = profile;
                 }
@@ -186,7 +187,7 @@ public static class ImportLibrary
                     Platform = platform,
                     ExternalId = fileWork.ExternalId!,
                     Url = fileWork.Url!,
-                    Title = fileWork.Title,
+                    Title = PlainText.From(fileWork.Title),
                     ThumbnailUrl = fileWork.ThumbnailUrl,
                     MediaType = fileWork.MediaType ?? MediaType.Image,
                     PublishedAt = fileWork.PublishedAt,
@@ -234,7 +235,7 @@ public static class ImportLibrary
             .ToList();
 
     private static string Name(string? displayName, FileProfile profile) =>
-        !string.IsNullOrWhiteSpace(displayName) ? displayName : profile.DisplayName ?? profile.Handle ?? profile.ExternalId!;
+        PlainText.From(displayName) ?? PlainText.From(profile.DisplayName) ?? PlainText.From(profile.Handle) ?? profile.ExternalId!;
 
     private static ArtistProfile NewProfile(Platform platform, string externalId, string profileUrl, string? handle,
         string? displayName, string? avatarUrl) => new()
@@ -242,8 +243,8 @@ public static class ImportLibrary
         Platform = platform,
         ExternalId = externalId,
         ProfileUrl = profileUrl,
-        Handle = handle,
-        DisplayName = displayName,
+        Handle = PlainText.From(handle),
+        DisplayName = PlainText.From(displayName),
         AvatarUrl = avatarUrl,
     };
 

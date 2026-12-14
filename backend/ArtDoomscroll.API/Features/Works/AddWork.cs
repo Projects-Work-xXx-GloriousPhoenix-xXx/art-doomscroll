@@ -62,7 +62,7 @@ public static class AddWork
                 Platform = platform,
                 ExternalId = req.ExternalId!,
                 Url = req.Url!,
-                Title = req.Title,
+                Title = PlainText.From(req.Title),
                 ThumbnailUrl = req.ThumbnailUrl,
                 MediaType = req.MediaType ?? MediaType.Image,
                 PublishedAt = req.PublishedAt?.ToUniversalTime(),
@@ -73,7 +73,7 @@ public static class AddWork
         }
         else
         {
-            work.Title = req.Title ?? work.Title;
+            work.Title = PlainText.From(req.Title) ?? work.Title;
             // Another thumbnail: hashed again (ImageHashWorker).
             if (req.ThumbnailUrl is not null && req.ThumbnailUrl != work.ThumbnailUrl) work.HashedAt = null;
             work.ThumbnailUrl = req.ThumbnailUrl ?? work.ThumbnailUrl;

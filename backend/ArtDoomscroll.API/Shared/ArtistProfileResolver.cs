@@ -11,6 +11,8 @@ public static class ArtistProfileResolver
         AppDoomscrollDbContext db, Platform platform, string externalId, string profileUrl,
         string? handle, string? displayName, string? avatarUrl, CancellationToken ct)
     {
+        handle = PlainText.From(handle);
+        displayName = PlainText.From(displayName);
         var profile = await db.ArtistProfiles
             .FirstOrDefaultAsync(ap => ap.Platform == platform && ap.ExternalId == externalId, ct);
 
