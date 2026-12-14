@@ -20,7 +20,8 @@ public static class SimilarWorks
         WorkStatus? Status = null,
         Platform? Platform = null,
         Guid? ArtistId = null,
-        int Limit = DefaultLimit);
+        int Limit = DefaultLimit,
+        MediaType? MediaType = null);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/works/similar", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q,
@@ -34,7 +35,7 @@ public static class SimilarWorks
         }
 
         var userId = currentUser.UserId;
-        var filtered = Filter(db, userId, q.Status, q.Platform, q.ArtistId);
+        var filtered = Filter(db, userId, q.Status, q.Platform, q.ArtistId, q.MediaType);
         // Groups GET /works already found (by any source) are not "similar".
         var exact = WhereSearch(filtered, SqlLike.ContainsPatterns(q.Search)).Select(uw => uw.GroupId ?? uw.WorkId);
 

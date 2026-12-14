@@ -1,6 +1,7 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Features.Works;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Me;
@@ -9,7 +10,10 @@ public static class GetMyStats
 {
     public record Response(Dictionary<WorkStatus, int> Works, Dictionary<ArtistStatus, int> Artists);
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/me/stats", Handle);
-    private static async Task<IResult> Handle(AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct)
+    // platform / mediaType: the Library's filter. Then each work count is what GET /works shows under that status
+    // with the filter (a merged work counts if any source matches); the artist counts stay whole.
+    private static async Task<IResult> Handle(AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct,
+        Platform? platform = null, MediaType? mediaType = null)
     {
         var userId = currentUser.UserId;
 
@@ -26,8 +30,18 @@ public static class GetMyStats
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(ct);
 
+        var workCounts = Enum.GetValues<WorkStatus>().ToDictionary(s => s, s => works.FirstOrDefault(w => w.Status == s)?.Count ?? 0);
+        if (platform is not null || mediaType is not null)
+        {
+            foreach (var status in Enum.GetValues<WorkStatus>())
+            {
+                workCounts[status] = await ListWorks.Groups(db, userId,
+                    ListWorks.Filter(db, userId, status, platform, null, mediaType)).CountAsync(ct);
+            }
+        }
+
         return Results.Ok(new Response(
-            Enum.GetValues<WorkStatus>().ToDictionary(s => s, s => works.FirstOrDefault(w => w.Status == s)?.Count ?? 0),
+            workCounts,
             Enum.GetValues<ArtistStatus>().ToDictionary(s => s, s => artists.FirstOrDefault(a => a.Status == s)?.Count ?? 0)));
     }
 }
