@@ -289,5 +289,15 @@ button.group-title:hover { text-decoration: underline; }
 .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .filter-row-label { width: 64px; color: #888; font-size: 13px; }
 .tabs .filter-options button { white-space: nowrap; }
+// Phones: under the Filter pill there is no room for the panel to grow to the right. It hangs from the toolbar
+// instead (edge to edge; .tabs is display: contents there), each row's label on a line of its own above its pills.
+@media (max-width: 600px) {
+    .toolbar { position: relative; }
+    .filter-menu-wrap { position: static; }
+    // top: auto keeps the panel at the pill's own height (its static position) rather than under the whole toolbar;
+    // the margin is the pill's height (35px) plus the usual 6px gap.
+    .filter-options { top: auto; left: 0; right: 0; width: auto; max-width: none; margin-top: 41px; box-sizing: border-box; }
+    .filter-row-label { width: 100%; }
+}
 .state .link { padding: 0; border: none; background: none; color: #8ab4f8; font: inherit; cursor: pointer; }
 .state .link:hover { text-decoration: underline; }

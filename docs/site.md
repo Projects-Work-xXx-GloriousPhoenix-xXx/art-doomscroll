@@ -323,7 +323,8 @@ Only the button creates an account.
   while it reloads. **R** does the same (see Refresh button details).
 - **Filter:** a **Filter** pill after Group ("Filter: Pixiv · Video" and highlighted while filtering). A click
   opens a panel under it with two rows of pills: Platform (Any, Pixiv, X, Danbooru, ArtStation, DeviantArt) and
-  Kind (Any, Image, Animation, Video); it stays open while choosing, a click outside or Escape closes it. In the URL
+  Kind (Any, Image, Animation, Video); it stays open while choosing, a click outside or Escape closes it. On phones
+  (under 600px) the panel spans the toolbar's width, each row's label above its pills. In the URL
   (`?platform=`, `?type=`), back to page 1 on a change; combined with the tab, the search, the artist and the
   grouping (`platform` / `mediaType` on `GET /works`, `/works/similar` and `/me/stats`, so the tab counts follow it).
   Nothing matching: "No works match the filter. Show all".
