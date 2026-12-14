@@ -74,6 +74,9 @@ public static class ListWorks
                 .OrderBy(uw => uw.Work.ArtistProfile.Artist.DisplayName)
                 .ThenBy(uw => uw.Work.ArtistProfile.ArtistId)
                 .ThenByDescending(uw => uw.AddedAt),
+            WorkSort.Platform => query
+                .OrderBy(uw => uw.Work.Platform)
+                .ThenByDescending(uw => uw.AddedAt),
             _ => query.OrderByDescending(uw => uw.AddedAt),
         };
 

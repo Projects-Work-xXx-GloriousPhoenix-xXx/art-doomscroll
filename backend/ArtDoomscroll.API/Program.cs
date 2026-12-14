@@ -207,6 +207,7 @@ GetStatsOverview.Map(api);
 ExportLibrary.Map(api);
 ImportLibrary.Map(api);
 ClearLibrary.Map(api);
+CountClearLibrary.Map(api);
 DeleteAccount.Map(api);
 ListSessions.Map(api);
 EndSession.Map(api);
