@@ -159,7 +159,7 @@ in there (or within a few minutes, or when you open the settings). The last chan
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
   pages. A tile opens the work on Pixiv, X, Danbooru, ArtStation or DeviantArt; videos and animations have a badge. Hover a tile to change its status (♥ ⏱ ✕) or remove it (🗑); you have
   8 seconds to undo a removal (**Undo** or `Ctrl+Z`). **Group** splits the pages by the day added, the day of
-  the last change (when you liked it) or by artist; the choice is remembered. **Select** lets you pick many tiles
+  the last change (when you liked it), by artist or by platform; the choice is remembered. **Select** lets you pick many tiles
   (click, `Shift`+click for a range, or **Select page**) and like, queue, dislike or remove them at once; the picks
   stay while you change pages, tabs or search. `Esc` or **Done** leaves it.
 - **Duplicates:** saved the same work twice (on Pixiv and on X)? **⧉** on its tile, then click the other copy (search
@@ -196,7 +196,9 @@ The account menu (your avatar, top right) → **Settings**:
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt:** see [below](#import-from-pixiv).
-- **Clear library:** remove works and artists by status. You have 10 seconds to undo.
+- **Clear library:** remove works and artists by status, from every platform or only the ones you tick under
+  **From** (a merged work loses only its copies there; an artist goes only if all its profiles are there). You
+  have 10 seconds to undo.
 - **Support Art Doomscroll:** a donation through monobank (any card, Apple Pay, Google Pay). The same link is in
   the account menu and in the extension's popup.
 - **Delete account:** ends every session at once and deletes the account with the whole library 30 days later.

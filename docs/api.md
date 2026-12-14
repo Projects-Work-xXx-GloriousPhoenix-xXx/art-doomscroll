@@ -72,7 +72,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── GET    /me/stats/overview                    [done]     works added per local day by status, top 10 artists, platforms (?tzOffset)
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
-├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses → counts removed
+├── POST   /me/library/clear                     [done]     remove my works/artists with the given statuses (optionally from some platforms) → counts removed
+├── GET    /me/library/clear/counts              [done]     what each status would remove (?platforms=…) → { works, artists }
 ├── POST   /me/merges/works                      [done]     merge works of my library { workIds, mainWorkId? } → { mergeId, groupId, conflict }
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
 ├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
@@ -176,9 +177,15 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
       confirming, with the same database checks;
     - `version` other than 1 → `400`. No `version` (files exported before it was added) counts as 1 if the file
       has `works` or `artists`; more than 20 000 works and artists together → `400`.
-  - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[] }` →
-    `{ worksDeleted, artistsDeleted }`, in one transaction. Both lists empty or missing → `400`. Removes only the
-    user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay.
+  - `POST /me/library/clear { workStatuses?: WorkStatus[], artistStatuses?: ArtistStatus[], platforms?: Platform[] }` →
+    `{ worksDeleted, artistsDeleted }`, in one transaction. Both status lists empty or missing → `400`. Removes only
+    the user's library entries (`UserWorks`, `UserArtists`); the shared works and artists stay. `platforms` empty or
+    missing: all. Otherwise a work entry goes when its work is on one of them (a merged work loses only those
+    sources; its group gets a new main if needed), an artist entry when every profile of the artist is on one of
+    them (an artist also on another platform stays).
+  - `GET /me/library/clear/counts?platforms=Pixiv&platforms=X` (none: all) → `{ works: { Liked, Queued, Disliked },
+    artists: { Watching, Queued, Seen } }`: how many entries each status would remove, counted as the clear removes
+    them (every entry, so a merged work's sources one by one; `/me/stats` counts merged works once).
   - `DELETE /me { email }`: the email must equal the account's (trimmed, case-insensitive), else `400`. Nothing is
     deleted yet (see **Account deletion** below): sets `Users.DeletionScheduledAt` to now + 30 days and revokes every
     refresh token (`AccountDeleted`), in one transaction. Clears the refresh cookie → `200 { deletionAt }`. Access
@@ -188,8 +195,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - List filters are optional and combined with AND; no filter means no restriction.
 - `GET /works?sort=`: `Newest` (default) or `Oldest` by the date added to my library (the extension's queue mode uses
   `Oldest`, first in, first out); `Updated`, last status change first (`updatedAt`); `Artist`, by artist name (then
-  artist id, so namesakes stay apart), newest first within an artist. The site's Library grouping uses `Updated` and
-  `Artist`. Values are case-sensitive; anything else returns `400`. Works carry `addedAt` and `updatedAt`.
+  artist id, so namesakes stay apart), newest first within an artist; `Platform`, by the work's platform (a merged
+  work: its main source's; stored as text, so ArtStation, Danbooru, DeviantArt, Pixiv, X), newest first within one.
+  The site's Library grouping uses `Updated`, `Artist` and `Platform`. Values are case-sensitive; anything else returns `400`. Works carry `addedAt` and `updatedAt`.
   `?search=` is case-insensitive (works: title, artist name, handle; artists: name, any profile's handle or display name).
   It matches a substring literally (`%` and `_` are not wildcards) and may repeat: `?search=mi&search=み&search=ミ`
   matches entries containing any of the terms (`ILIKE ANY`). Blanks and duplicates are dropped, at most 5 terms.
