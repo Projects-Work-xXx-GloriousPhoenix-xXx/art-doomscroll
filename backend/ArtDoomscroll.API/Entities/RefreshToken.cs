@@ -29,6 +29,10 @@ public static class RevokeReason
     public const string SignedOutRemotely = "SignedOutRemotely";
     public const string ReuseDetected = "ReuseDetected";
     public const string AccountDeleted = "AccountDeleted";
+    // The site signed in again in the same browser (TokenService.SiteSessionAsync): the same session goes on with a
+    // new token, or another account's session there ends. Presented again: a plain 401, no reuse alarm (a tab may
+    // still have been refreshing with it).
+    public const string Replaced = "Replaced";
 }
 
 public static class SessionClient

@@ -43,7 +43,7 @@ public static class AuthHandoff
             return Results.Unauthorized();
         }
 
-        var issued = tokens.Issue(userId.Value, tokens.NewSession(SessionClient.Site, http.Request));
+        var issued = tokens.Issue(userId.Value, await tokens.SiteSessionAsync(userId.Value, http.Request, ct));
         await db.SaveChangesAsync(ct);
 
         RefreshCookie.Set(http.Response, issued.RefreshToken, issued.RefreshTokenExpiresAt);

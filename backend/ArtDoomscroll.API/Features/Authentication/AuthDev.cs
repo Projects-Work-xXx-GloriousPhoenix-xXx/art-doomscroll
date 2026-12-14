@@ -22,8 +22,9 @@ public static class AuthDev
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.DeletionScheduledAt, (DateTime?)null), ct);
         // As Google sign-in: the dev user (dev@localhost) is the admin when Admin:Email names it, to test roles.
         if (admin.Value.IsAdminEmail("dev@localhost")) await Roles.MakeAdminAsync(db, DevCurrentUser.DevUserId, ct);
-        var issued = tokens.Issue(DevCurrentUser.DevUserId,
-            tokens.NewSession(cookie ? SessionClient.Site : SessionClient.Dev, http.Request));
+        var issued = tokens.Issue(DevCurrentUser.DevUserId, cookie
+            ? await tokens.SiteSessionAsync(DevCurrentUser.DevUserId, http.Request, ct)
+            : tokens.NewSession(SessionClient.Dev, http.Request));
         await db.SaveChangesAsync(ct);
 
         if (!cookie)

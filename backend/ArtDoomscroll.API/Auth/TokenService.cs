@@ -1,5 +1,6 @@
 ﻿using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -23,6 +24,29 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDoomscrollDbCo
 
     public SessionInfo NewSession(string client, HttpRequest request) =>
         new(Guid.CreateVersion7(), time.GetUtcNow().UtcDateTime, client, UserAgent(request));
+
+    // A sign-in on the site (Google, a handoff code from the extension, dev): if this browser's refresh cookie still
+    // holds a live session of the same user, that session goes on (its token is replaced), so opening the library
+    // from the extension again and again stays one session per browser. Another user's session there ends. Saved
+    // with the caller's SaveChanges.
+    public async Task<SessionInfo> SiteSessionAsync(Guid userId, HttpRequest request, CancellationToken ct)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        var cookie = RefreshCookie.Read(request);
+        if (!string.IsNullOrWhiteSpace(cookie))
+        {
+            var hash = Hash(cookie);
+            var stored = await db.RefreshTokens.FirstOrDefaultAsync(
+                t => t.TokenHash == hash && t.RevokedAt == null && t.ExpiresAt > now, ct);
+            if (stored is not null)
+            {
+                stored.RevokedAt = now;
+                stored.RevokedReason = RevokeReason.Replaced;
+                if (stored.UserId == userId) return Continue(stored, SessionClient.Site, request);
+            }
+        }
+        return NewSession(SessionClient.Site, request);
+    }
 
     // The same session after a refresh, with the browser's current User-Agent.
     public static SessionInfo Continue(RefreshToken token, string fallbackClient, HttpRequest request) =>
