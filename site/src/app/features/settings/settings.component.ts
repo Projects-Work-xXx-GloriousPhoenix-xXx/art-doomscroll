@@ -6,7 +6,9 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, ArtistStatus, PLATFORMS, Platform, Session, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { AuthService } from '../../core/auth.service';
+import { SiteSettings } from '../../core/site-settings';
 import { SUPPORT_URL } from '../../core/support';
+import { PlatformIconComponent } from '../../shared/source-icons/platform-icon.component';
 import { describeUserAgent, timeAgo } from '../../shared/user-agent';
 
 // GET /me/library/clear/counts: what each status would remove from the chosen platforms, and how much of the
@@ -38,7 +40,7 @@ interface ImportResult {
 // place (clear) or the account's email (delete). Clear waits UNDO_SECONDS before it is sent, so it can be undone.
 @Component({
     selector: 'app-settings',
-    imports: [DatePipe, RouterLink],
+    imports: [PlatformIconComponent, DatePipe, RouterLink],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.scss',
     host: { '(window:beforeunload)': 'warnIfClearPending($event)' },
@@ -47,6 +49,8 @@ export default class SettingsComponent {
     protected readonly supportUrl = SUPPORT_URL;
     private readonly http = inject(HttpClient);
     private readonly auth = inject(AuthService);
+    protected readonly importSites = IMPORT_SITES;
+    protected readonly siteSettings = inject(SiteSettings);
 
     protected readonly user = this.auth.user;
     protected readonly workStatuses = WORK_STATUSES;
@@ -453,3 +457,12 @@ function importSummary(r: ImportResult): string {
 function plural(n: number, word: string): string {
     return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
+
+// Import from a site: the page where the extension opens its import dialog (#art-doomscroll-import), and what it reads.
+const IMPORT_SITES: { platform: Platform; url: string; what: string }[] = [
+    { platform: 'Pixiv', url: 'https://www.pixiv.net/#art-doomscroll-import', what: 'Bookmarks and followed artists' },
+    { platform: 'X', url: 'https://x.com/i/history/likes#art-doomscroll-import', what: 'Likes, bookmarks and follows (minutes for thousands)' },
+    { platform: 'Danbooru', url: 'https://danbooru.donmai.us/posts#art-doomscroll-import', what: 'Favorites' },
+    { platform: 'ArtStation', url: 'https://www.artstation.com/?sort_by=community&dimension=all#art-doomscroll-import', what: 'Likes and followed artists' },
+    { platform: 'DeviantArt', url: 'https://www.deviantart.com/#art-doomscroll-import', what: 'Favourites and watched artists' },
+];
