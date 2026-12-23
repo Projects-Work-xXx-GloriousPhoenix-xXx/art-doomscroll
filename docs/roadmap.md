@@ -4,9 +4,9 @@ What is planned, roughly in order. Done features are described in the other docs
 
 ## Platforms
 
-- **Duplicates: tune again on a bigger catalog** (about a thousand works or several users): checked on 195 works,
-  thresholds kept ([duplicates.md](duplicates.md#tuning-on-the-real-catalog)); the vote thresholds wait for real
-  votes.
+- **Duplicates:** tune again once there are more answers and works on other platforms (checked on 7,017 works,
+  thresholds kept: [duplicates.md](duplicates.md#tuning-on-the-real-catalog)); the vote thresholds wait for several
+  users.
 - **More platforms.** X, Danbooru, ArtStation and DeviantArt are done ([x-dependencies.md](x-dependencies.md),
   [danbooru-dependencies.md](danbooru-dependencies.md), [artstation-dependencies.md](artstation-dependencies.md),
   [deviantart-dependencies.md](deviantart-dependencies.md)); none planned next. Candidates for later: Bluesky,
