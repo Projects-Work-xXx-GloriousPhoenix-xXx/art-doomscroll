@@ -6,44 +6,66 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Catalog;
 
-// Merges and unmerges in the shared catalog (docs/duplicates.md, step 2). A merge joins the two catalog groups (the
-// main: the earliest posted work, the earliest added artist) and then, in every library holding works (artists) of
-// both, merges them there too, unless that user voted "not the same" on the pair. Logged as a CatalogMerge with the
+// Merges and unmerges in the shared catalog (docs/duplicates.md, step 2). A merge joins the catalog groups of its pairs
+// (one pair by the votes, several by a moderator) into one (the main: the earliest posted work, the earliest added
+// artist) and then, in every library holding works (artists) of more than one, merges them there too, unless that user
+// voted "not the same" on any two of them. Logged as a CatalogMerge with the
 // library merges it made, so a moderator can undo it all.
 public static class CatalogMerger
 {
-    public static async Task MergeAsync(AppDoomscrollDbContext db, DuplicatePair pair, Guid? byId, CancellationToken ct)
+    public static Task MergeAsync(AppDoomscrollDbContext db, DuplicatePair pair, Guid? byId, CancellationToken ct) =>
+        MergeAsync(db, [pair], byId, ct);
+
+    // Pairs of one kind that are all the same: one catalog merge, one undo.
+    public static async Task MergeAsync(AppDoomscrollDbContext db, List<DuplicatePair> pairs, Guid? byId, CancellationToken ct)
     {
         var own = db.Database.CurrentTransaction is null;
         await using var transaction = own ? await db.Database.BeginTransactionAsync(ct) : null;
 
-        var keys = await Votes.CatalogKeysAsync(db, pair.Kind, [pair.AId, pair.BId], ct);
-        var (ka, kb) = (keys.GetValueOrDefault(pair.AId, pair.AId), keys.GetValueOrDefault(pair.BId, pair.BId));
+        var ids = pairs.SelectMany(p => new[] { p.AId, p.BId }).Distinct().ToList();
+        var known = await Votes.CatalogKeysAsync(db, pairs[0].Kind, ids, ct);
+        var keys = ids.Select(id => known.GetValueOrDefault(id, id)).Distinct().ToArray();
         CatalogMerge? merge = null;
-        if (ka != kb)
+        if (keys.Length > 1)
         {
-            merge = pair.Kind == MergeKind.Work
-                ? await JoinWorksAsync(db, pair, [ka, kb], byId, ct)
-                : await JoinArtistsAsync(db, pair, [ka, kb], byId, ct);
+            merge = pairs[0].Kind == MergeKind.Work
+                ? await JoinWorksAsync(db, pairs[0], keys, byId, ct)
+                : await JoinArtistsAsync(db, pairs[0], keys, byId, ct);
         }
 
-        pair.State = PairState.Merged;
-        pair.DecidedAt = DateTime.UtcNow;
-        pair.DecidedById = byId;
-        pair.CatalogMergeId = merge?.Id ?? pair.CatalogMergeId;
+        var now = DateTime.UtcNow;
+        foreach (var pair in pairs)
+        {
+            pair.State = PairState.Merged;
+            pair.DecidedAt = now;
+            pair.DecidedById = byId;
+            pair.CatalogMergeId = merge?.Id ?? pair.CatalogMergeId;
+        }
         await db.SaveChangesAsync(ct);
 
-        if (merge is not null) await MergeLibrariesAsync(db, pair, merge, ct);
+        if (merge is not null) await MergeLibrariesAsync(db, merge, ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
     }
 
-    // Undoes the pair's catalog merge and the library merges it made (those not undone already); the pair becomes
-    // Rejected by this moderator.
-    public static async Task UndoAsync(AppDoomscrollDbContext db, DuplicatePair pair, Guid byId, CancellationToken ct)
+    // The other merged pairs of the merges behind these pairs.
+    public static Task<List<DuplicatePair>> SiblingsAsync(AppDoomscrollDbContext db, List<DuplicatePair> pairs, CancellationToken ct)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (pair.CatalogMergeId is { } mergeId
-            && await db.CatalogMerges.FirstOrDefaultAsync(m => m.Id == mergeId && m.UndoneAt == null, ct) is { } merge)
+        var ids = pairs.Select(p => p.Id).ToList();
+        var merges = pairs.Select(p => p.CatalogMergeId).OfType<Guid>().Distinct().ToList();
+        return db.DuplicatePairs.Where(p => p.State == PairState.Merged && p.CatalogMergeId != null
+            && merges.Contains(p.CatalogMergeId.Value) && !ids.Contains(p.Id)).ToListAsync(ct);
+    }
+
+    // Undoes the pairs' catalog merges, the newest first, and the library merges they made (those not undone already);
+    // the pairs become Rejected by this moderator. What happens to the merges' other pairs is up to the caller.
+    public static async Task UndoAsync(AppDoomscrollDbContext db, List<DuplicatePair> pairs, Guid byId, CancellationToken ct)
+    {
+        var own = db.Database.CurrentTransaction is null;
+        await using var transaction = own ? await db.Database.BeginTransactionAsync(ct) : null;
+        var mergeIds = pairs.Select(p => p.CatalogMergeId).OfType<Guid>().Distinct().ToList();
+        var merges = await db.CatalogMerges.Where(m => mergeIds.Contains(m.Id) && m.UndoneAt == null)
+            .OrderByDescending(m => m.CreatedAt).ToListAsync(ct);
+        foreach (var merge in merges)
         {
             var previous = merge.Items.ToDictionary(i => i.ItemId, i => i.PreviousGroupId);
             var ids = previous.Keys.ToList();
@@ -58,16 +80,20 @@ public static class CatalogMerger
             merge.UndoneAt = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
 
-            var logs = await db.MergeLogs.Where(l => l.CatalogMergeId == mergeId && l.UndoneAt == null).ToListAsync(ct);
+            var logs = await db.MergeLogs.Where(l => l.CatalogMergeId == merge.Id && l.UndoneAt == null).ToListAsync(ct);
             foreach (var log in logs) await UndoMerge.UndoAsync(db, log, ct);
         }
 
-        pair.State = PairState.Rejected;
-        pair.DecidedAt = DateTime.UtcNow;
-        pair.DecidedById = byId;
-        pair.CatalogMergeId = null;
+        var now = DateTime.UtcNow;
+        foreach (var pair in pairs)
+        {
+            pair.State = PairState.Rejected;
+            pair.DecidedAt = now;
+            pair.DecidedById = byId;
+            pair.CatalogMergeId = null;
+        }
         await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
+        if (transaction is not null) await transaction.CommitAsync(ct);
     }
 
     private static async Task<CatalogMerge> JoinWorksAsync(AppDoomscrollDbContext db, DuplicatePair pair, Guid[] keys,
@@ -101,11 +127,13 @@ public static class CatalogMerger
     }
 
     // Every library with entries in two or more of its own groups among the catalog group's members: merged there.
-    private static async Task MergeLibrariesAsync(AppDoomscrollDbContext db, DuplicatePair pair, CatalogMerge merge,
+    private static async Task MergeLibrariesAsync(AppDoomscrollDbContext db, CatalogMerge merge,
         CancellationToken ct)
     {
         var members = merge.Items.Select(i => i.ItemId).ToList();
-        var refused = await db.DuplicateVotes.Where(v => v.PairId == pair.Id && !v.Yes).Select(v => v.UserId).ToListAsync(ct);
+        var refused = await db.DuplicateVotes
+            .Where(v => !v.Yes && v.Pair.Kind == merge.Kind && members.Contains(v.Pair.AId) && members.Contains(v.Pair.BId))
+            .Select(v => v.UserId).Distinct().ToListAsync(ct);
         var entries = merge.Kind == MergeKind.Work
             ? await db.UserWorks.Where(uw => members.Contains(uw.WorkId))
                 .Select(uw => new { uw.UserId, Id = uw.WorkId, Group = uw.GroupId ?? uw.WorkId }).ToListAsync(ct)
