@@ -1,5 +1,5 @@
 import { apiFetch, getUser, signIn, signOut } from '@/utils/auth';
-import { onMessage } from '@/utils/messaging';
+import { onMessage, statsCacheItem, type LibraryStats } from '@/utils/messaging';
 import { QUEUE_CACHE_KEY } from '@/utils/queue';
 import { storage } from 'wxt/utils/storage';
 import { isSiteUrl } from '@/utils/site';
@@ -147,8 +147,12 @@ export default defineBackground(() => {
     });
 
     onMessage('getStats', async () => {
-        const res = await apiFetch('/me/stats');
-        return res.json();
+        const before = await getUser();
+        const stats = (await (await apiFetch('/me/stats')).json()) as LibraryStats;
+        const user = await getUser();
+        // Not if the account changed meanwhile.
+        if (user && user.email === before?.email) await statsCacheItem.setValue({ email: user.email, stats });
+        return stats;
     });
 
     onMessage('getUser', () => getUser());
@@ -170,7 +174,10 @@ export default defineBackground(() => {
     // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account. A sign-in:
     // the account's settings.
     storage.watch('local:session', (session, previous) => {
-        if (!session) storage.removeItem(QUEUE_CACHE_KEY);
+        if (!session) {
+            storage.removeItem(QUEUE_CACHE_KEY);
+            void statsCacheItem.removeValue();
+        }
         else if (!previous) void syncSettings(true).catch(warnSync);
     });
 

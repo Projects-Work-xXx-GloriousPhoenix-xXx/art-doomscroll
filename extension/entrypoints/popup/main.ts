@@ -1,5 +1,5 @@
 import './style.css';
-import { sendMessage, type LibraryStats } from '@/utils/messaging';
+import { sendMessage, statsCacheItem, type LibraryStats } from '@/utils/messaging';
 import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
 import { SUPPORT_URL, libraryUrl } from '@/utils/site';
 import { availableUpdate, dismissUpdate, type AvailableUpdate } from '@/utils/update-check';
@@ -96,7 +96,7 @@ function render(view: View): void {
 
             const library = button('Open library', openLibrary);
             library.className = 'primary';
-            app.replaceChildren(counts(), library, importRow(), supportLink());
+            app.replaceChildren(counts(view.user), library, importRow(), supportLink());
 
             const email = text('span', '', 'email');
             email.title = user.email;
@@ -223,9 +223,10 @@ function platformIcon(platform: string): HTMLElement {
     return icon;
 }
 
-// Liked, Later and Artists, filled in when GET /me/stats answers; the row goes away if it fails (the popup works
-// without it).
-function counts(): HTMLElement {
+// Liked, Later and Artists: the last known counts at once (statsCacheItem), then the current ones when GET /me/stats
+// answers (up to a minute while Render starts the API). If it fails, the last ones stay; with none the row goes away
+// (the popup works without it).
+function counts(user: AuthUser): HTMLElement {
     const row = document.createElement('div');
     row.className = 'counts';
     const cell = (label: string) => {
@@ -238,16 +239,26 @@ function counts(): HTMLElement {
     const liked = cell('Liked');
     const later = cell('Later');
     const artists = cell('Artists');
+    const show = (s: LibraryStats) => {
+        showCount(liked, s.works.Liked);
+        showCount(later, s.works.Queued);
+        showCount(artists, Object.values(s.artists).reduce((a, b) => a + b, 0));
+    };
+    let fresh = false;
+    const cached = statsCacheItem.getValue().then((c) => {
+        if (c?.email !== user.email) return false;
+        if (!fresh) show(c.stats);
+        return true;
+    }, () => false);
     stats ??= sendMessage('getStats');
     stats.then(
         s => {
-            showCount(liked, s.works.Liked);
-            showCount(later, s.works.Queued);
-            showCount(artists, Object.values(s.artists).reduce((a, b) => a + b, 0));
+            fresh = true;
+            show(s);
         },
-        () => {
+        async () => {
             stats = undefined;
-            row.remove();
+            if (!(await cached)) row.remove();
         },
     );
     return row;
@@ -259,7 +270,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumSignif
 
 function showCount(el: HTMLElement, n: number) {
     el.textContent = n < 10_000 ? String(n) : COMPACT.format(n);
-    if (n >= 10_000) el.title = n.toLocaleString();
+    el.title = n < 10_000 ? '' : n.toLocaleString();
 }
 
 function avatar(user: AuthUser): HTMLElement {
