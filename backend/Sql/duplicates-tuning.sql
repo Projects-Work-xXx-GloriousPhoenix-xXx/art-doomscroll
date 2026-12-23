@@ -78,23 +78,25 @@ group by label, p
 order by label, p;
 
 
--- Q3. The grey zone: pairs of works from different catalog groups with P from 5 to 16, the closest first.
--- To look at by eye (both links): which of them are the same picture.
+-- Q3. The grey zone: pairs of works from different catalog groups with P from 5 to 14 and D up to 20 (thousands of
+-- unrelated pairs lie beyond), the closest first. To look at by eye (both links): which of them are the same picture.
 with hashed as (
     select w."Id", w."PHash", w."DHash", w."Platform", w."MediaType", w."Title", w."Url", w."ThumbnailUrl",
-           coalesce(w."CatalogGroupId", w."Id") as grp
+           w."ArtistProfileId", coalesce(w."CatalogGroupId", w."Id") as grp
     from "Works" w where w."PHash" is not null
 )
 select bit_count(int8send(a."PHash" # b."PHash")) as p,
        bit_count(int8send(a."DHash" # b."DHash")) as d,
+       a."ArtistProfileId" = b."ArtistProfileId" as same_artist,
        a."Platform" as a_platform, left(a."Title", 60) as a_title, a."Url" as a_url,
        b."Platform" as b_platform, left(b."Title", 60) as b_title, b."Url" as b_url,
        a."MediaType" = 'Video' or b."MediaType" = 'Video' as video
 from hashed a
 join hashed b on b."Id" > a."Id" and b.grp <> a.grp
-where bit_count(int8send(a."PHash" # b."PHash")) between 5 and 16
+where bit_count(int8send(a."PHash" # b."PHash")) between 5 and 14
+  and bit_count(int8send(a."DHash" # b."DHash")) <= 20
 order by p, d
-limit 150;
+limit 300;
 
 
 -- Q4. Possible duplicates by text: how the answers went, by reason and score. Pending ones are not answered yet.

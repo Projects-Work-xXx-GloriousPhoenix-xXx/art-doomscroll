@@ -138,7 +138,8 @@ public static class DuplicateScanner
             return a.CompareTo(b) < 0 ? (a, b) : (b, a);
         }
         var best = text.ToDictionary(Key);
-        foreach (var p in pictures)
+        // Merged works can match by several of their pictures: only the closest match counts, or its reason would repeat.
+        foreach (var p in pictures.GroupBy(Key).Select(g => g.MaxBy(p => p.Score)!))
         {
             var key = Key(p);
             if (!best.TryGetValue(key, out var t))
@@ -229,5 +230,5 @@ public static class DuplicateScanner
     }
 
     // Raise when the detector changes, so every library is scanned again with it.
-    private const int Version = 4;
+    private const int Version = 5;
 }
