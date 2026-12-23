@@ -16,8 +16,9 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
 - **Popup** (toolbar icon): dark like the site, a header with the logo and ⚙ (the extension's
   [settings](#settings)). Signed out: a Google-style "Sign in with
   Google" button. Signed in: the avatar in the header, Liked / Later / Artists counts (`getStats`; whole up to 9999, then
-  four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the row goes away
-  if it fails), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation, From DeviantArt; a new
+  four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the last
+  known counts show at once, `local:statsCache`, and are replaced when the answer comes; if it fails they stay, and
+  with none the row goes away; the cache holds one account's counts and is dropped on sign-out), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation, From DeviantArt; a new
   platform is one more entry in `IMPORT_SOURCES`), a quiet **♥ Support Art Doomscroll** link under it (the donation
   jar, `SUPPORT_URL` in `utils/site.ts`, the same as the site's; a new tab), and a footer with the email and
   **Sign out** (an outlined button, not a grey link: easy to find).

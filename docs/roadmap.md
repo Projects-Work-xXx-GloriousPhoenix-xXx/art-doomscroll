@@ -18,5 +18,9 @@ What is planned, roughly in order. Done features are described in the other docs
 
 ## Later
 
+- **Android app:** open Pixiv, X and the others in the app with the panel on the pages, without a browser and an
+  extension. Idea: a Kotlin shell around GeckoView (Firefox's engine), which can run the Firefox build of the
+  extension as a built-in one. To prove first: signing in to the platforms, and to our account
+  (`browser.identity` needs a native replacement).
 - **Store listings:** Chrome Web Store, Opera Add-ons, a public AMO listing (Firefox is signed unlisted now).
 - **Notes on works** (artists have them): not sure they are needed; where to show them in the grid is open too.

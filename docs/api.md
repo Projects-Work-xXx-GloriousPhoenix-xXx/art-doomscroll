@@ -92,7 +92,9 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
 ├── POST   /me/sessions/end-others               [done]     end every session but the current one → { ended, currentKept }
 ├── GET    /me/extension-settings                [done]     the extension's settings kept with the account → { settings, updatedAt }
-└── PUT    /me/extension-settings                [done]     save them: { settings } (a JSON object, at most 4096 characters) → { updatedAt }
+├── PUT    /me/extension-settings                [done]     save them: { settings } (a JSON object, at most 4096 characters) → { updatedAt }
+├── GET    /me/site-settings                     [done]     the site's settings kept with the account → { settings, updatedAt }
+└── PUT    /me/site-settings                     [done]     save them, the same way → { updatedAt }
 
 /admin                                                      the admin (403 for others; the role is read from the DB per request)
 ├── GET    /admin/users                          [done]     users, staff first then newest, 50 a page (?search= name or email, ?role=, ?page=):
@@ -307,6 +309,9 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   the extension checks it when reading), `Users.ExtensionSettingsUpdatedAt` when. `GET` returns `settings: null`
   if no browser saved any; `PUT` takes a JSON object of at most 4096 characters (`400` otherwise), the last save wins.
   Migration `ExtensionSettings`.
+- **Site settings** (`GetSiteSettings`, `SaveSiteSettings`): the same for the site (infinite scroll on phones and on
+  computers, the Library's grouping), in `Users.SiteSettings` and `Users.SiteSettingsUpdatedAt`. Apart from the
+  extension's, since each client replaces its whole object. Migration `SiteSettings`.
 - `POST /auth/logout { refreshToken }` (or with the cookie) revokes that token (`SignedOut`), clears the cookie and always returns
   `204`, also for unknown or already revoked tokens.
 - No refresh token in the body or the cookie: `/auth/refresh` returns `401`.

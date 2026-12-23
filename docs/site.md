@@ -266,10 +266,12 @@ User and Moderator that saves at once (`PATCH /admin/users/{id}/role`); the admi
   "Update statuses and notes that are newer in the file" (`preferNewer`) re-runs the preview. Import sends the same
   file without `dryRun`, then shows the result and reloads the counts. Not JSON, or not an export (`400`), shows an
   error instead of a preview.
-- **Import from Pixiv:** a link under the drop zone to `https://www.pixiv.net/#art-doomscroll-import` (new tab): the
+- **Import from a site:** a button per platform under the drop zone (its icon and name, what is read in the tooltip;
+  `IMPORT_SITES`). Pixiv's goes to `https://www.pixiv.net/#art-doomscroll-import` (new tab): the
   extension's dialog there does the rest (see [extension.md](extension.md#import-from-pixiv)). The same for X
   (`https://x.com/i/history/likes#…`), Danbooru (`https://danbooru.donmai.us/posts#…`), ArtStation
   (`https://www.artstation.com/?sort_by=community&dimension=all#…`) and DeviantArt (`https://www.deviantart.com/#…`).
+- **Lists:** infinite scroll in Library and Artists instead of pages, on phones and on computers apart (see [Shared building blocks](#shared-building-blocks)).
 - **Clear library:** checkboxes per work status and artist status with their counts, and **From**: the platforms,
   all ticked (sent as none: all, so a new platform is included). The counts come from
   `GET /me/library/clear/counts` for the ticked platforms (every entry, as the clear removes them); none ticked:
@@ -344,8 +346,8 @@ Only the button creates an account.
   under its main source's; hints in the tooltips).
   A choice, a click outside or Escape slides them back. On phones (under 600px) they open instead in a panel under
   the pill spanning the toolbar, like Filter's.
-  - In `?group=` (so reload and Back keep it); without it, the last choice in this browser (`localStorage`
-    `library.group`), else None. Changing it goes back to page 1.
+  - In `?group=` (so reload and Back keep it); without it, the last choice, kept with the account
+    (`core/site-settings.ts`), else None. Changing it goes back to page 1.
   - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`); paging is
     unchanged (40 per page). The page splits its works into groups of consecutive works with the same local day,
     artist or platform; each group
@@ -490,11 +492,13 @@ chart library: CSS grid and flex bars, an SVG circle for the donut.
 |---|---|
 | `shared/search-box/` | `<app-search-box [value]="q()" (queryChange)="…">`: field, clear button, Esc, 300 ms debounce |
 | `shared/paginator/` | `<app-paginator [page] [totalPages] (pageChange)="…">`: `‹ 1 … 4 [5] 6 … 10 ›` and ← / → |
+| `shared/infinite-list.ts`, `shared/load-more/` | `InfiniteList` and `<app-load-more [count] [failed] (more)>`: infinite scroll (below) |
 | `shared/refresh-button/` | `<app-refresh-button [loading]="…" (refresh)="…">`: round arrow and R; spins and is disabled while loading |
 | `shared/keyboard.ts` | `isTyping`, `hasModifier`, `isPlainPress`, `isLetter`: shared checks of the page hotkeys |
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: an image URL (Pixiv, X) through the API's image proxy |
 | `shared/compact-count.pipe.ts` | `{{ n \| compactCount }}`: a count whole up to 9999, then four significant digits with K / M / B (12.35K, 1.235M), as in the extension's popup. The Library and Artists tab counts use it, with the exact number in a tooltip from 10000 |
+| `shared/source-icons/platform-icon.component.ts` | `<app-platform-icon [platform]="…">`: one platform's round icon, 16px or `--platform-icon-size` |
 | `shared/source-icons/` | `<app-source-icons [sources]="…">`: a merged work's sources or artist's profiles as round icons in the platforms' colors, the main first; at most 3, the rest behind **+N** (its tooltip lists them, a click opens a menu of links; a click outside or Escape closes it). Never wraps |
 | `shared/merge-dialog/` | `<app-merge-dialog [work] [other] (merged) (pick) (closed)>`: Report duplicate (see the Library page) |
 | `shared/search-variants.ts` | `searchVariants(q)`: the query plus its kana spellings for romaji |
@@ -523,6 +527,24 @@ Paginator details:
 - The page navigates (`?page=`) and scrolls back to the top. While the next list loads, the previous one is still
   shown, so the arrows work on the page count of what is on screen.
 
+Infinite scroll (off by default):
+
+- Settings → **Lists** turns it on for Library and Artists, on phones and on computers apart. A phone is a screen up
+  to 600px wide, or a touch screen up to 600px high (the phone turned sideways); a tablet counts as a computer. There
+  is no paginator then, nor its ← / → keys.
+- Kept with the account (`core/site-settings.ts`, `GET` / `PUT /me/site-settings`), with the Library's last grouping.
+  A copy in `localStorage` (`site.settings`, with the user's id, so another account does not get it) lets a page open
+  right without waiting. Loaded after sign-in and when you come back to the tab; a change shows at once and, if saving
+  fails, is saved at the next load. The last save wins.
+- The page's `httpResource` loads page 1 (`?page=` is ignored) and `InfiniteList.more()` appends the next ones to
+  `shown`, when `app-load-more` at the end of the list comes within 800px of the screen (`IntersectionObserver`).
+  Grouping, Select and Undo work on everything loaded.
+- The next page is counted from the items still in the server's list, not from the pages asked for: removing a work,
+  or liking one on the Queued tab, moves the rest up, and plain page numbers would skip some. Repeats are dropped.
+- Refresh, and the reload after a merge, load everything on screen again in pages of 100 and keep the place; above
+  1000 items the list starts over from page 1. A failed load shows **Try again**.
+- Bulk actions go in batches of 500 ids, the API's limit (`library-api.ts`).
+
 Refresh button details:
 
 - **R** (document `keydown`, `event.code === 'KeyR'`, so it works in any layout: Cyrillic К is the same key) clicks
@@ -535,7 +557,8 @@ Refresh button details:
 One breakpoint, `max-width: 600px` (Artists rows switch at 700px, they need more room). Wider screens keep the
 desktop layout.
 
-- **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line.
+- **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line;
+  more links (Duplicates, Conflicts, Moderation) wrap onto a second one.
   Page padding drops from 24px to 12px.
 - **Toolbar (Library, Artists):** the tabs, refresh and search flow as one wrapping row (`display: contents` on
   `.tabs` and `.toolbar-end`): refresh follows the last tab (then Group, Filter, Select), and the search box
