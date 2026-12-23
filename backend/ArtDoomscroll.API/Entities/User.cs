@@ -17,6 +17,9 @@ public class User : BaseEntity
     // The extension's settings as it sent them (jsonb; see Features/Me/GetExtensionSettings), and when; null: none.
     public string? ExtensionSettings { get; set; }
     public DateTime? ExtensionSettingsUpdatedAt { get; set; }
+    // The site's own settings, the same way (Features/Me/GetSiteSettings).
+    public string? SiteSettings { get; set; }
+    public DateTime? SiteSettingsUpdatedAt { get; set; }
 
     public ICollection<UserLogin> Logins { get; init; } = [];
     public ICollection<RefreshToken> RefreshTokens { get; init; } = [];
