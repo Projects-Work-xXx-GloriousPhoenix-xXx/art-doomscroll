@@ -52,6 +52,7 @@ export interface WorkSource {
     platform: string;
     externalId: string;
     url: string;
+    title: string | null;
     mediaType: MediaType;
     status: WorkStatus;
     publishedAt: string | null;
@@ -66,11 +67,31 @@ export interface MergeResult {
     split?: boolean;
 }
 
-// GET /me/duplicates: pairs the server thinks may be the same (by titles and names), each side as the list shows
-// it (the whole merged work or artist), best first.
+// GET /me/duplicates: groups the server thinks may be the same (by pictures, titles and names), best first, each item
+// as the list shows it (the whole merged work or artist).
 export interface Duplicates {
-    works: { id: string; score: number; reason: string; a: Work; b: Work }[];
-    artists: { id: string; score: number; reason: string; a: Artist; b: Artist }[];
+    works: DuplicateGroup<Work>[];
+    artists: DuplicateGroup<Artist>[];
+}
+
+// Items joined by pairs that look the same: A like B and B like C, even if A and C do not look alike.
+export interface DuplicateGroup<T> {
+    items: T[];
+    pairs: DuplicatePair[];
+}
+
+export interface DuplicatePair {
+    aId: string;
+    bId: string;
+    // 1: almost certain; less: similar.
+    score: number;
+    reason: string;
+}
+
+// POST /me/duplicates/answer: the merge, if some were the same, and the pairs answered (to undo both).
+export interface DuplicateAnswer {
+    merge: MergeResult | null;
+    answered: string[];
 }
 
 // GET /me/conflicts: merged works and artists of my library whose statuses differ.

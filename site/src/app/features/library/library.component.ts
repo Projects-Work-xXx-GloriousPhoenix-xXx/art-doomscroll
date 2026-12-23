@@ -6,7 +6,8 @@ import { environment } from '../../../environments/environment';
 import { MEDIA_TYPES, MediaType, MergeResult, PLATFORMS, Page, Platform, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { MergeDialogComponent } from '../../shared/merge-dialog/merge-dialog.component';
-import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
+import { SourceIconsComponent } from '../../shared/source-icons/source-icons.component';
+import { workLinks } from '../../shared/source-icons/work-links';
 import { RouterLink } from '@angular/router';
 import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
 import { LibraryApi } from '../../core/library-api';
@@ -313,9 +314,7 @@ export default class LibraryComponent {
 
     // After Report duplicate: the list again (the two tiles are one now), the counts, the Conflicts link.
     // A merged work's sources for the icons, the main first.
-    protected sourceLinks(work: Work): SourceLink[] {
-        return work.sources.map((s) => ({ platform: s.platform, url: s.url, label: `${s.platform} · ${s.status}` }));
-    }
+    protected readonly sourceLinks = workLinks;
 
     // ⧉: picking the other copy in the grid; a merged work opens the dialog with its copies (Split off) instead.
     protected startMerge(work: Work): void {

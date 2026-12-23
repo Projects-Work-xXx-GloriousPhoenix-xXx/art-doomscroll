@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Artist, ArtistStatus, Conflicts, Duplicates, MergeResult, Work, WorkStatus } from './api.models';
+import { Artist, ArtistStatus, Conflicts, DuplicateAnswer, Duplicates, MergeResult, Work, WorkStatus } from './api.models';
 
 // Changes to my library from the Library and Artists pages: the same endpoints the extension uses (docs/api.md).
 @Injectable({ providedIn: 'root' })
@@ -70,28 +70,25 @@ export class LibraryApi {
         return firstValueFrom(this.http.delete(`${this.base}/me/merges/${mergeId}`));
     }
 
-    // Possible duplicates (docs/duplicates.md): the list, its size, and the answers. Same merges (undo: undoMerge,
-    // then reopenDuplicate); Not same is remembered (undo: reopenDuplicate).
+    // Possible duplicates (docs/duplicates.md): the groups, their number, and the answers (undo: undoMerge if some were
+    // merged, then reopenDuplicates).
     duplicates(): Promise<Duplicates> {
         return firstValueFrom(this.http.get<Duplicates>(`${this.base}/me/duplicates`));
     }
 
-    // The count, and the works and artists in pending pairs (merged ones by their main id, as in the lists).
+    // The number of groups, and the works and artists in pending pairs (merged ones by their main id, as in the lists).
     duplicateCount(): Promise<{ count: number; works: string[]; artists: string[] }> {
         return firstValueFrom(this.http.get<{ count: number; works: string[]; artists: string[] }>(
             `${this.base}/me/duplicates/count`));
     }
 
-    sameDuplicate(id: string): Promise<MergeResult> {
-        return firstValueFrom(this.http.post<MergeResult>(`${this.base}/me/duplicates/${id}/same`, {}));
+    // same: merged into one (none, or at least two); apart: the others of the group.
+    answerDuplicates(kind: 'Work' | 'Artist', same: string[], apart: string[]): Promise<DuplicateAnswer> {
+        return firstValueFrom(this.http.post<DuplicateAnswer>(`${this.base}/me/duplicates/answer`, { kind, same, apart }));
     }
 
-    notSameDuplicate(id: string): Promise<unknown> {
-        return firstValueFrom(this.http.post(`${this.base}/me/duplicates/${id}/not-same`, {}));
-    }
-
-    reopenDuplicate(id: string): Promise<unknown> {
-        return firstValueFrom(this.http.delete(`${this.base}/me/duplicates/${id}/answer`));
+    reopenDuplicates(ids: string[]): Promise<unknown> {
+        return firstValueFrom(this.http.post(`${this.base}/me/duplicates/reopen`, { ids }));
     }
 
     conflicts(): Promise<Conflicts> {

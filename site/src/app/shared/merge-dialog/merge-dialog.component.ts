@@ -4,6 +4,7 @@ import { MergeResult, Work } from '../../core/api.models';
 import { LibraryApi } from '../../core/library-api';
 import { ProxiedImagePipe } from '../proxied-image.pipe';
 import { SourceIconsComponent } from '../source-icons/source-icons.component';
+import { copyName } from '../source-icons/work-links';
 
 // Report duplicate (docs/duplicates.md, step 1): paste the link of the same work on another platform (or another
 // post of it); found in my library, the two become one work there. Only my library changes. For a merged work it
@@ -20,8 +21,8 @@ import { SourceIconsComponent } from '../source-icons/source-icons.component';
                 <ul class="copies" aria-label="Merged copies">
                     @for (source of work().sources; track source.id; let first = $first) {
                         <li>
-                            <app-source-icons [sources]="[{ platform: source.platform, url: source.url, label: source.platform }]" />
-                            <a [href]="source.url" target="_blank" rel="noopener">{{ source.platform }}</a>
+                            <app-source-icons [sources]="[{ platform: source.platform, url: source.url, label: copyName(work(), source) }]" />
+                            <a [href]="source.url" target="_blank" rel="noopener" [title]="source.title ?? ''">{{ copyName(work(), source) }}</a>
                             <span class="status-badge" [attr.data-status]="source.status">{{ source.status }}</span>
                             @if (first) { <span class="main-tag" title="The tile shows and opens this copy">main</span> }
                             <button type="button" class="split" [disabled]="busy()" title="Take this copy out: a work of its own again, with its status" (click)="split(source.id)">Split off</button>
@@ -73,6 +74,7 @@ import { SourceIconsComponent } from '../source-icons/source-icons.component';
 })
 export class MergeDialogComponent {
     private readonly api = inject(LibraryApi);
+    protected readonly copyName = copyName;
     readonly work = input.required<Work>();
     // The other copy, when it was picked in the library: only Merge is left.
     readonly other = input<Work | null>(null);
