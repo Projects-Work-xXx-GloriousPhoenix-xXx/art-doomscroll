@@ -220,17 +220,26 @@ the request fails.
 
 ## Moderation page
 
-`features/moderation/` (`/moderation`, moderators and the admin; `AdminApi.pairs`, `decide`): catalog pairs from
-`GET /moderation/pairs`, tabs **Queue** (reported and disputed), **Waiting for votes**, **Decided**. A card shows the
-kind, Reported / Disputed or the decision (by whom, or "the votes", and when), the vote counts, both sides (thumbnail
-or avatar, title or name, artist or handles, platform icons) and the actions: **Merge** / **Not same**, or **Undo
-merge** (merged) / **Reopen** (rejected); a merged pair someone split since is tagged "Disputed after merge", in the
-queue, with **Keep merged** too. A decided card says what happened until the tab is loaded again. The top
+`features/moderation/` (`/moderation`, moderators and the admin; `AdminApi.moderationGroups`, `decide`, `decidePairs`):
+groups from `GET /moderation/groups` ([duplicates.md](duplicates.md#step-2-votes-and-the-catalog)), tabs **Queue**
+(reported and disputed), **Waiting for votes**, **Decided**; works first, then artists.
+
+- **Card:** Reported / Disputed or the decision (by whom, or "the votes", and when), the vote counts and the items
+  (thumbnail or avatar, title or name, artist or handles, platform icons). Works stand side by side, the card as wide
+  as they are; artists are narrow cards with a short row each.
+- **Two:** **Merge** / **Not same**. **Three or more:** ticks, **Merge N selected** / **None are the same**, as on
+  Possible duplicates (`shared/similar-groups.ts`). Ticked from the start: the largest set joined by pairs with more
+  yes than no. Each item shows the most votes on one of its pairs. If the rest has a pair of its own, the card asks
+  about it next. **Undo** takes the card's decisions back.
+- **Decided:** a card per decision with **Undo merge** (merged) or **Reopen** (rejected). A merge someone split since is
+  tagged "Disputed after merge", in the queue, with **Keep merged** too.
+
+A decided card says what happened until the tab is loaded again. The top
 bar's **Moderation** link (`ModerationCount` in `core/conflict-count.ts`, `GET /moderation/count`) shows for
-moderators and the admin, with the queue's size when above 0; refreshed with the others (start, page changes, the
+moderators and the admin, with the number of groups in the queue when above 0; refreshed with the others (start, page changes, the
 tab coming back) and after a decision.
 
-Moderation and Conflicts use the page's full width: as many cards in a row as fit, one on phones.
+Conflicts, too, uses the page's full width: as many cards in a row as fit, one on phones.
 
 Moderation, Possible duplicates and Conflicts load their list again when you come back to the tab or the window (it gets the focus)
 (`shared/on-tab-visible.ts`): what they show changes elsewhere (another tab, the extension, other moderators).

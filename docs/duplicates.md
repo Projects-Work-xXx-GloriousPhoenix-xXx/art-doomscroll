@@ -232,17 +232,25 @@ the catalog merge reaches every library holding both.
 - **The catalog:** `Work.CatalogGroupId` / `Artist.CatalogGroupId`, the same model as library groups (the main: the
   earliest posted work, the earliest added artist). A `CatalogMerge` logs the members' previous groups.
 - **Into libraries:** after a catalog merge, every library with entries of the joined group in two or more of its own
-  groups merges them (a normal `MergeLog` with `CatalogMergeId`), except users who voted no on the pair. Differing
+  groups merges them (a normal `MergeLog` with `CatalogMergeId`), except users who voted no on any two of its entries. Differing
   statuses become Conflicts. Later, saving another copy of a catalog-merged work joins my copy at once, with the status
   just given (or the copy's); this join is tied to the catalog merge too. Artists are not joined on save.
-- **Moderation** (Moderator and Admin): the site's **Moderation** page with the review queue (reported and disputed
-  pairs, reported first, then by votes, and merged pairs disputed since), pairs waiting for votes and decided ones. **Merge** and **Not same** override
-  the votes and record the moderator; **Undo merge** puts the catalog and the library merges it made back (each
-  `MergeLog` with its `CatalogMergeId`, those not undone already) and rejects the pair; **Reopen** returns a rejected
-  pair to the votes (enough of them merge it at once). Moderators see vote counts, not who voted.
+- **Moderation** (Moderator and Admin): the site's **Moderation** page with the review queue, groups waiting for votes
+  and decided ones. Moderators see vote counts, not who voted.
+  - **Groups** (`ModerationGroups`, made when read): undecided pairs are joined by catalog group through pairs with a
+    yes, as in Possible duplicates; a pair with only noes does not pull another work in, but counts in the group that
+    holds both. A group is in the queue if one of its pairs is reported (and someone still says yes) or disputed, and
+    so is a merge disputed since. Pairs whose sides became one through other pairs are left out.
+  - **Decide** (`POST /moderation/decide`): the ticked ones are the same: *one* `CatalogMerge` for all of them, and
+    every pair between them is Merged (a new pair for one nobody voted on). Their pairs with the others are Rejected;
+    pairs among the others stay. Nothing the same: every pair among them is Rejected. It overrides the votes and
+    records the moderator; one time stamp on all of them makes them one card under Decided.
+  - **Undo merge** puts the catalog and the library merges it made back (each `MergeLog` with its `CatalogMergeId`,
+    those not undone already) and rejects the pairs; other pairs of the same merge go back to the votes. **Reopen**
+    (and the page's Undo) takes a decision back, undoing a merge first; enough votes merge the pair at once.
 - Possible duplicates leave out pairs the catalog rejected.
-- **Code:** `Features/Catalog/` (`Votes`, `VoteOptions`, `CatalogMerger`), `Features/Moderation/` (`ListPairs`,
-  `DecidePair`), `Auth/Roles.cs`, `Features/Admin/`.
+- **Code:** `Features/Catalog/` (`Votes`, `VoteOptions`, `CatalogMerger`), `Features/Moderation/`
+  (`ModerationGroups`, `ListGroups`, `DecideGroup`), `Auth/Roles.cs`, `Features/Admin/`.
 
 **Known limits.** One user's votes never reach the thresholds: until there are more people, pairs reach the catalog
 through the review queue. Undo merge does not undo a library merge the user changed since (as any undo, entries
