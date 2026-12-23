@@ -230,6 +230,8 @@ bar's **Moderation** link (`ModerationCount` in `core/conflict-count.ts`, `GET /
 moderators and the admin, with the queue's size when above 0; refreshed with the others (start, page changes, the
 tab coming back) and after a decision.
 
+Moderation and Conflicts use the page's full width: as many cards in a row as fit, one on phones.
+
 Moderation, Possible duplicates and Conflicts load their list again when you come back to the tab or the window (it gets the focus)
 (`shared/on-tab-visible.ts`): what they show changes elsewhere (another tab, the extension, other moderators).
 
@@ -388,6 +390,7 @@ Only the button creates an account.
   main's thumbnail and title), with a small round icon per source at the end of the artist line (`app-source-icons`: P on
   Pixiv blue, the X logo on black, a box on Danbooru indigo, ArtStation's logo in cyan and DeviantArt's in green, both on near-black (Simple Icons, CC0); each opens that copy; the main, which the tile opens, comes first; more than 3
   sources: **+N** with a menu), so the tile keeps its two lines; a long artist name is cut instead.
+  An icon's tooltip says the platform and status, and the copy's title when several are on one platform (`workLinks`).
   Differing statuses show a **Conflict** badge instead of the status and no status button highlighted; any status
   button settles it for all the sources. 🗑 removes the whole merged work (`?group=true`).
 - **Report duplicate** (the ⧉ button in the tile's bar): first **picking** — a sticky notice "Click the other copy of
@@ -445,17 +448,28 @@ refresh it.
 
 ## Possible duplicates page
 
-`features/duplicates/`: pairs of my library the server thinks are the same by titles, names or pictures
-(`GET /me/duplicates`), works then
-artists, best first. Each side as the Library (Artists) shows it: thumbnail, status (or Conflict), title, artist and
-platform icons (`app-source-icons`); under the pair the reason ("Same artist · similar title · posted within 3
-days") and **Same** / **Not same**. An answered pair stays dimmed with what happened and **Undo** (Same: `DELETE
-/me/merges/{id}`, then `DELETE /me/duplicates/{id}/answer`), until the page is left. A Same with differing statuses
-points to Conflicts. The top bar's **Duplicates N** link (`DuplicateCount` in `core/conflict-count.ts`,
+`features/duplicates/`: groups of my library the server thinks are the same by titles, names or pictures
+(`GET /me/duplicates`, [duplicates.md](duplicates.md#step-15-possible-duplicates-from-text)), works then artists, best
+first, a card each. An item is shown as the Library (Artists) shows it: thumbnail, status (or Conflict), title, artist
+and platform icons (`app-source-icons`).
+
+- **Layout:** the page's full width, cards side by side; a card is as wide as its works or artists (it keeps the width
+  when some are merged). Phones: one card per row, works in two columns.
+- **Two:** the reason ("Same artist · similar title · posted within 3 days") and **Same** / **Not same**.
+- **Three or more:** the pictures are toggles (the title opens the work), with the reason under each. Ticked from the
+  start: the largest set joined by certain pairs (score 1, "Same picture"); "Similar picture" is not. **Merge N
+  selected** (two at least) or **None are the same**. The ones left out are kept apart from the merged ones; if the
+  server sees a pair among them, the card stays and asks about them.
+- **Answered:** dimmed, with what happened, until the list is loaded again: **Refresh** at the top right (or **R**),
+  coming back to the tab, or leaving the page. **Undo** takes every answer of the card back, the last first
+  (`DELETE /me/merges/{id}`, then `POST /me/duplicates/reopen`). A merge with differing statuses points to Conflicts.
+- What a card shows after each answer is worked out in `duplicate-card.ts` (pure functions).
+
+The top bar's **Duplicates N** link (`DuplicateCount` in `core/conflict-count.ts`,
 `GET /me/duplicates/count`) shows only while N > 0; the shell asks on start, on every page change and when the tab
 comes back into view (works saved with the extension, Settings import or clear); removals, merges, splits and undo on
-the Library and Artists pages ask too, and the page itself updates it. The same answer lists the works and artists in
-pending pairs: their Library tiles (under the status) and Artists rows (under the name) get a **⧉ Duplicate?** link
+the Library and Artists pages ask too, and the page itself updates it. N is the number of groups. The same answer lists the works and artists in
+them: their Library tiles (under the status) and Artists rows (under the name) get a **⧉ Duplicate?** link
 to this page.
 
 ## Statistics page
@@ -558,7 +572,7 @@ One breakpoint, `max-width: 600px` (Artists rows switch at 700px, they need more
 desktop layout.
 
 - **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line;
-  more links (Duplicates, Conflicts, Moderation) wrap onto a second one.
+  more links (Duplicates, Conflicts, Moderation) wrap onto a second one, as on any window too narrow for them.
   Page padding drops from 24px to 12px.
 - **Toolbar (Library, Artists):** the tabs, refresh and search flow as one wrapping row (`display: contents` on
   `.tabs` and `.toolbar-end`): refresh follows the last tab (then Group, Filter, Select), and the search box

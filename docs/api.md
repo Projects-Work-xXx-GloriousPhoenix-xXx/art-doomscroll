@@ -79,14 +79,15 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
 ├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
 ├── GET    /me/conflicts                         [done]     merged works and artists whose statuses differ { works, artists }
-├── GET    /me/duplicates                        [done]     possible duplicates (by titles and names), best first: { works, artists },
-│                                                           each { id, score, reason, a, b } with a and b as the list shows them;
-│                                                           scans the library first if it changed (docs/duplicates.md)
-├── GET    /me/duplicates/count                  [done]     { count, works, artists }: pending possible duplicates and
-│                                                           the ids in them (main ids, as the lists), for the tiles' mark
-├── POST   /me/duplicates/{id}/same              [done]     merge the pair as POST /me/merges/… → { mergeId, groupId, conflict }
-├── POST   /me/duplicates/{id}/not-same          [done]     remember "not the same": never suggested again → 204
-├── DELETE /me/duplicates/{id}/answer            [done]     take the answer back (a merge is undone separately) → 204
+├── GET    /me/duplicates                        [done]     possible duplicates in groups, best first: { works, artists }, each
+│                                                           { items, pairs [{ aId, bId, score, reason }] } with the items as the
+│                                                           lists show them; scans the library first if it changed (docs/duplicates.md)
+├── GET    /me/duplicates/count                  [done]     { count, works, artists }: the number of groups and the ids in
+│                                                           them (main ids, as the lists), for the tiles' mark
+├── POST   /me/duplicates/answer                 [done]     { kind: Work|Artist, same [ids], apart [ids] }: merge the same ones,
+│                                                           remember the others as not the same as those (same empty: as each
+│                                                           other) → { merge { mergeId, groupId, conflict } or null, answered [pair ids] }
+├── POST   /me/duplicates/reopen                 [done]     { ids }: take answers to pairs back (a merge is undone separately) → 204
 ├── DELETE /me                                   [done]     schedule the account for deletion in 30 days; body { email } confirms
 ├── GET    /me/sessions                          [done]     where I am signed in: client, user agent, started, last active, current
 ├── DELETE /me/sessions/{id}                     [done]     end one session (its device is signed out at its next refresh)
@@ -132,7 +133,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   `GET /works/lookup` resolves the artist by `artistExternalId` independently of the work,
   so a new, unsaved work by an artist I follow still reports the artist's status.
 - **Merged works and artists** (my library only, [duplicates.md](duplicates.md#step-1-groups-in-my-library)):
-  lists return one item per group, the main's, with `sources` (works: `id`, `platform`, `externalId`, `url`,
+  lists return one item per group, the main's, with `sources` (works: `id`, `platform`, `externalId`, `url`, `title`,
   `mediaType`, `status`, `publishedAt`; artists: `id`, `displayName`, `status`; the main first) and `conflict`
   (the statuses differ). A status change applies to the whole group. Migration `AddLibraryGroups`.
 - **Plain text.** Titles, handles and display names are stored as people read them: `POST /works`, the artist
