@@ -7,13 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Duplicates;
 
-// My possible duplicates (docs/duplicates.md): pending pairs, best first, each side as GET /works (GET /artists)
-// shows it: the whole merged work or artist it belongs to. The library is scanned first if it changed.
+// My possible duplicates (docs/duplicates.md): pending pairs put into groups, best first, each item as GET /works (GET
+// /artists) shows it: the whole merged work or artist it belongs to. The library is scanned first if it changed.
 public static class ListDuplicates
 {
-    public record WorkPair(Guid Id, double Score, string Reason, ListWorks.WorkDto A, ListWorks.WorkDto B);
-    public record ArtistPair(Guid Id, double Score, string Reason, ListArtists.ArtistDto A, ListArtists.ArtistDto B);
-    public record Response(List<WorkPair> Works, List<ArtistPair> Artists);
+    // Two items of the group that look the same, and why.
+    public record PairDto(Guid AId, Guid BId, double Score, string Reason);
+    public record WorkGroup(List<ListWorks.WorkDto> Items, List<PairDto> Pairs);
+    public record ArtistGroup(List<ListArtists.ArtistDto> Items, List<PairDto> Pairs);
+    public record Response(List<WorkGroup> Works, List<ArtistGroup> Artists);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/me/duplicates", Handle);
     private static async Task<IResult> Handle(AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct)
@@ -33,14 +35,22 @@ public static class ListDuplicates
                 db.UserArtists.AsNoTracking().Where(m => m.UserId == userId && artistKeys.Contains(m.ArtistId)), db, userId)
             .ToListAsync(ct)).ToDictionary(a => a.Id);
 
-        var workPairs = pending
-            .Where(p => p.Row.Kind == MergeKind.Work && works.ContainsKey(p.AGroup) && works.ContainsKey(p.BGroup))
-            .Select(p => new WorkPair(p.Row.Id, p.Row.Score, p.Row.Reason, works[p.AGroup], works[p.BGroup]))
+        var workGroups = DuplicateGroups.Of(
+                [.. pending.Where(p => p.Row.Kind == MergeKind.Work && works.ContainsKey(p.AGroup) && works.ContainsKey(p.BGroup))],
+                p => (p.AGroup, p.BGroup))
+            .Select(g => new WorkGroup([.. Members(g).Select(id => works[id])], Pairs(g)))
             .ToList();
-        var artistPairs = pending
-            .Where(p => p.Row.Kind == MergeKind.Artist && artists.ContainsKey(p.AGroup) && artists.ContainsKey(p.BGroup))
-            .Select(p => new ArtistPair(p.Row.Id, p.Row.Score, p.Row.Reason, artists[p.AGroup], artists[p.BGroup]))
+        var artistGroups = DuplicateGroups.Of(
+                [.. pending.Where(p => p.Row.Kind == MergeKind.Artist && artists.ContainsKey(p.AGroup) && artists.ContainsKey(p.BGroup))],
+                p => (p.AGroup, p.BGroup))
+            .Select(g => new ArtistGroup([.. Members(g).Select(id => artists[id])], Pairs(g)))
             .ToList();
-        return Results.Ok(new Response(workPairs, artistPairs));
+        return Results.Ok(new Response(workGroups, artistGroups));
     }
+
+    private static IEnumerable<Guid> Members(List<DuplicateScanner.Suggestion> group) =>
+        group.SelectMany(p => new[] { p.AGroup, p.BGroup }).Distinct();
+
+    private static List<PairDto> Pairs(List<DuplicateScanner.Suggestion> group) =>
+        [.. group.Select(p => new PairDto(p.AGroup, p.BGroup, p.Row.Score, p.Row.Reason))];
 }
