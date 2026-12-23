@@ -1,11 +1,11 @@
 <h1>Moderation</h1>
 <p class="intro">
     Works and artists people said are the same. <b>Merge</b> merges them for everyone: in the shared catalog and in every
-    library that has both (unless its owner said "not the same"). <b>Not same</b> stops the votes from merging them.
-    Your decision overrides the votes and can be undone under <b>Decided</b>.
+    library that has them (unless its owner said "not the same"). <b>Not same</b> stops the votes from merging them.
+    Your decision overrides the votes and can be undone here or under <b>Decided</b>.
 </p>
 
-<nav class="tabs" aria-label="Pairs">
+<nav class="tabs" aria-label="Groups">
     @for (v of views; track v.id) {
         <button type="button" [class.active]="view() === v.id" (click)="show(v.id)">{{ v.label }}</button>
     }
@@ -15,20 +15,9 @@
     <p class="action-error" role="alert">{{ message }}</p>
 }
 
-<ng-template #sideTpl let-side let-kind="kind">
-    <div class="side" [class.artist]="kind === 'Artist'">
-        <a class="thumb" [href]="side.url" target="_blank" rel="noopener">
-            @if (side.imageUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
-            @if (side.mediaType) { <app-media-badge class="media-badge" [type]="side.mediaType" compact /> }
-        </a>
-        <div class="text">
-            <div class="name" [title]="side.title ?? ''">{{ side.title ?? 'Untitled' }}</div>
-            <div class="byline">
-                <span class="by">{{ side.subtitle }}</span>
-                <app-source-icons [sources]="links(side)" />
-            </div>
-        </div>
-    </div>
+<ng-template #picture let-item="item">
+    @if (item.imageUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
+    @if (item.mediaType) { <app-media-badge class="media-badge" [type]="item.mediaType" compact /> }
 </ng-template>
 
 @if (data(); as d) {
@@ -36,65 +25,113 @@
         <p class="state">
             @switch (view()) {
                 @case ('queue') { Nothing to review. }
-                @case ('waiting') { No pairs waiting for votes. }
+                @case ('waiting') { Nothing is waiting for votes. }
                 @default { Nothing decided yet. }
             }
         </p>
-    } @else {
-        <ul class="list">
-            @for (pair of d.items; track pair.id) {
-                @let note = done().get(pair.id);
-                <li class="pair" [class.done]="note">
+    }
+    @for (section of sections(); track section.kind) {
+        <h2>{{ section.kind === 'Work' ? 'Works' : 'Artists' }}</h2>
+        <ul class="list" [class.artists]="section.kind === 'Artist'">
+            @for (card of section.cards; track card.group.id) {
+                @let group = card.group;
+                @let undecided = group.state === 'Open';
+                <!-- Three or more are ticked; two are simply merged or not. -->
+                @let picking = undecided && card.open.size > 2;
+                <li class="group" [class.done]="card.note" [style.--n]="group.items.length">
                     <div class="head">
-                        <span class="kind">{{ pair.kind === 'Work' ? 'Works' : 'Artists' }}</span>
-                        @if (pair.reported) { <span class="tag reported">Reported</span> }
-                        @if (pair.state === 'Disputed') { <span class="tag disputed">Disputed</span> }
-                        @if (pair.disputedAfterMerge) {
-                            <span class="tag disputed" title="Someone split this pair in their library after it was merged">Disputed after merge</span>
+                        @if (group.reported) { <span class="tag reported">Reported</span> }
+                        @if (group.disputed) { <span class="tag disputed">Disputed</span> }
+                        @if (group.disputedAfterMerge) {
+                            <span class="tag disputed" title="Someone split these in their library after they were merged">Disputed after merge</span>
                         }
-                        @if (pair.state === 'Merged' || pair.state === 'Rejected') {
-                            <span class="tag" [class.merged]="pair.state === 'Merged'">{{ pair.state }}</span>
-                            <span class="who">by {{ pair.decidedBy ?? 'the votes' }}, {{ pair.decidedAt | date: 'd MMM y, HH:mm' }}</span>
+                        @if (!undecided) {
+                            <span class="tag" [class.merged]="group.state === 'Merged'">{{ group.state }}</span>
+                            <span class="who">by {{ group.decidedBy ?? 'the votes' }}, {{ group.decidedAt | date: 'd MMM y, HH:mm' }}</span>
                         }
-                        <span class="votes" title="Same / not the same, from people who have them in their library">
-                            <span class="yes">{{ pair.yes }} same</span> · <span class="no">{{ pair.no }} not</span>
-                        </span>
+                        @if (group.items.length === 2) {
+                            <span class="votes" [title]="votesHint">
+                                <span class="yes">{{ group.pairs[0].yes }} same</span> · <span class="no">{{ group.pairs[0].no }} not</span>
+                            </span>
+                        } @else if (picking) {
+                            <span class="ask">Tick the ones that are the same</span>
+                        } @else if (undecided && card.open.size === 2) {
+                            <span class="ask">Are the other two the same?</span>
+                        }
                     </div>
-                    <div class="sides">
-                        <ng-container *ngTemplateOutlet="sideTpl; context: { $implicit: pair.a, kind: pair.kind }" />
-                        <ng-container *ngTemplateOutlet="sideTpl; context: { $implicit: pair.b, kind: pair.kind }" />
+                    <div class="items">
+                        @for (item of group.items; track item.id) {
+                            @let open = card.open.has(item.id);
+                            @let ticked = picking && open && card.ticked.has(item.id);
+                            <div class="item" [class.ticked]="ticked" [class.closed]="undecided && !open">
+                                @if (picking && open) {
+                                    <button type="button" class="thumb" [attr.aria-pressed]="ticked" [attr.aria-label]="'The same: ' + (item.title ?? 'Untitled')" (click)="toggle(card, item.id)">
+                                        <ng-container *ngTemplateOutlet="picture; context: { item }" />
+                                        <span class="tick" aria-hidden="true">✓</span>
+                                    </button>
+                                } @else {
+                                    <a class="thumb" [href]="item.url" target="_blank" rel="noopener">
+                                        <ng-container *ngTemplateOutlet="picture; context: { item }" />
+                                    </a>
+                                }
+                                <div class="text">
+                                    <a class="name" [href]="item.url" target="_blank" rel="noopener" [title]="item.title ?? ''">{{ item.title ?? 'Untitled' }}</a>
+                                    <div class="byline">
+                                        <span class="by" [title]="item.subtitle ?? ''">{{ item.subtitle }}</span>
+                                        <app-source-icons [sources]="links(item)" />
+                                    </div>
+                                </div>
+                                @if (group.items.length > 2) {
+                                    <div class="votes" [title]="votesHint">
+                                        @if (card.merged.has(item.id)) {
+                                            Merged
+                                        } @else if (undecided && !open) {
+                                            Kept apart
+                                        } @else {
+                                            @let count = votes(group, item.id);
+                                            <span class="yes">{{ count.yes }} same</span> · <span class="no">{{ count.no }} not</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
                     </div>
                     <div class="footer">
-                        @if (note) {
-                            <span class="note" role="status">{{ note }}</span>
-                        } @else {
-                            @switch (pair.state) {
-                                @case ('Merged') {
-                                    @if (pair.disputedAfterMerge) {
-                                        <button type="button" class="same" [disabled]="busy() === pair.id" (click)="decide(pair, 'keep')">Keep merged</button>
-                                    }
-                                    <button type="button" [disabled]="busy() === pair.id" (click)="decide(pair, 'undo')">Undo merge</button>
+                        @if (card.note) { <span class="note" role="status">{{ card.note }}</span> }
+                        @if (undecided) {
+                            @if (picking) {
+                                <button type="button" class="same" [disabled]="busy() === group.id || card.ticked.size < 2" (click)="decide(card, [...card.ticked])">
+                                    {{ card.ticked.size < 2 ? 'Tick at least two' : 'Merge ' + card.ticked.size + ' selected' }}
+                                </button>
+                                <button type="button" [disabled]="busy() === group.id" (click)="decide(card, [])">None are the same</button>
+                            } @else if (card.open.size === 2) {
+                                <button type="button" class="same" [disabled]="busy() === group.id" (click)="decide(card, [...card.open])">Merge</button>
+                                <button type="button" [disabled]="busy() === group.id" (click)="decide(card, [])">Not same</button>
+                            }
+                            @if (card.decided.length > 0) {
+                                <button type="button" [disabled]="busy() === group.id" (click)="undo(card)">Undo</button>
+                            }
+                        } @else if (!card.note) {
+                            @if (group.state === 'Merged') {
+                                @if (group.disputedAfterMerge) {
+                                    <button type="button" class="same" [disabled]="busy() === group.id" (click)="act(card, 'keep')">Keep merged</button>
                                 }
-                                @case ('Rejected') {
-                                    <button type="button" [disabled]="busy() === pair.id" (click)="decide(pair, 'reopen')">Reopen</button>
-                                }
-                                @default {
-                                    <button type="button" class="same" [disabled]="busy() === pair.id" (click)="decide(pair, 'merge')">Merge</button>
-                                    <button type="button" [disabled]="busy() === pair.id" (click)="decide(pair, 'reject')">Not same</button>
-                                }
+                                <button type="button" [disabled]="busy() === group.id" (click)="act(card, 'undo')">Undo merge</button>
+                            } @else {
+                                <button type="button" [disabled]="busy() === group.id" (click)="act(card, 'reopen')">Reopen</button>
                             }
                         }
                     </div>
                 </li>
             }
         </ul>
-        @if (d.totalPages > 1) {
-            <nav class="pager">
-                <button type="button" [disabled]="!d.hasPrevious" (click)="go(d.pageNumber - 1)">‹ Previous</button>
-                <span>{{ d.pageNumber }} / {{ d.totalPages }}</span>
-                <button type="button" [disabled]="!d.hasNext" (click)="go(d.pageNumber + 1)">Next ›</button>
-            </nav>
-        }
+    }
+    @if (d.totalPages > 1) {
+        <nav class="pager">
+            <button type="button" [disabled]="!d.hasPrevious" (click)="go(d.pageNumber - 1)">‹ Previous</button>
+            <span>{{ d.pageNumber }} / {{ d.totalPages }}</span>
+            <button type="button" [disabled]="!d.hasNext" (click)="go(d.pageNumber + 1)">Next ›</button>
+        </nav>
     }
 } @else if (!error()) {
     <p class="state">Loading…</p>

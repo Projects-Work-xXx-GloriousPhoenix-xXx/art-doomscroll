@@ -1,4 +1,5 @@
 import { Artist, DuplicateGroup, DuplicatePair, DuplicateAnswer, Work } from '../../core/api.models';
+import { largestSet, stillOpen, toggled } from '../../shared/similar-groups';
 
 export type Item = Work | Artist;
 
@@ -26,32 +27,19 @@ export function toCard(kind: Card['kind'], group: DuplicateGroup<Item>): Card {
     };
 }
 
-// Ticked from the start: the largest set joined by certain pairs (score 1: the same picture, handle or title). The
-// rest only look similar, and there the wrong ones are.
+// Certain pairs (score 1: the same picture, handle or title). The rest only look similar, and there the wrong ones are.
 function likely(open: ReadonlySet<string>, pairs: DuplicatePair[]): ReadonlySet<string> {
-    const sets: Set<string>[] = [];
-    for (const { aId, bId } of pairs.filter((p) => p.score >= 1 && open.has(p.aId) && open.has(p.bId))) {
-        const joined = new Set([aId, bId]);
-        for (let i = sets.length - 1; i >= 0; i--) {
-            if (!sets[i].has(aId) && !sets[i].has(bId)) continue;
-            for (const id of sets.splice(i, 1)[0]) joined.add(id);
-        }
-        sets.push(joined);
-    }
-    return sets.reduce<Set<string>>((best, s) => (s.size > best.size ? s : best), new Set());
+    return largestSet(open, pairs.filter((p) => p.score >= 1));
 }
 
 export function toggle(card: Card, id: string): Card {
-    const ticked = new Set(card.ticked);
-    if (!ticked.delete(id)) ticked.add(id);
-    return { ...card, ticked };
+    return { ...card, ticked: toggled(card.ticked, id) };
 }
 
 // After an answer. same: merged into one now; empty: none of the open ones are the same. What is left is asked about
 // only where the server sees a pair in it.
 export function answered(card: Card, same: string[], answer: DuplicateAnswer): Card {
-    const rest = new Set(same.length ? [...card.open].filter((id) => !same.includes(id)) : []);
-    const open = new Set(card.pairs.filter((p) => rest.has(p.aId) && rest.has(p.bId)).flatMap((p) => [p.aId, p.bId]));
+    const open = stillOpen(card.open, same, card.pairs);
     const merged = new Map(card.merged);
     // The new main can be a copy inside an item merged before, which is not an item here: then the first one.
     const main = answer.merge?.groupId;
