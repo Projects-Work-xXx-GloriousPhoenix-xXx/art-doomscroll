@@ -1,38 +1,71 @@
-:host { display: block; max-width: 820px; }
-h1 { margin: 0 0 6px; font-size: 22px; }
+:host { display: block; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+h1 { margin: 0; font-size: 22px; }
 h2 { margin: 24px 0 10px; font-size: 16px; color: #ccc; }
-.intro { margin: 0 0 16px; color: #999; line-height: 1.5; }
+.intro { max-width: 820px; margin: 0 0 16px; color: #999; line-height: 1.5; }
 .state { color: #888; }
-.state a, .answered a { color: #93c5fd; }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.pair { padding: 12px; border: 1px solid #2a2a2a; border-radius: 10px; background: #161616; transition: opacity 0.2s; }
-.pair.done .sides { opacity: 0.45; }
-.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.side { min-width: 0; }
-.thumb { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #111; container: media-thumb / inline-size; }
+.state a, .reason a { color: #93c5fd; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+// As wide as its items (--n, all of them: it keeps its width when some are merged), so cards stand side by side.
+.group {
+    --tile: 230px; --gap: 14px;
+    display: flex; flex-direction: column; box-sizing: border-box; max-width: 100%;
+    width: calc(var(--n) * var(--tile) + (var(--n) - 1) * var(--gap) + 26px);
+    padding: 12px; border: 1px solid #2a2a2a; border-radius: 10px; background: #161616;
+}
+.group.done .items { opacity: 0.45; }
+.group.done .reason { color: #cfe0ff; }
+.ask { margin: 0 0 10px; color: #ccc; font-size: 14px; }
+.items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); transition: opacity 0.2s; }
+// One row of n while they fit, never more columns than items (1px: rounding).
+.items.many {
+    --min: 170px;
+    grid-template-columns: repeat(auto-fill, minmax(max(var(--min), (100% - (var(--n) - 1) * var(--gap)) / var(--n) - 1px), 1fr));
+}
+.items.many.artists { --min: 220px; }
+.item { min-width: 0; }
+.many .item { padding: 7px; border: 1px solid transparent; border-radius: 10px; }
+.many .item.ticked { border-color: #3b82f6; background: #16233b; }
+.group:not(.done) .many .item.closed { opacity: 0.45; }
+.thumb {
+    position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 8px;
+    overflow: hidden; background: #111; container: media-thumb / inline-size;
+}
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb .status-badge { position: absolute; top: 6px; left: 6px; }
 .thumb .media-badge { position: absolute; top: 6px; right: 6px; }
-.name { margin-top: 6px; color: #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.thumb, button.avatar { cursor: pointer; font: inherit; }
+.tick {
+    position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; border: 2px solid rgba(255, 255, 255, 0.7);
+    background: rgba(0, 0, 0, 0.55); color: transparent; font-size: 14px; line-height: 1;
+}
+.avatar .tick { right: 0; bottom: 0; width: 18px; height: 18px; font-size: 11px; }
+.ticked .tick { border-color: #3b82f6; background: #3b82f6; color: #fff; }
+.name { display: block; margin-top: 6px; color: #eee; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name:hover { text-decoration: underline; }
 .byline { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
 .by { flex: 1 1 auto; min-width: 0; color: #999; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side.artist { display: flex; gap: 10px; align-items: center; }
-.avatar { flex: 0 0 56px; height: 56px; border-radius: 50%; overflow: hidden; background: #222; display: flex; align-items: center; justify-content: center; color: #888; text-decoration: none; }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.why { margin-top: 4px; color: #888; font-size: 12px; }
+.item.artist { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; }
+.item.artist .why { flex-basis: 100%; }
+.avatar { position: relative; flex: 0 0 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #222; display: flex; align-items: center; justify-content: center; color: #888; text-decoration: none; }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .who { min-width: 0; flex: 1; }
 .who .name { margin-top: 0; }
-.footer { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.footer { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; }
 .reason { flex: 1; min-width: 0; color: #888; font-size: 13px; }
-.footer > button, .answered button {
+.footer > button {
     padding: 6px 14px; border: 1px solid #333; border-radius: 8px; background: #222; color: #ddd; font: inherit; cursor: pointer;
 }
-.footer > button:hover:not(:disabled), .answered button:hover:not(:disabled) { background: #2a2a2a; color: #fff; }
+.footer > button:hover:not(:disabled) { background: #2a2a2a; color: #fff; }
 .footer > button.same { background: #2563eb; border-color: #2563eb; color: #fff; }
 .footer > button.same:hover:not(:disabled) { background: #1d4ed8; }
 button:disabled { opacity: 0.5; cursor: default; }
-.answered { display: flex; align-items: center; gap: 10px; color: #cfe0ff; font-size: 13px; }
 @media (max-width: 600px) {
-    .sides { gap: 8px; }
+    .group { --gap: 6px; width: 100%; }
+    .items.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .items.many.artists { grid-template-columns: minmax(0, 1fr); }
     .footer { flex-wrap: wrap; }
-    .reason { flex-basis: 100%; }
+    .reason:not(:empty) { flex-basis: 100%; }
 }

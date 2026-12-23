@@ -1,28 +1,25 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Artist, Duplicates, Work } from '../../core/api.models';
+import { Artist, Work } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { LibraryApi } from '../../core/library-api';
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 import { onTabVisible } from '../../shared/on-tab-visible';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
+import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
+import { workLinks } from '../../shared/source-icons/work-links';
+import { Card, Item, answered, reasonOf, shownItems, toCard, toggle } from './duplicate-card';
 
-// What happened to a pair on this page, until the next load: its card shows it with Undo.
-interface Answer {
-    same: boolean;
-    // Same: the merge, to undo it first.
-    mergeId?: string;
-    conflict?: boolean;
-}
-
-// Possible duplicates (docs/duplicates.md): pairs of my library the server found by titles and artist names, best
-// first, each side as the Library (Artists) shows it. Same merges them in my library, Not same is remembered; both
-// can be undone while the page is open. The link to this page is in the top bar only while there are some.
+// Possible duplicates (docs/duplicates.md): groups of my library the server found by pictures, titles and artist
+// names, best first, each item as the Library (Artists) shows it. Two: Same or Not same. More: tick the ones that are
+// the same and merge them; the others are remembered as not the same as those, and asked about if they look alike
+// themselves. An answer can be undone until the list is loaded again (Refresh, coming back to the tab). The link to
+// this page is in the top bar only while there are some.
 @Component({
     selector: 'app-duplicates',
-    imports: [ProxiedImagePipe, RouterLink, SourceIconsComponent, MediaBadgeComponent, NgTemplateOutlet],
+    imports: [ProxiedImagePipe, RouterLink, SourceIconsComponent, MediaBadgeComponent, NgTemplateOutlet, RefreshButtonComponent],
     templateUrl: './duplicates.component.html',
     styleUrl: './duplicates.component.scss',
 })
@@ -31,87 +28,119 @@ export default class DuplicatesComponent {
     private readonly count = inject(DuplicateCount);
     private readonly conflicts = inject(ConflictCount);
 
-    protected readonly data = signal<Duplicates | null>(null);
+    protected readonly cards = signal<Card[] | null>(null);
+    protected readonly sections = computed(() => [
+        { title: 'Works', cards: this.cards()?.filter((c) => c.kind === 'Work') ?? [] },
+        { title: 'Artists', cards: this.cards()?.filter((c) => c.kind === 'Artist') ?? [] },
+    ].filter((s) => s.cards.length > 0));
     protected readonly error = signal<string | null>(null);
-    protected readonly answers = signal<ReadonlyMap<string, Answer>>(new Map());
+    // The card whose answer is being saved.
     protected readonly busy = signal<string | null>(null);
+    protected readonly loading = signal(false);
+
+    protected readonly shownItems = shownItems;
+    protected readonly reasonOf = reasonOf;
 
     constructor() {
         void this.load();
         // Works saved or merged elsewhere (another tab, the extension): load again when the tab comes back.
         onTabVisible(() => {
-            if (!this.busy()) void this.load();
+            void this.load();
         });
     }
 
-    private async load(): Promise<void> {
+    // Without the answered groups, and with the new ones.
+    protected async load(): Promise<void> {
+        if (this.busy() || this.loading()) return;
+        this.loading.set(true);
+        this.error.set(null);
         try {
             const data = await this.api.duplicates();
-            this.answers.set(new Map());
-            this.data.set(data);
-            this.count.count.set(data.works.length + data.artists.length);
+            this.setCards([
+                ...data.works.map((g) => toCard('Work', g)),
+                ...data.artists.map((g) => toCard('Artist', g)),
+            ]);
         } catch {
-            this.error.set("Couldn't load the possible duplicates. Reload the page.");
+            this.error.set("Couldn't load the possible duplicates. Try the refresh button.");
+        } finally {
+            this.loading.set(false);
         }
     }
 
-    protected async same(id: string): Promise<void> {
-        await this.answer(id, async () => {
-            const merge = await this.api.sameDuplicate(id);
+    protected toggle(card: Card, id: string): void {
+        // The card as it is now: the template's can be one click old.
+        const now = this.cards()?.find((c) => c.key === card.key);
+        if (now && this.busy() !== card.key) this.replace(toggle(now, id));
+    }
+
+    protected same(card: Card): Promise<void> {
+        return this.answer(card, [...card.open]);
+    }
+
+    protected mergeTicked(card: Card): Promise<void> {
+        return this.answer(card, [...card.ticked]);
+    }
+
+    protected notSame(card: Card): Promise<void> {
+        return this.answer(card, []);
+    }
+
+    private async answer(card: Card, same: string[]): Promise<void> {
+        await this.save(card, "Couldn't save the answer. Refresh the list and try again.", async () => {
+            const apart = [...card.open].filter((id) => !same.includes(id));
+            const answer = await this.api.answerDuplicates(card.kind, same, apart);
+            this.replace(answered(card, same, answer));
+            if (answer.merge) void this.conflicts.refresh();
+        });
+    }
+
+    // Every answer on the card, the last first.
+    protected async undo(card: Card): Promise<void> {
+        await this.save(card, "Couldn't undo everything. Refresh the list to see what is left.", async () => {
+            for (const answer of [...card.answers].reverse()) {
+                if (answer.merge) await this.api.undoMerge(answer.merge.mergeId);
+                await this.api.reopenDuplicates(answer.answered);
+            }
+            this.replace(toCard(card.kind, card));
             void this.conflicts.refresh();
-            return { same: true, mergeId: merge.mergeId, conflict: merge.conflict };
         });
     }
 
-    protected async notSame(id: string): Promise<void> {
-        await this.answer(id, async () => {
-            await this.api.notSameDuplicate(id);
-            return { same: false };
-        });
-    }
-
-    protected async undo(id: string): Promise<void> {
-        const answer = this.answers().get(id);
-        if (!answer || this.busy()) return;
-        this.busy.set(id);
+    private async save(card: Card, failed: string, send: () => Promise<void>): Promise<void> {
+        if (this.busy() || this.loading()) return;
+        this.busy.set(card.key);
         this.error.set(null);
         try {
-            if (answer.mergeId) await this.api.undoMerge(answer.mergeId);
-            await this.api.reopenDuplicate(id);
-            this.setAnswer(id, null);
-            void this.conflicts.refresh();
+            await send();
         } catch {
-            this.error.set("Couldn't undo. Try again.");
+            this.error.set(failed);
         } finally {
             this.busy.set(null);
         }
     }
 
-    private async answer(id: string, send: () => Promise<Answer>): Promise<void> {
-        if (this.busy()) return;
-        this.busy.set(id);
-        this.error.set(null);
-        try {
-            this.setAnswer(id, await send());
-        } catch {
-            this.error.set("Couldn't save the answer. Try again.");
-        } finally {
-            this.busy.set(null);
-        }
+    private replace(card: Card): void {
+        this.setCards((this.cards() ?? []).map((c) => (c.key === card.key ? card : c)));
     }
 
-    private setAnswer(id: string, answer: Answer | null): void {
-        const next = new Map(this.answers());
-        if (answer) next.set(id, answer);
-        else next.delete(id);
-        this.answers.set(next);
-        const d = this.data();
-        if (d) this.count.count.set(d.works.length + d.artists.length - next.size);
+    private setCards(cards: Card[]): void {
+        this.cards.set(cards);
+        this.count.count.set(cards.filter((c) => c.open.size > 0).length);
     }
 
-    protected workLinks(work: Work): SourceLink[] {
-        return work.sources.map((s) => ({ platform: s.platform, url: s.url, label: `${s.platform} · ${s.status}` }));
+    protected conflict(card: Card): boolean {
+        return card.answers.some((a) => a.merge?.conflict);
     }
+
+    protected asWork(item: Item): Work {
+        return item as Work;
+    }
+
+    protected asArtist(item: Item): Artist {
+        return item as Artist;
+    }
+
+    protected readonly workLinks = workLinks;
 
     protected artistLinks(artist: Artist): SourceLink[] {
         return artist.profiles.map((p) => ({

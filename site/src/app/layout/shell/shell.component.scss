@@ -7,8 +7,9 @@
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; color: inherit; text-decoration: none; }
 .brand img { display: block; }
-nav { display: flex; gap: 16px; }
-nav a { color: #aaa; text-decoration: none; }
+// More links than fit (Duplicates, Conflicts, Moderation) wrap onto a second line; the avatar stays in place.
+nav { display: flex; flex: 1; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+nav a { color: #aaa; text-decoration: none; white-space: nowrap; }
 nav a.active, nav a:hover { color: #fff; }
 nav a.conflicts { color: #fdba74; }
 nav a.duplicates { color: #93c5fd; }
@@ -22,14 +23,13 @@ nav .count {
 }
 main { padding: 24px; }
 
-.account { margin-left: auto; }
+.brand-name { white-space: nowrap; }
+.account { flex: none; margin-left: auto; }
 
 // Phones: the logo without the name, tighter spacing, so the logo, the three links and the avatar fit one line.
 @media (max-width: 600px) {
     .topbar { gap: 14px; padding: 10px 12px; }
     .brand-name { display: none; }
-    // More links than fit (Duplicates, Conflicts, Moderation) wrap onto a second line; the avatar stays in place.
-    nav { flex: 1; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
-    .account { flex: none; }
+    nav { gap: 4px 14px; }
     main { padding: 16px 12px 24px; }
 }

@@ -1,104 +1,119 @@
-<h1>Possible duplicates</h1>
+<div class="head">
+    <h1>Possible duplicates</h1>
+    <app-refresh-button label="Refresh possible duplicates" [loading]="loading()" (refresh)="load()" />
+</div>
 <p class="intro">
     Works and artists in your library that look like the same one: the same picture, the same artist and a similar
-    title on another platform, or the same name. <b>Same</b> merges them into one in your library; <b>Not same</b> is remembered and not
-    asked again.
+    title on another platform, or the same name. The same ones become one in your library, with every link; the rest is
+    remembered and not asked again.
 </p>
 
 @if (error(); as message) {
     <p class="action-error" role="alert">{{ message }}</p>
 }
 
-<ng-template #answered let-id="id" let-answer="answer">
-    <div class="answered" role="status">
-        @if (answer.same) {
-            <span>Merged into one.
-                @if (answer.conflict) {
-                    Their statuses differ: pick one in <a routerLink="/conflicts">Conflicts</a>.
-                }
-            </span>
-        } @else {
-            <span>Not the same: won't be suggested again.</span>
-        }
-        <button type="button" [disabled]="busy() === id" (click)="undo(id)">Undo</button>
-    </div>
+<ng-template #workPicture let-work="work">
+    @if (work.thumbnailUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
+    <span class="status-badge" [attr.data-status]="work.conflict ? 'Conflict' : work.status">{{ work.conflict ? 'Conflict' : work.status }}</span>
+    <app-media-badge class="media-badge" [type]="work.mediaType" compact />
 </ng-template>
 
-@if (data(); as d) {
-    @if (d.works.length === 0 && d.artists.length === 0) {
+<ng-template #artistPicture let-artist="artist">
+    @if (artist.profiles[0]?.avatarUrl | proxiedImage; as src) {
+        <img [src]="src" alt="" loading="lazy" />
+    } @else {
+        <span>{{ artist.displayName.charAt(0) }}</span>
+    }
+</ng-template>
+
+@if (cards(); as all) {
+    @if (all.length === 0) {
         <p class="state">Nothing looks duplicated right now. <a routerLink="/library">Back to the library</a></p>
     }
 
-    @if (d.works.length > 0) {
-        <h2>Works</h2>
+    @for (section of sections(); track section.title) {
+        <h2>{{ section.title }}</h2>
         <ul class="list">
-            @for (pair of d.works; track pair.id) {
-                @let answer = answers().get(pair.id);
-                <li class="pair" [class.done]="answer">
-                    <div class="sides">
-                        @for (work of [pair.a, pair.b]; track work.id) {
-                            <div class="side">
-                                <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
-                                    @if (work.thumbnailUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
-                                    <span class="status-badge" [attr.data-status]="work.conflict ? 'Conflict' : work.status">{{ work.conflict ? 'Conflict' : work.status }}</span>
-                                    <app-media-badge class="media-badge" [type]="work.mediaType" compact />
-                                </a>
-                                <div class="name" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</div>
-                                <div class="byline">
-                                    <span class="by">{{ work.artist.displayName }}</span>
-                                    <app-source-icons [sources]="workLinks(work)" />
-                                </div>
-                            </div>
-                        }
-                    </div>
-                    <div class="footer">
-                        <span class="reason">{{ pair.reason }}</span>
-                        @if (answer) {
-                            <ng-container *ngTemplateOutlet="answered; context: { id: pair.id, answer }" />
-                        } @else {
-                            <button type="button" class="same" [disabled]="busy() === pair.id" (click)="same(pair.id)">Same</button>
-                            <button type="button" [disabled]="busy() === pair.id" (click)="notSame(pair.id)">Not same</button>
-                        }
-                    </div>
-                </li>
-            }
-        </ul>
-    }
-
-    @if (d.artists.length > 0) {
-        <h2>Artists</h2>
-        <ul class="list">
-            @for (pair of d.artists; track pair.id) {
-                @let answer = answers().get(pair.id);
-                <li class="pair" [class.done]="answer">
-                    <div class="sides">
-                        @for (artist of [pair.a, pair.b]; track artist.id) {
-                            <div class="side artist">
-                                <a class="avatar" [href]="artist.profiles[0]?.profileUrl" target="_blank" rel="noopener">
-                                    @if (artist.profiles[0]?.avatarUrl | proxiedImage; as src) {
-                                        <img [src]="src" alt="" loading="lazy" />
+            @for (card of section.cards; track card.key) {
+                <!-- Three or more are ticked; two are simply the same or not. -->
+                @let picking = card.open.size > 2;
+                <li class="group" [class.done]="card.open.size === 0" [style.--n]="card.items.length">
+                    @if (picking) {
+                        <p class="ask">{{ card.open.size }} {{ card.kind === 'Work' ? 'works' : 'artists' }} look alike. Tick the ones that are the same.</p>
+                    } @else if (card.open.size === 2 && card.answers.length > 0) {
+                        <p class="ask">Are the other two the same?</p>
+                    }
+                    <div class="items" [class.many]="card.items.length > 2" [class.artists]="card.kind === 'Artist'">
+                        @for (item of shownItems(card); track item.id) {
+                            @let open = card.open.has(item.id);
+                            @let ticked = picking && open && card.ticked.has(item.id);
+                            <div class="item" [class.artist]="card.kind === 'Artist'" [class.ticked]="ticked" [class.closed]="!open">
+                                @if (card.kind === 'Work') {
+                                    @let work = asWork(item);
+                                    @if (picking && open) {
+                                        <button type="button" class="thumb" [attr.aria-pressed]="ticked" [attr.aria-label]="'The same: ' + (work.title ?? 'Untitled')" (click)="toggle(card, item.id)">
+                                            <ng-container *ngTemplateOutlet="workPicture; context: { work }" />
+                                            <span class="tick" aria-hidden="true">✓</span>
+                                        </button>
                                     } @else {
-                                        <span>{{ artist.displayName.charAt(0) }}</span>
+                                        <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
+                                            <ng-container *ngTemplateOutlet="workPicture; context: { work }" />
+                                        </a>
                                     }
-                                </a>
-                                <div class="who">
-                                    <div class="name">{{ artist.displayName }}</div>
+                                    <a class="name" [href]="work.url" target="_blank" rel="noopener" [title]="work.title ?? ''">{{ work.title ?? 'Untitled' }}</a>
                                     <div class="byline">
-                                        <span class="status-badge" [attr.data-status]="artist.conflict ? 'Conflict' : artist.status">{{ artist.conflict ? 'Conflict' : artist.status }}</span>
-                                        <app-source-icons [sources]="artistLinks(artist)" />
+                                        <span class="by">{{ work.artist.displayName }}</span>
+                                        <app-source-icons [sources]="workLinks(work)" />
                                     </div>
-                                    <div class="by">{{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }}</div>
-                                </div>
+                                } @else {
+                                    @let artist = asArtist(item);
+                                    @if (picking && open) {
+                                        <button type="button" class="avatar" [attr.aria-pressed]="ticked" [attr.aria-label]="'The same: ' + artist.displayName" (click)="toggle(card, item.id)">
+                                            <ng-container *ngTemplateOutlet="artistPicture; context: { artist }" />
+                                            <span class="tick" aria-hidden="true">✓</span>
+                                        </button>
+                                    } @else {
+                                        <a class="avatar" [href]="artist.profiles[0]?.profileUrl" target="_blank" rel="noopener">
+                                            <ng-container *ngTemplateOutlet="artistPicture; context: { artist }" />
+                                        </a>
+                                    }
+                                    <div class="who">
+                                        <a class="name" [href]="artist.profiles[0]?.profileUrl" target="_blank" rel="noopener">{{ artist.displayName }}</a>
+                                        <div class="byline">
+                                            <span class="status-badge" [attr.data-status]="artist.conflict ? 'Conflict' : artist.status">{{ artist.conflict ? 'Conflict' : artist.status }}</span>
+                                            <app-source-icons [sources]="artistLinks(artist)" />
+                                        </div>
+                                        <div class="by">{{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }}</div>
+                                    </div>
+                                }
+                                @if (card.items.length > 2) {
+                                    <div class="why">{{ card.merged.has(item.id) ? 'Merged into one' : open ? reasonOf(card, item.id) : 'Kept apart' }}</div>
+                                }
                             </div>
                         }
                     </div>
                     <div class="footer">
-                        <span class="reason">{{ pair.reason }}</span>
-                        @if (answer) {
-                            <ng-container *ngTemplateOutlet="answered; context: { id: pair.id, answer }" />
-                        } @else {
-                            <button type="button" class="same" [disabled]="busy() === pair.id" (click)="same(pair.id)">Same</button>
-                            <button type="button" [disabled]="busy() === pair.id" (click)="notSame(pair.id)">Not same</button>
+                        <span class="reason" role="status">
+                            @if (card.open.size === 0) {
+                                {{ card.merged.size > 0 ? 'Merged into one.' : "Not the same: won't be suggested again." }}
+                                @if (conflict(card)) {
+                                    Their statuses differ: pick one in <a routerLink="/conflicts">Conflicts</a>.
+                                }
+                            } @else if (card.items.length === 2) {
+                                {{ card.pairs[0].reason }}
+                            }
+                        </span>
+                        @if (picking) {
+                            <button type="button" class="same" [disabled]="busy() === card.key || card.ticked.size < 2" (click)="mergeTicked(card)">
+                                {{ card.ticked.size < 2 ? 'Tick at least two' : 'Merge ' + card.ticked.size + ' selected' }}
+                            </button>
+                            <button type="button" [disabled]="busy() === card.key" (click)="notSame(card)">None are the same</button>
+                        } @else if (card.open.size === 2) {
+                            <button type="button" class="same" [disabled]="busy() === card.key" (click)="same(card)">Same</button>
+                            <button type="button" [disabled]="busy() === card.key" (click)="notSame(card)">Not same</button>
+                        }
+                        @if (card.answers.length > 0) {
+                            <button type="button" [disabled]="busy() === card.key" (click)="undo(card)">Undo</button>
                         }
                     </div>
                 </li>

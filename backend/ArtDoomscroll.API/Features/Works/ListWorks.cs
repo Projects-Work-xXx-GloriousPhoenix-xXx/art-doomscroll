@@ -31,6 +31,8 @@ public static class ListWorks
         Platform Platform,
         string ExternalId,
         string Url,
+        // Tells the copies apart when several are on one platform (a comic in three languages).
+        string? Title,
         MediaType MediaType,
         WorkStatus Status,
         DateTime? PublishedAt);
@@ -182,7 +184,7 @@ public static class ListWorks
                 .ThenBy(s => s.Work.PublishedAt)
                 .ThenBy(s => s.AddedAt)
                 .Select(s => new WorkSourceDto(s.WorkId, s.Work.Platform, s.Work.ExternalId, s.Work.Url,
-                    s.Work.MediaType, s.Status, s.Work.PublishedAt))
+                    s.Work.Title, s.Work.MediaType, s.Status, s.Work.PublishedAt))
                 .ToList(),
             Conflict: db.UserWorks
                 .Where(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId)

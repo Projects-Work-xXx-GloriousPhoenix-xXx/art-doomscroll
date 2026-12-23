@@ -169,7 +169,7 @@ The Conflicts page when the statuses differ. Confirm Duplicates in the panel com
 ## Step 1.5: possible duplicates from text
 
 Built. The server suggests pairs in my library from titles and names, without images; the site's **Duplicates N**
-page lists them with **Same** and **Not same**.
+page puts pairs that share an entry into one group and asks about each group once.
 
 - **Works:** two entries of different groups, on different platforms, by "the same artist" (the same artist or
   merged artists, or the same normalized handle or display name on another platform), with similar titles. Titles
@@ -190,11 +190,20 @@ page lists them with **Same** and **Not same**.
 - **Stored** in `DuplicateSuggestions` (user, `Work`/`Artist`, `AId` < `BId`, score, reason, decision): pending rows
   are replaced on each scan; answered ones stay, and a pair of groups answered before is not suggested again.
   Deleted with the account.
-- **Same** merges as `POST /me/merges/…` (main picked the usual way; undo with `DELETE /me/merges/{id}`); a 409 (merged
-  already) still records Same. **Not same** is remembered; step 2 can count both as votes. `DELETE
-  /me/duplicates/{id}/answer` takes an answer back (the page's Undo).
+- **Groups** (`DuplicateGroups`): made when the list is read, nothing is stored for them. Pairs that share an entry are
+  one group: A like B and B like C ask about all three, even if A and C do not look alike. So three versions of a
+  comic are one question, not three pairs.
+- **Answer** (`POST /me/duplicates/answer`), since only some of a group may be the same:
+  - *Same* (two or more): merged as `POST /me/merges/…` (main picked the usual way); the pairs among them are Same.
+  - *Apart*, the others: their pairs with the same ones are **Not same**, remembered and never suggested again. Pairs
+    among the others stay pending (A = B, and is C = D?).
+  - *Nothing the same:* every pair of the group is Not same.
+  - Only pairs the server suggested are answered: in the chain above, B = C with A apart answers A–B, there is no A–C.
+  - A failed merge (removed or merged elsewhere meanwhile) answers nothing.
+  - `POST /me/duplicates/reopen` takes answers and their votes back; the page's Undo sends it after
+    `DELETE /me/merges/{id}`.
 - **Code:** `Features/Duplicates/` (`DuplicateDetector`, `DuplicateScanner`, `ListDuplicates`, `CountDuplicates`,
-  `AnswerDuplicate`); the merges share `MergeWorks.MergeAsync` / `MergeArtists.MergeAsync`.
+  `DuplicateGroups`, `AnswerDuplicate`); the merges share `MergeWorks.MergeAsync` / `MergeArtists.MergeAsync`.
 - **Raise `DuplicateScanner.Version`** when the detector changes, so every library is scanned again.
 
 ## Step 2: votes and the catalog
