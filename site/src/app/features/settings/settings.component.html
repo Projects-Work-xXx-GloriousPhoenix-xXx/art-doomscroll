@@ -85,31 +85,18 @@
             {{ dragging() ? 'Drop the file to import it' : 'Drop an export file here, or click to choose one' }}
         </button>
         <input #importInput type="file" accept=".json,application/json" hidden (change)="pickImport(importInput)" />
-        <p class="muted pixiv-import">
-            Bookmarks and followed artists already on Pixiv?
-            <a href="https://www.pixiv.net/#art-doomscroll-import" target="_blank" rel="noopener">Import from Pixiv</a>
-            — opens Pixiv, where the extension reads them and shows what will be added (needs the extension).
+        <h3>Import from a site</h3>
+        <p class="muted">
+            Opens the site, where the extension reads what you saved there and shows what will be added. Needs the
+            extension.
         </p>
-        <p class="muted pixiv-import">
-            Likes, bookmarks and follows on X?
-            <a href="https://x.com/i/history/likes#art-doomscroll-import" target="_blank" rel="noopener">Import from X</a>
-            — opens X, where the extension scrolls through them (minutes for thousands) and shows what will be added.
-        </p>
-        <p class="muted pixiv-import">
-            Favorites on Danbooru?
-            <a href="https://danbooru.donmai.us/posts#art-doomscroll-import" target="_blank" rel="noopener">Import from Danbooru</a>
-            — opens Danbooru, where the extension reads them and shows what will be added.
-        </p>
-        <p class="muted pixiv-import">
-            Likes and followed artists on ArtStation?
-            <a href="https://www.artstation.com/?sort_by=community&amp;dimension=all#art-doomscroll-import" target="_blank" rel="noopener">Import from ArtStation</a>
-            — opens ArtStation, where the extension reads them and shows what will be added.
-        </p>
-        <p class="muted pixiv-import">
-            Favourites and watched artists on DeviantArt?
-            <a href="https://www.deviantart.com/#art-doomscroll-import" target="_blank" rel="noopener">Import from DeviantArt</a>
-            — opens DeviantArt, where the extension reads them and shows what will be added.
-        </p>
+        <div class="import-sites">
+            @for (site of importSites; track site.platform) {
+                <a [href]="site.url" target="_blank" rel="noopener" [title]="site.what">
+                    <app-platform-icon [platform]="site.platform" />{{ site.platform }}
+                </a>
+            }
+        </div>
         @if (exportError()) { <p class="error">{{ exportError() }}</p> }
 
         @if (importFile(); as file) {
@@ -140,6 +127,21 @@
         }
         @if (importResult()) { <p class="ok">{{ importResult() }}</p> }
         @if (importError()) { <p class="error">{{ importError() }}</p> }
+    </section>
+
+    <section class="card">
+        <h2>Lists</h2>
+        <p class="muted">Infinite scroll in Library and Artists instead of pages:</p>
+        <label class="check">
+            <input type="checkbox" [checked]="siteSettings.infiniteOnPhones()"
+                (change)="siteSettings.set({ infiniteOnPhones: $any($event.target).checked })" />
+            On phones
+        </label>
+        <label class="check">
+            <input type="checkbox" [checked]="siteSettings.infiniteOnComputers()"
+                (change)="siteSettings.set({ infiniteOnComputers: $any($event.target).checked })" />
+            On computers and tablets
+        </label>
     </section>
 
     <section class="card">

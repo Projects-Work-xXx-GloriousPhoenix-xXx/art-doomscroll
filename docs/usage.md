@@ -204,6 +204,8 @@ The account menu (your avatar, top right) → **Settings**:
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt:** see [below](#import-from-pixiv).
+- **Lists:** infinite scroll in Library and Artists instead of pages, on phones and on computers apart. Kept with your
+  account, like the last **Group** in Library: the same in every browser.
 - **Clear library:** remove works and artists by status, from every platform or only the ones you tick under
   **From** (a merged work loses only its copies there; an artist goes only if all its profiles are there).
   **Select all** ticks every status at once. You
@@ -217,7 +219,7 @@ The account menu (your avatar, top right) → **Settings**:
 ## Import from Pixiv
 
 Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import** →
-**From Pixiv** (or Settings on the site → *Import from Pixiv*). Pixiv opens with a dialog:
+**From Pixiv** (or Settings on the site → Import from a site → *Pixiv*). Pixiv opens with a dialog:
 
 1. Choose what to import — public bookmarks, private bookmarks, followed artists — with their counts.
 2. The extension reads them from Pixiv (a progress bar; a few thousand bookmarks take under a minute).
@@ -229,7 +231,7 @@ You need to be signed in to both Pixiv and the extension. Importing again later 
 
 ## Import from X
 
-The same for X: extension popup → **Import** → **From X** (or Settings on the site → *Import from X*). X opens with a
+The same for X: extension popup → **Import** → **From X** (or Settings on the site → Import from a site → *X*). X opens with a
 dialog:
 
 1. Choose likes, bookmarks and followed accounts.
@@ -244,14 +246,14 @@ try again later; importing again only adds what is new.
 
 ## Import from Danbooru
 
-Favorites on Danbooru: extension popup → **Import** → **From Danbooru** (or Settings on the site → *Import from
-Danbooru*). Danbooru opens with the same dialog: your favorites with their count → read (a few thousand take under a
+Favorites on Danbooru: extension popup → **Import** → **From Danbooru** (or Settings on the site → Import from a
+site → *Danbooru*). Danbooru opens with the same dialog: your favorites with their count → read (a few thousand take under a
 minute) → what is new → **Import**: they become ♥ **Liked**. You need to be signed in to Danbooru.
 
 ## Import from ArtStation
 
 Likes and followed artists on ArtStation: extension popup → **Import** → **From ArtStation** (or Settings on the site
-→ *Import from ArtStation*). ArtStation opens with the same dialog: your likes and followed artists with their counts
+→ Import from a site → *ArtStation*). ArtStation opens with the same dialog: your likes and followed artists with their counts
 → read (a few thousand take a minute or two) → what is new → **Import**: likes become ♥ **Liked**, followed artists
 ★ **Follow**. You need to be signed in to ArtStation.
 

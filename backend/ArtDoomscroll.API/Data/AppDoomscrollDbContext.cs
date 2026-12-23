@@ -55,6 +55,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         });
         b.Entity<User>().Property(x => x.DuplicatesScanKey).HasMaxLength(128);
         b.Entity<User>().Property(x => x.ExtensionSettings).HasColumnType("jsonb");
+        b.Entity<User>().Property(x => x.SiteSettings).HasColumnType("jsonb");
         b.Entity<DuplicatePair>(p =>
         {
             p.HasIndex(x => new { x.Kind, x.AId, x.BId }).IsUnique();

@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213235509_ExtensionSettings";
+    public override string LastMigrationId => "20261223221219_SiteSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -430,6 +430,12 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
                     .HasDefaultValueSql("'User'");
+
+                b.Property<string>("SiteSettings")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime?>("SiteSettingsUpdatedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.HasKey("Id");
 

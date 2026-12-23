@@ -1,4 +1,4 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router, RouterLink } from '@angular/router';
@@ -12,6 +12,9 @@ import { Selection } from '../../shared/selection';
 import { BulkBarComponent } from '../../shared/bulk-bar/bulk-bar.component';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
+import { InfiniteList } from '../../shared/infinite-list';
+import { LoadMoreComponent } from '../../shared/load-more/load-more.component';
+import { SiteSettings } from '../../core/site-settings';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
@@ -33,7 +36,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-artists',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
+    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -84,23 +87,36 @@ export default class ArtistsComponent {
     });
 
     // The query and its kana spellings go as repeated ?search=; the API matches names and handles.
-    protected readonly artists = httpResource<Page<Artist>>(() => {
+    private readonly listParams = computed(() => {
         const search = searchVariants(this.q());
         return {
-            url: `${environment.apiUrl}/artists`,
-            params: {
-                page: this.page(),
-                pageSize: PAGE_SIZE,
-                ...(this.status() ? { status: this.status()! } : {}),
-                ...(search.length > 0 ? { search } : {}),
-            },
+            ...(this.status() ? { status: this.status()! } : {}),
+            ...(search.length > 0 ? { search } : {}),
         };
     });
+    // Infinite scroll always starts from the first page.
+    protected readonly artists = httpResource<Page<Artist>>(() => ({
+        url: `${environment.apiUrl}/artists`,
+        params: { page: this.infinite() ? 1 : this.page(), pageSize: PAGE_SIZE, ...this.listParams() },
+    }));
 
     // The previous page stays on screen while the next one loads.
     protected readonly shown = linkedSignal<Page<Artist> | undefined, Page<Artist> | undefined>({
         source: () => (this.artists.hasValue() ? this.artists.value() : undefined),
         computation: (current, previous) => current ?? previous?.value,
+    });
+
+    // Infinite scroll (Settings → Lists): the next pages are appended to `shown`.
+    protected readonly infinite = inject(SiteSettings).infinite;
+    protected readonly list = new InfiniteList<Artist>({
+        http: inject(HttpClient),
+        url: `${environment.apiUrl}/artists`,
+        pageSize: PAGE_SIZE,
+        params: () => this.listParams(),
+        first: () => (this.artists.hasValue() ? this.artists.value() : undefined),
+        loading: () => this.artists.isLoading(),
+        shown: this.shown,
+        matches: (artist) => !this.status() || artist.status === this.status() || artist.sources.some((s) => s.status === this.status()),
     });
 
     // Similar results (pg_trgm on the API: typos, other spellings), asked for only when a search found nothing
@@ -172,9 +188,13 @@ export default class ArtistsComponent {
 
     // The refresh button: the same list (filters, page) and the tab counts again; also retries after an error.
     protected refresh(): void {
-        this.artists.reload();
+        this.reloadList();
         this.similar.reload();
         this.stats.reload();
+    }
+
+    private reloadList(): void {
+        if (!this.infinite() || !this.list.reload()) this.artists.reload();
     }
 
     protected toggleMenu(artist: Artist): void {
@@ -368,7 +388,7 @@ export default class ArtistsComponent {
             if (artists.some((a) => a.conflict)) void this.conflicts.refresh();
         } catch {
             this.actionError.set(`Couldn't change ${artists.length === 1 ? 'the artist' : artists.length + ' artists'}. Try again.`);
-            this.artists.reload();
+            this.reloadList();
         }
         this.stats.reload();
     }

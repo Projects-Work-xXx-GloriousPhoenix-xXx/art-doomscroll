@@ -1,4 +1,4 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
@@ -14,6 +14,9 @@ import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { Selection } from '../../shared/selection';
 import { BulkBarComponent } from '../../shared/bulk-bar/bulk-bar.component';
 import { PaginatorComponent } from '../../shared/paginator/paginator.component';
+import { InfiniteList } from '../../shared/infinite-list';
+import { LoadMoreComponent } from '../../shared/load-more/load-more.component';
+import { SiteSettings } from '../../core/site-settings';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SearchBoxComponent } from '../../shared/search-box/search-box.component';
@@ -34,7 +37,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-library',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -93,13 +96,15 @@ export default class LibraryComponent {
     protected readonly mergeOther = signal<Work | null>(null);
     protected readonly lastMerge = signal<MergeResult | null>(null);
 
+    private readonly siteSettings = inject(SiteSettings);
+
     // Bound from the URL (?status=&q=&page=&artist=) by withComponentInputBinding.
     readonly status = input(null, { transform: toStatus });
     readonly q = input('', { transform: (v: string | undefined) => v ?? '' });
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
     // Artist id from the Artists page ("N works ›"); anything that is not a GUID is ignored.
     readonly artist = input(null, { transform: (v: string | undefined) => (v && GUID.test(v) ? v : null) });
-    // ?group=added|changed|artist|platform|none; without it, the last choice in this browser (localStorage), else none.
+    // ?group=added|changed|artist|platform|none; without it, the last choice (kept with the account), else none.
     readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
 
     // ?platform=Pixiv&type=Video: the Filter menu; one platform and one kind at most, combined with the rest.
@@ -124,7 +129,7 @@ export default class LibraryComponent {
     // row), from the page's width, as many as the plain grid would have (tiles of at least TILE_MIN).
     protected readonly columns = signal(1);
     protected readonly relativeDay = relativeDay;
-    protected readonly group = computed<Grouping>(() => this.groupParam() ?? storedGrouping() ?? 'none');
+    protected readonly group = computed<Grouping>(() => this.groupParam() ?? toGrouping(this.siteSettings.group()) ?? 'none');
 
     protected readonly tabs: Tab[] = [null, ...WORK_STATUSES].map((status) => {
         const label = status ?? 'All';
@@ -132,38 +137,31 @@ export default class LibraryComponent {
     });
 
     // The query and its kana spellings go as repeated ?search= ("mi" → mi, み, ミ); the API matches any of them.
-    protected readonly works = httpResource<Page<Work>>(() => {
+    private readonly listParams = computed(() => {
         const search = searchVariants(this.q());
         return {
-            url: `${environment.apiUrl}/works`,
-            params: {
-                page: this.page(),
-                pageSize: PAGE_SIZE,
-                sort: sortFor(this.group()),
-                ...(this.status() ? { status: this.status()! } : {}),
-                ...(search.length > 0 ? { search } : {}),
-                ...(this.artist() ? { artistId: this.artist()! } : {}),
-                ...this.filterParams(),
-            },
+            sort: sortFor(this.group()),
+            ...(this.status() ? { status: this.status()! } : {}),
+            ...(search.length > 0 ? { search } : {}),
+            ...(this.artist() ? { artistId: this.artist()! } : {}),
+            ...this.filterParams(),
         };
     });
+    // Infinite scroll always starts from the first page.
+    private readonly firstPage = computed(() => (this.infinite() ? 1 : this.page()));
+
+    protected readonly works = httpResource<Page<Work>>(() => ({
+        url: `${environment.apiUrl}/works`,
+        params: { page: this.firstPage(), pageSize: PAGE_SIZE, ...this.listParams() },
+    }));
 
     // Grouped, from page 2 on: the last work of the previous page (page = its position, pageSize 1), so the first
     // group of this page can say "continued" when it began there.
     private readonly previousLast = httpResource<Page<Work>>(() => {
-        if (this.group() === 'none' || this.page() < 2) return undefined;
-        const search = searchVariants(this.q());
+        if (this.group() === 'none' || this.firstPage() < 2) return undefined;
         return {
             url: `${environment.apiUrl}/works`,
-            params: {
-                page: (this.page() - 1) * PAGE_SIZE,
-                pageSize: 1,
-                sort: sortFor(this.group()),
-                ...(this.status() ? { status: this.status()! } : {}),
-                ...(search.length > 0 ? { search } : {}),
-                ...(this.artist() ? { artistId: this.artist()! } : {}),
-                ...this.filterParams(),
-            },
+            params: { page: (this.firstPage() - 1) * PAGE_SIZE, pageSize: 1, ...this.listParams() },
         };
     });
 
@@ -180,6 +178,19 @@ export default class LibraryComponent {
     protected readonly shown = linkedSignal<Page<Work> | undefined, Page<Work> | undefined>({
         source: () => (this.works.hasValue() ? this.works.value() : undefined),
         computation: (current, previous) => current ?? previous?.value,
+    });
+
+    // Infinite scroll (Settings → Lists): the next pages are appended to `shown`.
+    protected readonly infinite = this.siteSettings.infinite;
+    protected readonly list = new InfiniteList<Work>({
+        http: inject(HttpClient),
+        url: `${environment.apiUrl}/works`,
+        pageSize: PAGE_SIZE,
+        params: () => this.listParams(),
+        first: () => (this.works.hasValue() ? this.works.value() : undefined),
+        loading: () => this.works.isLoading(),
+        shown: this.shown,
+        matches: (work) => !this.status() || work.status === this.status() || work.sources.some((s) => s.status === this.status()),
     });
 
     // Name for the artist filter chip: every work in the filtered list has the same artist.
@@ -258,9 +269,13 @@ export default class LibraryComponent {
     // The refresh button: the same list (filters, page) and the tab counts again, e.g. after changes made in the
     // extension while this tab was open. Also retries after an error.
     protected refresh(): void {
-        this.works.reload();
+        this.reloadList();
         this.similar.reload();
         this.stats.reload();
+    }
+
+    private reloadList(): void {
+        if (!this.infinite() || !this.list.reload()) this.works.reload();
     }
 
     // The tile keeps its place with the new badge even when it no longer fits the tab (Liked on the Queued tab):
@@ -391,7 +406,7 @@ export default class LibraryComponent {
             if (works.some((w) => w.conflict)) void this.conflicts.refresh();
         } catch {
             this.actionError.set(`Couldn't change ${works.length === 1 ? 'the work' : works.length + ' works'}. Try again.`);
-            this.works.reload();
+            this.reloadList();
         }
         this.stats.reload();
     }
@@ -458,11 +473,7 @@ export default class LibraryComponent {
 
     protected setGroup(group: Grouping): void {
         this.groupMenuOpen.set(false);
-        try {
-            localStorage.setItem(GROUP_KEY, group);
-        } catch {
-            // Storage off (private mode): the URL still has it.
-        }
+        this.siteSettings.set({ group });
         this.navigate({ group, page: null });
     }
 
@@ -477,16 +488,6 @@ export default class LibraryComponent {
 
     private navigate(params: Params): void {
         this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge' });
-    }
-}
-
-const GROUP_KEY = 'library.group';
-
-function storedGrouping(): Grouping | null {
-    try {
-        return toGrouping(localStorage.getItem(GROUP_KEY) ?? undefined);
-    } catch {
-        return null;
     }
 }
 

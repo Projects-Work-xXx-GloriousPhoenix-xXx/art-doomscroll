@@ -18,7 +18,7 @@
     </div>
     <div class="toolbar-end">
         <button type="button" class="select-button" [class.active]="selection.active()" [attr.aria-pressed]="selection.active()" title="Select artists to change or remove many at once" (click)="selection.active() ? selection.stop() : startSelecting()">Select</button>
-        <app-refresh-button label="Refresh artists" [loading]="artists.isLoading()" (refresh)="refresh()" />
+        <app-refresh-button label="Refresh artists" [loading]="artists.isLoading() || list.reloading()" (refresh)="refresh()" />
         <app-search-box placeholder="Search name or handle" [value]="q()" (queryChange)="onSearch($event)" />
     </div>
 </div>
@@ -71,7 +71,11 @@
             }
         </ul>
 
-        <app-paginator [page]="result.pageNumber" [totalPages]="result.totalPages" (pageChange)="goTo($event)" />
+        @if (!infinite()) {
+            <app-paginator [page]="result.pageNumber" [totalPages]="result.totalPages" (pageChange)="goTo($event)" />
+        } @else if (list.hasMore()) {
+            <app-load-more [count]="result.items.length" [failed]="list.failed()" (more)="list.more()" />
+        }
     }
 } @else {
     <p class="state">Loading…</p>

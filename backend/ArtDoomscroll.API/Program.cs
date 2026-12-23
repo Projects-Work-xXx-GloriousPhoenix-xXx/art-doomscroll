@@ -29,7 +29,7 @@ var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(corsOrigins)
     .WithHeaders("Authorization", "Content-Type")
-    .WithMethods("GET", "POST", "PATCH", "DELETE")
+    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
     .AllowCredentials()));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -215,6 +215,8 @@ EndSession.Map(api);
 EndOtherSessions.Map(api);
 GetExtensionSettings.Map(api);
 SaveExtensionSettings.Map(api);
+GetSiteSettings.Map(api);
+SaveSiteSettings.Map(api);
 
 GetImage.Map(api);
 

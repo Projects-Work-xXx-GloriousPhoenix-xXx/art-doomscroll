@@ -1,4 +1,5 @@
 import { defineExtensionMessaging } from '@webext-core/messaging';
+import { storage } from 'wxt/utils/storage';
 import type { WorkPayload } from '@/utils/pixiv/api';
 import type { ArtistStatus, Platform, WorkSort, WorkStatus } from '@/utils/types';
 import type { AuthUser } from '@/utils/auth';
@@ -45,6 +46,9 @@ export interface LibraryStats {
     works: Record<WorkStatus, number>;
     artists: Record<ArtistStatus, number>;
 }
+
+// The last counts and whose they are: the popup shows them at once while the new ones load. Dropped on sign-out.
+export const statsCacheItem = storage.defineItem<{ email: string; stats: LibraryStats }>('local:statsCache');
 
 // GET /works/find: a work of my library by its link (Report duplicate). sources: every copy of its merged work (the
 // main first; one when not merged).

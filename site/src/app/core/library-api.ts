@@ -16,30 +16,20 @@ export class LibraryApi {
 
     // Bulk actions: many tiles at once, each a whole merged work. Returns how many changed (or went).
     async setWorkStatuses(workIds: string[], status: WorkStatus): Promise<number> {
-        const res = await firstValueFrom(
-            this.http.patch<{ updated: number }>(`${this.base}/works/status`, { workIds, status }),
-        );
-        return res.updated;
+        return inBatches(workIds, async (batch) => (await firstValueFrom(this.http.patch<{ updated: number }>(`${this.base}/works/status`, { workIds: batch, status }))).updated);
     }
 
     async deleteWorks(workIds: string[]): Promise<number> {
-        const res = await firstValueFrom(this.http.post<{ removed: number }>(`${this.base}/works/delete`, { workIds }));
-        return res.removed;
+        return inBatches(workIds, async (batch) => (await firstValueFrom(this.http.post<{ removed: number }>(`${this.base}/works/delete`, { workIds: batch }))).removed);
     }
 
     async setArtistStatuses(artistIds: string[], status: ArtistStatus): Promise<number> {
-        const res = await firstValueFrom(
-            this.http.patch<{ updated: number }>(`${this.base}/artists/status`, { artistIds, status }),
-        );
-        return res.updated;
+        return inBatches(artistIds, async (batch) => (await firstValueFrom(this.http.patch<{ updated: number }>(`${this.base}/artists/status`, { artistIds: batch, status }))).updated);
     }
 
     // Their works stay in the library.
     async deleteArtists(artistIds: string[]): Promise<number> {
-        const res = await firstValueFrom(
-            this.http.post<{ removed: number }>(`${this.base}/artists/delete`, { artistIds }),
-        );
-        return res.removed;
+        return inBatches(artistIds, async (batch) => (await firstValueFrom(this.http.post<{ removed: number }>(`${this.base}/artists/delete`, { artistIds: batch }))).removed);
     }
 
     // A tile is a whole merged work: group removes every source of it.
@@ -134,4 +124,13 @@ export class LibraryApi {
             this.http.delete(`${this.base}/artists/${artistId}`, { params: group ? { group: true } : {} }),
         );
     }
+}
+
+// The API takes at most 500 ids at once (UpdateArtistStatuses.MaxIds); infinite scroll can select more.
+const MAX_IDS = 500;
+
+async function inBatches(ids: string[], send: (batch: string[]) => Promise<number>): Promise<number> {
+    let total = 0;
+    for (let i = 0; i < ids.length; i += MAX_IDS) total += await send(ids.slice(i, i + MAX_IDS));
+    return total;
 }

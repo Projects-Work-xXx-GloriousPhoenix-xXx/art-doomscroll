@@ -16,5 +16,5 @@ export default class PrivacyComponent {
     protected readonly home = computed(() => (this.auth.user() ? '/library' : '/sign-in'));
     protected readonly email = 'prikhodjko.roman@gmail.com';
     protected readonly issuesUrl = 'https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/issues';
-    protected readonly updated = '14 December 2026';
+    protected readonly updated = '24 December 2026';
 }
