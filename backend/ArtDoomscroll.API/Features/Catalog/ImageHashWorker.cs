@@ -81,8 +81,24 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
     // Null: no thumbnail, a host we do not fetch, a 4xx, or a file that is not a picture. A failure that may pass (no
     // connection, a timeout, 429, 5xx) is tried again `retries` times, 2 s and then 5 s apart: the worker marks a
     // work unreadable for good, so one blip of the image host must not do it. Look-alikes (a request) does not wait.
+    // A Pixiv crop: the whole picture is hashed instead; the crop only if there is none.
     internal static async Task<(long PHash, long DHash)?> HashAsync(HttpClient client, string? url, CancellationToken ct,
         int retries = 0)
+    {
+        if (WholePicture(url) is { } whole && await HashFileAsync(client, whole, ct, retries) is { } hashes) return hashes;
+        return await HashFileAsync(client, url, ct, retries);
+    }
+
+    // Pixiv's thumbnail cropped by the author (a crop does not match copies of the picture) → the whole picture:
+    // …/custom-thumb/img/…/1_p0_custom1200.jpg → …/img-master/img/…/1_p0_master1200.jpg. Null for any other link.
+    internal static string? WholePicture(string? url) =>
+        url is not null && url.StartsWith("https://i.pximg.net/", StringComparison.Ordinal)
+            && url.Contains("/custom-thumb/") && url.Contains("_custom1200")
+            ? url.Replace("/custom-thumb/", "/img-master/").Replace("_custom1200", "_master1200")
+            : null;
+
+    private static async Task<(long PHash, long DHash)?> HashFileAsync(HttpClient client, string? url,
+        CancellationToken ct, int retries)
     {
         for (var attempt = 0; ; attempt++)
         {
