@@ -64,7 +64,8 @@ is written to a log. A wrong merge is undone in one step. Without this the autom
   picture when ≤ ~8–10 of 64 bits differ; tune the threshold on the real library. Embeddings can be added later
   next to the hash if crops are missed.
 - Our thumbnails suit it: Pixiv `540x540_70/..._master1200` and X `name=small` are the whole picture, not cropped.
-  Misses to accept: Pixiv `_custom1200` thumbnails (cropped by the author), video thumbnails (a frame, not the art).
+  Pixiv `_custom1200` thumbnails (cropped by the author) are hashed from the whole picture instead. A miss to accept:
+  video thumbnails (a frame, not the art).
 - Hashes belong to catalog works: computed once per work, not per user.
 
 ### Suggestions in my library: text first
@@ -174,7 +175,7 @@ page lists them with **Same** and **Not same**.
   merged artists, or the same normalized handle or display name on another platform), with similar titles. Titles
   are compared normalized (NFKC, lower case, letters and digits only): equal = 1, one containing the other (≥ 5
   letters; an X title is the post's text) = 0.9, else the share of common three-letter pieces; suggested from 0.6.
-  Short and generic titles ("Untitled", 無題, イラスト, sketch…) are skipped. Posted within 3 days adds 0.1. Per pair
+  Short (under 3 letters) and generic titles ("Untitled", 無題, イラスト, sketch, request…) are skipped. Posted within 3 days adds 0.1. Per pair
   of groups the best pair of their entries.
 - **Artists:** the same normalized handle (score 1) or name (0.9) on another platform. One platform is left out on
   purpose: there the same name is more often two people. Step 3 adds artists with works in common
@@ -251,13 +252,14 @@ Built: hashes on the server, picture matches in Possible duplicates, Confirm Dup
 - **`ImageHashWorker`** (`Features/Catalog/`): 20 works a batch, oldest first, claimed with `FOR UPDATE SKIP LOCKED`
   (Render and a local API on the shared database take different works), 300 ms between downloads. A download that
   may pass (no connection, a timeout, 429, 5xx) is tried twice more, 2 s and 5 s later, before the work is marked
-  unreadable. Each new hash is
+  unreadable. Pixiv's `_custom1200` thumbnail (the author's crop, which imports save) is swapped for the whole picture
+  (`/custom-thumb/` → `/img-master/`, `_custom1200` → `_master1200`), the crop only if that fails. Each new hash is
   compared with every hashed work in memory (Hamming distance); pairs of different catalog groups within
   `MaxPDistance` 10 and `MaxDDistance` 12 bits become `ImageMatches` (A < B, both distances). A work saved again with
   another thumbnail is hashed again. Settings: `Hashes` (`Enabled`, thresholds, batch, delays).
 - **Into libraries:** Possible duplicates adds `ImageMatches` whose two works are both in my library and in different
   groups of mine: "Same picture" (pHash ≤ 4 bits, score 1) or "Similar picture" (0.9), on any platforms; with a text
-  match for the same groups, both reasons. A new match anywhere makes libraries rescan on their next request.
+  match for the same groups, both reasons; of several picture matches of two merged works, the closest. A new match anywhere makes libraries rescan on their next request.
 - Seen on a test picture: the same picture resized to 540 px and saved as JPEG q50 differs by 0 (pHash) and 5 (dHash)
   bits; another picture by 30 and 28. The real "street fighter summer" on Pixiv (540 px) and X (`name=small`): 0 and 6.
   The first backfill hashed 118 works (4 thumbnails unreadable).
@@ -346,11 +348,27 @@ download marked it for good, hence the retries above). Too few to fit a threshol
   more (fatal fury)"), so a Danbooru copy is found by its picture only. Titles shared by three or more artists are
   character names (Vivian, ビビアン): not generic, and the text rule needs the same artist anyway. Threshold 0.6 and
   the generic list stay.
-- **Again** once the catalog has about a thousand works, or several users: the same queries, then Q3 (pHash 5–16)
-  looked at by eye.
+
+**24 December 2026:** 7,017 works (Pixiv 6,918, X 85, DeviantArt 9, ArtStation 3, Danbooru 2), nearly all one
+library's; 7,015 hashed, the 2 unreadable are test works without a thumbnail. Thresholds stay:
+
+- **Pictures.** Known pairs: 17 same, all at pHash 0–4 (dHash up to 10); 4 not same, at pHash 0, 2, 2 and 10. The two
+  kinds overlap at 0–4, so a stricter limit would lose real pairs without removing the wrong ones: variants and
+  look-alike covers need the answer of a person.
+  In the grey zone 29 pairs are within the limits (pHash 6: 7, 8: 12, 10: 10). By their titles about ten are
+  versions of one drawing (another language, a colored version) up to pHash 10, the rest parts of a series or
+  different works; not looked at by eye. `MaxPDistance` 12 would add 3 pairs, about one of them real; beyond dHash 12
+  the pairs look unrelated. 29 suggestions from about 25 million pairs are not a burden, so 10 / 12 stay.
+- **Pixiv's cropped thumbnails.** 1,728 of 6,576 Pixiv pictures (26%) are hashed from the author's crop
+  (`_custom1200`), and none of the 17 known same pairs has one: a crop hardly matches the whole picture. Since then
+  the whole picture is hashed; `backend/Sql/rehash-pixiv-crops.sql` hashes these works again, once, after the deploy.
+- **Text.** Still one suggestion (Same). Nearly everything is on one platform, and the rule needs two, so 0.6 is not
+  tested. The most repeated titles are already skipped (无题, 無題, 무제: under 3 letters); request, リクエスト and
+  リクエスト作品 joined the generic list.
+- **Again** after the re-hash, once the 54 pending suggestions are answered (Q2 and Q4 then show how many are right), or there are more
+  works on other platforms, or several users.
 
 ## Open questions
 
 - Conflicts: whether a default (the stronger status) can be applied to all at once.
-- Video thumbnails (a frame) and Pixiv `_custom1200` (cropped) thumbnails: whether they need a looser rule or none.
-  No known pair with either yet.
+- Video thumbnails (a frame): whether they need a looser rule or none. No known pair yet.

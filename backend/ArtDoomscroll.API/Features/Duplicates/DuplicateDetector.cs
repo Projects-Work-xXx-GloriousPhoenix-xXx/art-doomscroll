@@ -17,7 +17,7 @@ public static class DuplicateDetector
     private static readonly HashSet<string> GenericTitles =
     [
         "untitled", "notitle", "無題", "無題イラスト", "イラスト", "illustration", "illust", "sketch", "落書き", "rakugaki",
-        "らくがき", "wip", "commission", "doodle", "art", "fanart",
+        "らくがき", "wip", "commission", "request", "リクエスト", "リクエスト作品", "doodle", "art", "fanart",
     ];
 
     public record WorkRow(Guid Id, Guid GroupKey, Platform Platform, string? Title, Guid ArtistGroupKey,
