@@ -28,6 +28,8 @@ main { padding: 24px; }
 @media (max-width: 600px) {
     .topbar { gap: 14px; padding: 10px 12px; }
     .brand-name { display: none; }
-    nav { gap: 14px; }
+    // More links than fit (Duplicates, Conflicts, Moderation) wrap onto a second line; the avatar stays in place.
+    nav { flex: 1; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+    .account { flex: none; }
     main { padding: 16px 12px 24px; }
 }
