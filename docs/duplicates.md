@@ -240,7 +240,7 @@ the catalog merge reaches every library holding both.
   - **Groups** (`ModerationGroups`, made when read): undecided pairs are joined by catalog group through pairs with a
     yes, as in Possible duplicates; a pair with only noes does not pull another work in, but counts in the group that
     holds both. A group is in the queue if one of its pairs is reported (and someone still says yes) or disputed, and
-    so is a merge disputed since. Pairs whose sides became one through other pairs are left out.
+    so is a merge disputed since. Artists come first, then reported groups, then by votes. Pairs whose sides became one through other pairs are left out.
   - **Decide** (`POST /moderation/decide`): the ticked ones are the same: *one* `CatalogMerge` for all of them, and
     every pair between them is Merged (a new pair for one nobody voted on). Their pairs with the others are Rejected;
     pairs among the others stay. Nothing the same: every pair among them is Rejected. It overrides the votes and

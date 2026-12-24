@@ -222,7 +222,8 @@ the request fails.
 
 `features/moderation/` (`/moderation`, moderators and the admin; `AdminApi.moderationGroups`, `decide`, `decidePairs`):
 groups from `GET /moderation/groups` ([duplicates.md](duplicates.md#step-2-votes-and-the-catalog)), tabs **Queue**
-(reported and disputed), **Waiting for votes**, **Decided**; works first, then artists.
+(reported and disputed), **Waiting for votes**, **Decided**; artists first (few and small, they would be lost below the works), on the first
+page in Queue and Waiting, then works.
 
 - **Card:** Reported / Disputed or the decision (by whom, or "the votes", and when), the vote counts and the items
   (thumbnail or avatar, title or name, artist or handles, platform icons). Works stand side by side, the card as wide
@@ -458,7 +459,7 @@ refresh it.
 ## Possible duplicates page
 
 `features/duplicates/`: groups of my library the server thinks are the same by titles, names or pictures
-(`GET /me/duplicates`, [duplicates.md](duplicates.md#step-15-possible-duplicates-from-text)), works then artists, best
+(`GET /me/duplicates`, [duplicates.md](duplicates.md#step-15-possible-duplicates-from-text)), artists then works, best
 first, a card each. An item is shown as the Library (Artists) shows it: thumbnail, status (or Conflict), title, artist
 and platform icons (`app-source-icons`).
 
