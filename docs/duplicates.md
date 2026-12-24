@@ -266,7 +266,7 @@ Built: hashes on the server, picture matches in Possible duplicates, Confirm Dup
 
 - **Hashes:** `Work.PHash` (DCT of a 32×32 grey copy, 8×8 low frequencies above the median) and `Work.DHash` (9×8,
   brighter than the right neighbour), 64 bits each, of the thumbnail; `HashedAt` (null: not yet; set with null hashes:
-  unreadable). Decoding with **SkiaSharp** (MIT; `SkiaSharp.NativeAssets.Linux.NoDependencies` for the Docker image).
+  unreadable or blank). Decoding with **SkiaSharp** (MIT; `SkiaSharp.NativeAssets.Linux.NoDependencies` for the Docker image).
   Not ImageSharp: its 3.2+ and 4.x builds stop without a Six Labors license key, even for open source.
 - **`ImageHashWorker`** (`Features/Catalog/`): 20 works a batch, oldest first, claimed with `FOR UPDATE SKIP LOCKED`
   (Render and a local API on the shared database take different works), 300 ms between downloads. A download that
@@ -276,6 +276,10 @@ Built: hashes on the server, picture matches in Possible duplicates, Confirm Dup
   compared with every hashed work in memory (Hamming distance); pairs of different catalog groups within
   `MaxPDistance` 10 and `MaxDDistance` 12 bits become `ImageMatches` (A < B, both distances). A work saved again with
   another thumbnail is hashed again. Settings: `Hashes` (`Enabled`, thresholds, batch, delays).
+- **Blank pictures:** a picture of (almost) one flat color gets no hashes, or every two of them would be "Same picture".
+  Some Pixiv comics start with a blank page: then the first of pages 2–4 that is not blank is hashed and becomes the
+  work's thumbnail (`PixivPages`); saving the work again does not bring the blank page back.
+  `backend/Sql/rehash-blank-pictures.sql` hashes again, once, the blank pictures hashed before this.
 - **Into libraries:** Possible duplicates adds `ImageMatches` whose two works are both in my library and in different
   groups of mine: "Same picture" (pHash ≤ 4 bits, score 1) or "Similar picture" (0.9), on any platforms; with a text
   match for the same groups, both reasons; of several picture matches of two merged works, the closest. A new match anywhere makes libraries rescan on their next request.
