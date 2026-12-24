@@ -45,7 +45,8 @@ public static class LookAlikes
             .Select(w => new { w.Id, w.PHash, w.DHash })
             .FirstOrDefaultAsync(ct);
         (long PHash, long DHash)? hashes = open is { PHash: { } p, DHash: { } d } ? (p, d) : null;
-        hashes ??= await ImageHashWorker.HashAsync(http.CreateClient(GetImage.ClientName), thumbnailUrl, ct);
+        if (hashes is null && await ImageHashWorker.HashAsync(http.CreateClient(GetImage.ClientName), thumbnailUrl, ct) is { } found)
+            hashes = (found.PHash, found.DHash);
         if (hashes is not var (pHash, dHash)) return Results.Ok(Array.Empty<LookAlike>());
 
         // My hashed works, with their group key in my library.

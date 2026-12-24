@@ -1,6 +1,7 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
+using ArtDoomscroll.API.Features.Catalog;
 using ArtDoomscroll.API.Enums;
 using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Shared;
@@ -75,8 +76,12 @@ public static class AddWork
         {
             work.Title = PlainText.From(req.Title) ?? work.Title;
             // Another thumbnail: hashed again (ImageHashWorker).
-            if (req.ThumbnailUrl is not null && req.ThumbnailUrl != work.ThumbnailUrl) work.HashedAt = null;
-            work.ThumbnailUrl = req.ThumbnailUrl ?? work.ThumbnailUrl;
+            if (req.ThumbnailUrl is not null && req.ThumbnailUrl != work.ThumbnailUrl
+                && !PixivPages.IsLaterPageOf(work.ThumbnailUrl, req.ThumbnailUrl))
+            {
+                work.HashedAt = null;
+                work.ThumbnailUrl = req.ThumbnailUrl;
+            }
             work.MediaType = req.MediaType ?? work.MediaType;
             work.PublishedAt ??= req.PublishedAt?.ToUniversalTime();
             work.Url = req.Url!;

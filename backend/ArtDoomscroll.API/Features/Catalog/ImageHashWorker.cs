@@ -56,6 +56,8 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
                 var hashes = await HashAsync(client, work.ThumbnailUrl, ct, retries: 2);
                 work.PHash = hashes?.PHash;
                 work.DHash = hashes?.DHash;
+                // The first page is blank: the tile shows the page that was hashed.
+                if (hashes?.LaterPage is { } page) work.ThumbnailUrl = PixivPages.At(WholePicture(work.ThumbnailUrl) ?? work.ThumbnailUrl, page) ?? work.ThumbnailUrl;
                 work.HashedAt = time.GetUtcNow().UtcDateTime;
                 // Be gentle with the image hosts.
                 await Task.Delay(TimeSpan.FromMilliseconds(o.DelayMs), time, ct);
@@ -78,16 +80,34 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
         }
     }
 
-    // Null: no thumbnail, a host we do not fetch, a 4xx, or a file that is not a picture. A failure that may pass (no
+    // Null: no thumbnail, a host we do not fetch, a 4xx, a file that is not a picture, or a blank one. A failure that may pass (no
     // connection, a timeout, 429, 5xx) is tried again `retries` times, 2 s and then 5 s apart: the worker marks a
     // work unreadable for good, so one blip of the image host must not do it. Look-alikes (a request) does not wait.
     // A Pixiv crop: the whole picture is hashed instead; the crop only if there is none.
-    internal static async Task<(long PHash, long DHash)?> HashAsync(HttpClient client, string? url, CancellationToken ct,
-        int retries = 0)
+    // A blank picture (one flat color) is as good as none, or every two of them would match. Some Pixiv comics start with
+    // a blank page: then the first of the next pages that is not (LaterPage: its number).
+    internal static async Task<Found?> HashAsync(HttpClient client, string? url, CancellationToken ct, int retries = 0)
     {
-        if (WholePicture(url) is { } whole && await HashFileAsync(client, whole, ct, retries) is { } hashes) return hashes;
-        return await HashFileAsync(client, url, ct, retries);
+        var whole = WholePicture(url);
+        var blank = false;
+        foreach (var link in new[] { whole, url }.OfType<string>())
+        {
+            if (await HashFileAsync(client, link, ct, retries) is not { } h) continue;
+            if (!h.Blank) return new Found(h.PHash, h.DHash);
+            blank = true;
+        }
+        for (var page = 1; blank && page <= MaxLaterPage; page++)
+        {
+            // No such page: the work has no more of them.
+            if (PixivPages.At(whole ?? url, page) is not { } link || await HashFileAsync(client, link, ct, retries) is not { } h) break;
+            if (!h.Blank) return new Found(h.PHash, h.DHash, page);
+        }
+        return null;
     }
+
+    internal readonly record struct Found(long PHash, long DHash, int? LaterPage = null);
+
+    private const int MaxLaterPage = 3;
 
     // Pixiv's thumbnail cropped by the author (a crop does not match copies of the picture) → the whole picture:
     // …/custom-thumb/img/…/1_p0_custom1200.jpg → …/img-master/img/…/1_p0_master1200.jpg. Null for any other link.
@@ -97,7 +117,7 @@ public sealed class ImageHashWorker(IServiceScopeFactory scopes, IHttpClientFact
             ? url.Replace("/custom-thumb/", "/img-master/").Replace("_custom1200", "_master1200")
             : null;
 
-    private static async Task<(long PHash, long DHash)?> HashFileAsync(HttpClient client, string? url,
+    private static async Task<ImageHasher.Hashes?> HashFileAsync(HttpClient client, string? url,
         CancellationToken ct, int retries)
     {
         for (var attempt = 0; ; attempt++)
