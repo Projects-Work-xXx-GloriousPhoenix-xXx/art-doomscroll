@@ -15,4 +15,6 @@ public class UserWork
     // The group in my library this entry belongs to (docs/duplicates.md): the WorkId of the group's main entry.
     // Null: a group of its own (the main is the entry itself). Use LibraryGroups.WorkKey for the effective group.
     public Guid? GroupId { get; set; }
+    // Keep on the Unavailable page (docs/unavailable.md): not asked again unless the picture comes back and goes later.
+    public DateTime? UnavailableKeptAt { get; set; }
 }

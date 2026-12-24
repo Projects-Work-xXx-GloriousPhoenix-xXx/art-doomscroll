@@ -81,6 +81,11 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         b.Entity<Work>().HasIndex(x => x.CatalogGroupId);
         // The hash worker's queue: works not hashed yet.
         b.Entity<Work>().HasIndex(x => x.CreatedAt).HasFilter("\"HashedAt\" IS NULL").HasDatabaseName("IX_Works_NotHashed");
+        // The picture check's queue, and the few works found gone.
+        b.Entity<Work>().HasIndex(x => x.PictureCheckAt);
+        b.Entity<Work>().HasIndex(x => x.Id).HasFilter("\"PictureUnavailable\"").HasDatabaseName("IX_Works_Unavailable");
+        // Rows written by code that does not know the column (the deployed version while the migration is applied).
+        b.Entity<Work>().Property(x => x.PictureUnavailable).HasDefaultValue(false);
         b.Entity<ImageMatch>(m =>
         {
             m.HasIndex(x => new { x.AId, x.BId }).IsUnique();

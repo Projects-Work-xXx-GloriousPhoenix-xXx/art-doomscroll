@@ -24,7 +24,9 @@ public static class ListWorks
         // Merged works (docs/duplicates.md): every source of the group, the main first; one for an ordinary work.
         // Conflict: the sources' statuses differ (after a merge, until one status is chosen).
         List<WorkSourceDto> Sources,
-        bool Conflict);
+        bool Conflict,
+        // Its picture is gone from the site, and so is every other copy's (docs/unavailable.md); null while one is there.
+        DateTime? UnavailableSince);
 
     public record WorkSourceDto(
         Guid Id,
@@ -161,7 +163,13 @@ public static class ListWorks
             ExternalId: uw.Work.ExternalId,
             Url: uw.Work.Url,
             Title: uw.Work.Title,
-            ThumbnailUrl: uw.Work.ThumbnailUrl,
+            // The main's picture is gone: a copy's that is still there.
+            ThumbnailUrl: !uw.Work.PictureUnavailable ? uw.Work.ThumbnailUrl : db.UserWorks
+                .Where(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId
+                    && !s.Work.PictureUnavailable && s.Work.ThumbnailUrl != null)
+                .OrderBy(s => s.AddedAt)
+                .Select(s => s.Work.ThumbnailUrl)
+                .FirstOrDefault() ?? uw.Work.ThumbnailUrl,
             MediaType: uw.Work.MediaType,
             Status: uw.Status,
             AddedAt: uw.AddedAt,
@@ -190,5 +198,8 @@ public static class ListWorks
                 .Where(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId)
                 .Select(s => s.Status)
                 .Distinct()
-                .Count() > 1));
+                .Count() > 1,
+            UnavailableSince: !uw.Work.PictureUnavailable || db.UserWorks
+                .Any(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId && !s.Work.PictureUnavailable)
+                ? null : uw.Work.PictureMissingSince));
 }

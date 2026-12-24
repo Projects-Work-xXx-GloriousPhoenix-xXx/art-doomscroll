@@ -77,11 +77,16 @@ public static class AddWork
             work.Title = PlainText.From(req.Title) ?? work.Title;
             // Another thumbnail: hashed again (ImageHashWorker).
             if (req.ThumbnailUrl is not null && req.ThumbnailUrl != work.ThumbnailUrl
-                && !PixivPages.IsLaterPageOf(work.ThumbnailUrl, req.ThumbnailUrl))
+                && (work.PictureMissingSince is not null || !PixivPages.IsLaterPageOf(work.ThumbnailUrl, req.ThumbnailUrl)))
             {
                 work.HashedAt = null;
                 work.ThumbnailUrl = req.ThumbnailUrl;
+                // The old picture may be gone; this one was just on the page (docs/unavailable.md).
+                work.PictureMissingSince = null;
+                work.PictureUnavailable = false;
             }
+            // Gone by our last check, but saved from its page now: look again.
+            if (work.PictureMissingSince is not null) work.PictureCheckAt = null;
             work.MediaType = req.MediaType ?? work.MediaType;
             work.PublishedAt ??= req.PublishedAt?.ToUniversalTime();
             work.Url = req.Url!;

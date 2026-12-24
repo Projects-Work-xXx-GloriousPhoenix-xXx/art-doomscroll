@@ -25,4 +25,9 @@ public class Work : BaseEntity
     public long? PHash { get; set; }
     public long? DHash { get; set; }
     public DateTime? HashedAt { get; set; }
+    // Is the picture still there (docs/unavailable.md), by PictureCheckWorker: when to ask next (null: now), since when
+    // the host says "not found", and whether it said so again some days later.
+    public DateTime? PictureCheckAt { get; set; }
+    public DateTime? PictureMissingSince { get; set; }
+    public bool PictureUnavailable { get; set; }
 }
