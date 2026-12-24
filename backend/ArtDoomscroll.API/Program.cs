@@ -190,6 +190,7 @@ DecideGroup.Map(api);
 
 ListDuplicates.Map(api);
 CountDuplicates.Map(api);
+WorksInCommon.Map(api);
 AnswerDuplicate.Map(api);
 UndoMerge.Map(api);
 ListConflicts.Map(api);
