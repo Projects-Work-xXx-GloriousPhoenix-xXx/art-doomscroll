@@ -388,8 +388,20 @@ library's; 7,015 hashed, the 2 unreadable are test works without a thumbnail. Th
 - **Text.** Still one suggestion (Same). Nearly everything is on one platform, and the rule needs two, so 0.6 is not
   tested. The most repeated titles are already skipped (无题, 無題, 무제: under 3 letters); request, リクエスト and
   リクエスト作品 joined the generic list.
-- **Again** after the re-hash, once the 54 pending suggestions are answered (Q2 and Q4 then show how many are right), or there are more
-  works on other platforms, or several users.
+
+**24 December 2026, after the re-hash**, with every suggestion of the main library answered. Thresholds stay:
+
+- **Answers.** Works: 104 pairs answered, 95 Same (91%): "Same picture" 67 of 73, "Similar picture" 26 of 29, the
+  other two both Same. The 9 wrong ones are at pHash 0 to 10, so a stricter limit would lose real pairs and keep wrong
+  ones. By their titles (not looked at by eye) three of the 9 are language versions, the rest parts of a series, a
+  collaboration posted by two artists and look-alikes. So the ticks on a card of three or more stay on.
+- **Beyond the limits.** pHash distances are even, so the next step is 12. By their titles, none of the pairs of
+  different artists at 12 looks the same; of one artist's 5 pairs at 12 with dHash up to 13, about 3 do (a recolored
+  copy, another language). At 14 nearly all are unrelated. Looser limits only for works of one artist would add about
+  5 suggestions to 7,000 works: not worth a rule yet.
+- **Artists.** 4 pairs suggested for one work in common, 3 Same: too few to ask for two works.
+- **Again** when there are more works on other platforms (the text rule is still hardly tested: one suggestion), or
+  several users.
 
 ## Open questions
 
