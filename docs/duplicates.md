@@ -181,6 +181,8 @@ page puts pairs that share an entry into one group and asks about each group onc
   purpose: there the same name is more often two people. Step 3 adds artists with works in common
   (`ArtistsFromWorks`): works I merged into one, or the same picture, by two artists of my library: "2 works in
   common" (1) or "A work in common" (0.9), on any platform (a repost account is another person: a suggestion only).
+  `GET /me/duplicates/works-in-common` (`WorksInCommon`) returns those works, counted the same way, when the user
+  opens them on the page.
 - **When:** on request, not by a worker. `GET /me/duplicates` and `/count` compare `User.DuplicatesScanKey` (the
   counts of my works and artists and the latest additions, the merge log, plus the detector's version) with the library; if it
   changed, the whole library is loaded and the detector (`DuplicateDetector`, pure C#) runs in memory, under a row
@@ -203,7 +205,7 @@ page puts pairs that share an entry into one group and asks about each group onc
   - `POST /me/duplicates/reopen` takes answers and their votes back; the page's Undo sends it after
     `DELETE /me/merges/{id}`.
 - **Code:** `Features/Duplicates/` (`DuplicateDetector`, `DuplicateScanner`, `ListDuplicates`, `CountDuplicates`,
-  `DuplicateGroups`, `AnswerDuplicate`); the merges share `MergeWorks.MergeAsync` / `MergeArtists.MergeAsync`.
+  `DuplicateGroups`, `AnswerDuplicate`, `WorksInCommon`); the merges share `MergeWorks.MergeAsync` / `MergeArtists.MergeAsync`.
 - **Raise `DuplicateScanner.Version`** when the detector changes, so every library is scanned again.
 
 ## Step 2: votes and the catalog

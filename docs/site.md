@@ -473,6 +473,9 @@ and platform icons (`app-source-icons`).
 - **Answered:** dimmed, with what happened, until the list is loaded again: **Refresh** at the top right (or **R**),
   coming back to the tab, or leaving the page. **Undo** takes every answer of the card back, the last first
   (`DELETE /me/merges/{id}`, then `POST /me/duplicates/reopen`). A merge with differing statuses points to Conflicts.
+- **Works in common:** for artists suggested for their works the reason is a button (**Works in common** on a card of
+  three or more). It opens the works in the card, one by each artist side by side, with "Same picture", "Similar
+  picture" or "Merged into one" (`GET /me/duplicates/works-in-common`).
 - What a card shows after each answer is worked out in `duplicate-card.ts` (pure functions).
 
 The top bar's **Duplicates N** link (`DuplicateCount` in `core/conflict-count.ts`,
