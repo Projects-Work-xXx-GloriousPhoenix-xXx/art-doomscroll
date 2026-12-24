@@ -88,6 +88,22 @@ export interface DuplicatePair {
     reason: string;
 }
 
+// GET /me/duplicates/works-in-common: a work by each of the two artists, and why they count as one.
+export interface WorkInCommon {
+    a: WorkInCommonSide;
+    b: WorkInCommonSide;
+    reason: string;
+}
+
+export interface WorkInCommonSide {
+    id: string;
+    title: string | null;
+    thumbnailUrl: string | null;
+    url: string;
+    platform: string;
+    mediaType: MediaType;
+}
+
 // POST /me/duplicates/answer: the merge, if some were the same, and the pairs answered (to undo both).
 export interface DuplicateAnswer {
     merge: MergeResult | null;

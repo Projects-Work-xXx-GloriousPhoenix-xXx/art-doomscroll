@@ -62,6 +62,11 @@ export function shownItems(card: Card): Item[] {
     return [...merged, ...card.items.filter((i) => !inside.includes(i.id))];
 }
 
+// Pairs of artists suggested (also) for their works: "2 works in common", "A work in common · same name".
+export function commonPairs(card: Card): DuplicatePair[] {
+    return card.kind === 'Artist' ? card.pairs.filter((p) => /works? in common/i.test(p.reason)) : [];
+}
+
 // Why an item is in the group: its best pair (pairs come best first).
 export function reasonOf(card: Card, id: string): string {
     return card.pairs.find((p) => p.aId === id || p.bId === id)?.reason ?? '';

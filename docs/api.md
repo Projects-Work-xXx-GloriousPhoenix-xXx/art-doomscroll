@@ -84,6 +84,9 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 │                                                           lists show them; scans the library first if it changed (docs/duplicates.md)
 ├── GET    /me/duplicates/count                  [done]     { count, works, artists }: the number of groups and the ids in
 │                                                           them (main ids, as the lists), for the tiles' mark
+├── GET    /me/duplicates/works-in-common        [done]     ?a=&b= two artists: the works behind "works in common", at most 60:
+│                                                           { items [{ a, b, reason }] }, a side { id, title, thumbnailUrl, url,
+│                                                           platform, mediaType }; 404 unless two different artists of mine
 ├── POST   /me/duplicates/answer                 [done]     { kind: Work|Artist, same [ids], apart [ids] }: merge the same ones,
 │                                                           remember the others as not the same as those (same empty: as each
 │                                                           other) → { merge { mergeId, groupId, conflict } or null, answered [pair ids] }

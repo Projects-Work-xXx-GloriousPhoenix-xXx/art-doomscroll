@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Artist, ArtistStatus, Conflicts, DuplicateAnswer, Duplicates, MergeResult, Work, WorkStatus } from './api.models';
+import { Artist, ArtistStatus, Conflicts, DuplicateAnswer, Duplicates, MergeResult, Work, WorkStatus, WorkInCommon } from './api.models';
 
 // Changes to my library from the Library and Artists pages: the same endpoints the extension uses (docs/api.md).
 @Injectable({ providedIn: 'root' })
@@ -80,6 +80,12 @@ export class LibraryApi {
     duplicateCount(): Promise<{ count: number; works: string[]; artists: string[] }> {
         return firstValueFrom(this.http.get<{ count: number; works: string[]; artists: string[] }>(
             `${this.base}/me/duplicates/count`));
+    }
+
+    // The works behind "2 works in common" of two artists (ids as duplicates() gives them).
+    async worksInCommon(a: string, b: string): Promise<WorkInCommon[]> {
+        const url = `${this.base}/me/duplicates/works-in-common`;
+        return (await firstValueFrom(this.http.get<{ items: WorkInCommon[] }>(url, { params: { a, b } }))).items;
     }
 
     // same: merged into one (none, or at least two); apart: the others of the group.

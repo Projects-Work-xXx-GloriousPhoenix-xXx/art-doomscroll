@@ -18,6 +18,17 @@
     <app-media-badge class="media-badge" [type]="work.mediaType" compact />
 </ng-template>
 
+<ng-template #commonWork let-work="work" let-artist="artist">
+    <a class="common-work" [href]="work.url" target="_blank" rel="noopener" [title]="work.title ?? ''">
+        <span class="thumb">
+            @if (work.thumbnailUrl | proxiedImage; as src) { <img [src]="src" alt="" loading="lazy" /> }
+            <app-media-badge class="media-badge" [type]="work.mediaType" compact />
+        </span>
+        <span class="name">{{ work.title ?? 'Untitled' }}</span>
+        <span class="by">{{ artist }} · {{ work.platform }}</span>
+    </a>
+</ng-template>
+
 <ng-template #artistPicture let-artist="artist">
     @if (artist.profiles[0]?.avatarUrl | proxiedImage; as src) {
         <img [src]="src" alt="" loading="lazy" />
@@ -92,6 +103,25 @@
                             </div>
                         }
                     </div>
+                    @if (common().has(card.key) && card.open.size > 0) {
+                        <div class="common" [id]="'common-' + card.key">
+                            @if (common().get(card.key); as pairs) {
+                                @for (pair of pairs; track $index) {
+                                    @for (work of pair.works; track work.a.id + work.b.id) {
+                                        <div class="common-pair">
+                                            <ng-container *ngTemplateOutlet="commonWork; context: { work: work.a, artist: pair.a }" />
+                                            <ng-container *ngTemplateOutlet="commonWork; context: { work: work.b, artist: pair.b }" />
+                                            <span class="why">{{ work.reason }}</span>
+                                        </div>
+                                    } @empty {
+                                        <p class="why">{{ pair.a }} and {{ pair.b }}: nothing in common any more.</p>
+                                    }
+                                }
+                            } @else {
+                                <p class="why">Loading…</p>
+                            }
+                        </div>
+                    }
                     <div class="footer">
                         <span class="reason" role="status">
                             @if (card.open.size === 0) {
@@ -99,6 +129,10 @@
                                 @if (conflict(card)) {
                                     Their statuses differ: pick one in <a routerLink="/conflicts">Conflicts</a>.
                                 }
+                            } @else if (commonPairs(card).length > 0) {
+                                <button type="button" class="link" [attr.aria-expanded]="common().has(card.key)" [attr.aria-controls]="'common-' + card.key" (click)="toggleCommon(card)">
+                                    {{ card.items.length === 2 ? card.pairs[0].reason : 'Works in common' }} {{ common().has(card.key) ? '▴' : '▾' }}
+                                </button>
                             } @else if (card.items.length === 2) {
                                 {{ card.pairs[0].reason }}
                             }

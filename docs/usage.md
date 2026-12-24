@@ -179,7 +179,8 @@ in there (or within a few minutes, or when you open the settings). The last chan
   works with the same picture, or one artist on two platforms (or two artists with the same works), **Duplicates**
   appears in the top bar and those tiles say **⧉ Duplicate?**. **Same** merges the two, **Not same**
   hides them for good. Three or more that look alike are one card: tick the ones that are the same and **Merge
-  selected** (the rest is kept apart), or **None are the same**. Any answer can be undone on the page until you
+  selected** (the rest is kept apart), or **None are the same**. For two artists with **works in
+  common**, click those words to see the works. Any answer can be undone on the page until you
   refresh it (**↻** or `R`, which clears the answered ones). The same comic in another language or without text is worth a **Same**: you have seen it, and every link
   stays. Another page or episode with a similar cover is **Not same**.
   Your merges and answers also count as votes: when enough people say two works (or artists) are the same, or a

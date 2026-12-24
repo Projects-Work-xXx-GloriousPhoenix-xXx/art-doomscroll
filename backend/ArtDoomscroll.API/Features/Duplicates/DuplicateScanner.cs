@@ -122,11 +122,13 @@ public static class DuplicateScanner
             .ToListAsync(ct);
         return matches
             .Where(m => groups[m.AId] != groups[m.BId])
-            .Select(m => m.PDistance <= 4
-                ? new Pair(m.AId, m.BId, 1.0, "Same picture")
-                : new Pair(m.AId, m.BId, 0.9, "Similar picture"))
+            .Select(m => new Pair(m.AId, m.BId, IsSamePicture(m.PDistance) ? 1.0 : 0.9, PictureReason(m.PDistance)))
             .ToList();
     }
+
+    private static bool IsSamePicture(int pDistance) => pDistance <= 4;
+
+    internal static string PictureReason(int pDistance) => IsSamePicture(pDistance) ? "Same picture" : "Similar picture";
 
     // Two kinds of pairs together (text and pictures; names and shared works), one per two groups: the best score;
     // when both say so, both reasons.
