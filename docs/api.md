@@ -36,7 +36,8 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
 ├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?mediaType, ?artistId, ?search, ?sort),
-│                                                           a merged work once, with sources (main first) and conflict
+│                                                           a merged work once, with sources (main first) and conflict;
+│                                                           unavailableSince: every copy's picture is gone from its site
 ├── GET    /works/find?url=                      [done]     my work by its Pixiv, X, Danbooru, ArtStation or DeviantArt link (Report duplicate); 400 not such a link,
 │                                                           404 not in my library
 ├── GET    /works/look-alikes?url=&thumbnailUrl= [done]     my works whose picture looks like the open work (Confirm
@@ -79,6 +80,11 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 ├── POST   /me/merges/artists                    [done]     the same for artists { artistIds, mainArtistId? }
 ├── DELETE /me/merges/{id}                       [done]     undo a merge or a split (409 if undone already)
 ├── GET    /me/conflicts                         [done]     merged works and artists whose statuses differ { works, artists }
+├── GET    /me/unavailable                       [done]     { works }: works whose picture is gone from its site (every copy's), until
+│                                                           kept or removed (docs/unavailable.md)
+├── GET    /me/unavailable/count                 [done]     { count }
+├── POST   /me/unavailable/keep                  [done]     { workIds, keep = true }: do not ask about them again (keep: false takes that back),
+│                                                           each a whole merged work, at most 500 → 204
 ├── GET    /me/duplicates                        [done]     possible duplicates in groups, best first: { works, artists }, each
 │                                                           { items, pairs [{ aId, bId, score, reason }] } with the items as the
 │                                                           lists show them; scans the library first if it changed (docs/duplicates.md)
@@ -335,6 +341,8 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - **Picture hashes:** `ImageHashWorker` (background) hashes every catalog work's thumbnail through the `/images`
   allowlist and stores close pairs in `ImageMatches`; `GET /me/duplicates` includes those whose two works are in my
   library (docs/duplicates.md, step 3). Settings: `Hashes`.
+- **Unavailable works:** `PictureCheckWorker` (background) asks the image hosts about once a month whether the
+  thumbnails are still there ([unavailable.md](unavailable.md)). Settings: `PictureChecks`.
 - **Votes:** `POST /me/merges/…` (by hand: reported), Same and Not same on `/me/duplicates`, split and undo also
   update my votes on catalog pairs (docs/duplicates.md, step 2); a pair reaching the thresholds (setting `Votes`) is
   merged in the catalog and in every library holding both, `MergeLog.CatalogMergeId` set. `POST /works` of a work

@@ -37,6 +37,7 @@ changed file and fix what went stale; say in the reply which docs were checked.
 | What is collected, sent or stored, a new platform, an action taken on the user's account on a site, image hosts | the privacy policy (`site/src/app/features/privacy/privacy.component.html` and its `updated` date), `data_collection` in `extension/wxt.config.ts`, `README.md` (Privacy) |
 | A new platform | all of the above, plus `README.md`, `docs/roadmap.md`, a new `docs/<platform>-dependencies.md`, the proxy allowlist in `GetImage.cs`, the platform's icon color in `site/src/app/shared/source-icons/`, its chart color on the Statistics page (`stats.component.scss`, `PLATFORM_ORDER`) |
 | Duplicates, merging, roles, moderation | `docs/duplicates.md` |
+| Checking whether works are still there, the Unavailable page | `docs/unavailable.md` |
 | Hosting, env vars, the Dockerfile, `render.yaml` | `docs/deployment.md` |
 | A feature done or newly planned | `docs/roadmap.md` (done items leave it) |
 | The extension version (`extension/package.json`) | `package-lock.json` too; a release is a tag `extension-vX.Y.Z` |
