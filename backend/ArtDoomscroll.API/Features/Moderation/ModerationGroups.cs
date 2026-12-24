@@ -40,7 +40,7 @@ public static class ModerationGroups
     }
 
     // The review queue (reported or disputed pairs in the group, and merges disputed since), or the groups still waiting
-    // for votes. Reported first, then by votes.
+    // for votes. Artists first (few and small on the page, they would be lost below the works), then reported, then by votes.
     public static async Task<List<List<Row>>> OpenAsync(AppDoomscrollDbContext db, bool queue, CancellationToken ct)
     {
         var groups = Join(await UndecidedAsync(db, ct)).Where(g => g.Any(NeedsReview) == queue).ToList();
@@ -52,7 +52,8 @@ public static class ModerationGroups
             groups.AddRange(disputed.GroupBy(r => r.Pair.CatalogMergeId ?? r.Pair.Id).Select(g => g.ToList()));
         }
         return [.. groups
-            .OrderByDescending(g => g.Any(r => r.Pair.Reported))
+            .OrderByDescending(g => g[0].Pair.Kind == MergeKind.Artist)
+            .ThenByDescending(g => g.Any(r => r.Pair.Reported))
             .ThenByDescending(g => g.Max(r => r.Yes + r.No))
             .ThenBy(g => g.Min(r => r.Pair.CreatedAt))
             .ThenBy(g => g.Min(r => r.Pair.Id))];
