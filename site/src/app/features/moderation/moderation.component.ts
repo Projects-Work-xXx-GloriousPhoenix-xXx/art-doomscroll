@@ -54,7 +54,8 @@ export default class ModerationComponent {
     protected readonly view = signal<ModerationView>('queue');
     protected readonly page = signal(1);
     protected readonly data = signal<Page<Card> | null>(null);
-    protected readonly sections = computed(() => (['Work', 'Artist'] as const)
+    // Artists first: few and small, they would be lost below the works.
+    protected readonly sections = computed(() => (['Artist', 'Work'] as const)
         .map((kind) => ({ kind, cards: this.data()?.items.filter((c) => c.group.kind === kind) ?? [] }))
         .filter((s) => s.cards.length > 0));
     protected readonly votesHint = 'Same / not the same, from people who have them in their library';
