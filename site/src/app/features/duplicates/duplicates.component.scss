@@ -13,6 +13,8 @@ h2 { margin: 24px 0 10px; font-size: 16px; color: #ccc; }
     width: calc(var(--n) * var(--tile) + (var(--n) - 1) * var(--gap) + 26px);
     padding: 12px; border: 1px solid #2a2a2a; border-radius: 10px; background: #161616;
 }
+// Opened works in common make one card tall: its neighbours keep their height.
+.group:has(> .artists) { align-self: flex-start; }
 .group.done .items { opacity: 0.45; }
 .group.done .reason { color: #cfe0ff; }
 .ask { margin: 0 0 10px; color: #ccc; font-size: 14px; }
@@ -53,6 +55,19 @@ button.thumb, button.avatar { cursor: pointer; font: inherit; }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .who { min-width: 0; flex: 1; }
 .who .name { margin-top: 0; }
+// Works in common of two artists: a work of each side by side.
+.common {
+    display: flex; flex-direction: column; gap: 12px; max-height: 460px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid #2a2a2a; overflow-y: auto;
+}
+.common-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); }
+.common-pair .why { grid-column: 1 / -1; }
+.common p { margin: 0; }
+.common-work { min-width: 0; color: inherit; text-decoration: none; }
+.common-work:hover .name { text-decoration: underline; }
+.common-work .by { display: block; margin-top: 2px; }
+.reason .link { padding: 0; border: 0; background: none; color: #93c5fd; font: inherit; text-align: left; cursor: pointer; }
+.reason .link:hover { text-decoration: underline; }
 .footer { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; }
 .reason { flex: 1; min-width: 0; color: #888; font-size: 13px; }
 .footer > button {

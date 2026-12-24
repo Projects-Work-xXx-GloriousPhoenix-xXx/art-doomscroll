@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Artist, Work } from '../../core/api.models';
+import { Artist, Work, WorkInCommon } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { LibraryApi } from '../../core/library-api';
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
@@ -10,7 +10,14 @@ import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
 import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
 import { SourceIconsComponent, SourceLink } from '../../shared/source-icons/source-icons.component';
 import { workLinks } from '../../shared/source-icons/work-links';
-import { Card, Item, answered, reasonOf, shownItems, toCard, toggle } from './duplicate-card';
+import { Card, Item, answered, commonPairs, reasonOf, shownItems, toCard, toggle } from './duplicate-card';
+
+// The works two artists of a card have in common, with the artists' names.
+interface CommonOf {
+    a: string;
+    b: string;
+    works: WorkInCommon[];
+}
 
 // Possible duplicates (docs/duplicates.md): groups of my library the server found by pictures, titles and artist
 // names, best first, each item as the Library (Artists) shows it. Two: Same or Not same. More: tick the ones that are
@@ -39,6 +46,10 @@ export default class DuplicatesComponent {
     protected readonly busy = signal<string | null>(null);
     protected readonly loading = signal(false);
 
+    // Opened "works in common" of the artist cards: by card, for each pair of artists; null while loading.
+    protected readonly common = signal<ReadonlyMap<string, CommonOf[] | null>>(new Map());
+
+    protected readonly commonPairs = commonPairs;
     protected readonly shownItems = shownItems;
     protected readonly reasonOf = reasonOf;
 
@@ -57,6 +68,7 @@ export default class DuplicatesComponent {
         this.error.set(null);
         try {
             const data = await this.api.duplicates();
+            this.common.set(new Map());
             this.setCards([
                 ...data.works.map((g) => toCard('Work', g)),
                 ...data.artists.map((g) => toCard('Artist', g)),
@@ -66,6 +78,32 @@ export default class DuplicatesComponent {
         } finally {
             this.loading.set(false);
         }
+    }
+
+    protected async toggleCommon(card: Card): Promise<void> {
+        if (this.common().has(card.key)) {
+            this.setCommon(card, undefined);
+            return;
+        }
+        this.setCommon(card, null);
+        this.error.set(null);
+        const name = (id: string) => (card.items.find((i) => i.id === id) as Artist).displayName;
+        try {
+            const found = await Promise.all(commonPairs(card).map(async (p) => (
+                { a: name(p.aId), b: name(p.bId), works: await this.api.worksInCommon(p.aId, p.bId) })));
+            // Closed, or the list loaded again, meanwhile.
+            if (this.common().has(card.key)) this.setCommon(card, found);
+        } catch {
+            this.setCommon(card, undefined);
+            this.error.set("Couldn't load the works in common. Try again.");
+        }
+    }
+
+    private setCommon(card: Card, value: CommonOf[] | null | undefined): void {
+        const next = new Map(this.common());
+        if (value === undefined) next.delete(card.key);
+        else next.set(card.key, value);
+        this.common.set(next);
     }
 
     protected toggle(card: Card, id: string): void {
