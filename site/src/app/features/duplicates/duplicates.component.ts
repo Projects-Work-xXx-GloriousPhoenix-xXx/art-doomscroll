@@ -29,9 +29,10 @@ export default class DuplicatesComponent {
     private readonly conflicts = inject(ConflictCount);
 
     protected readonly cards = signal<Card[] | null>(null);
+    // Artists first: few and small, they would be lost below the works.
     protected readonly sections = computed(() => [
-        { title: 'Works', cards: this.cards()?.filter((c) => c.kind === 'Work') ?? [] },
         { title: 'Artists', cards: this.cards()?.filter((c) => c.kind === 'Artist') ?? [] },
+        { title: 'Works', cards: this.cards()?.filter((c) => c.kind === 'Work') ?? [] },
     ].filter((s) => s.cards.length > 0));
     protected readonly error = signal<string | null>(null);
     // The card whose answer is being saved.

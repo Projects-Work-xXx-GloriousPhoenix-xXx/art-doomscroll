@@ -17,39 +17,34 @@ export interface AdminUser {
     artistCount: number;
 }
 
-// GET /moderation/pairs: a catalog pair with its vote counts (not who voted).
-export interface ModerationSide {
+// GET /moderation/groups: works (artists) people said are the same, with vote counts (not who voted).
+export interface ModerationItem {
     id: string;
     title: string | null;
     subtitle: string | null;
     imageUrl: string | null;
     url: string | null;
-    platform: string | null;
     mediaType: MediaType | null;
     links: { platform: string; url: string }[];
 }
 
-export type PairState = 'Open' | 'Disputed' | 'Merged' | 'Rejected';
-
-export interface ModerationPair {
+export interface ModerationGroup {
     id: string;
     kind: 'Work' | 'Artist';
-    state: PairState;
+    state: 'Open' | 'Merged' | 'Rejected';
     reported: boolean;
-    yes: number;
-    no: number;
-    createdAt: string;
+    disputed: boolean;
+    // Merged, and someone said "not the same" since (split it in their library): back in the queue.
+    disputedAfterMerge: boolean;
     decidedAt: string | null;
     // Null: decided by the votes.
     decidedBy: string | null;
-    // Merged, and someone said "not the same" since (split it in their library): back in the queue.
-    disputedAfterMerge: boolean;
-    a: ModerationSide;
-    b: ModerationSide;
+    items: ModerationItem[];
+    pairs: { id: string; aId: string; bId: string; yes: number; no: number }[];
 }
 
 export type ModerationView = 'queue' | 'waiting' | 'decided';
-export type ModerationAction = 'merge' | 'reject' | 'undo' | 'reopen' | 'keep';
+export type ModerationAction = 'undo' | 'reopen' | 'keep';
 
 // Endpoints for the admin (/admin) and moderators (/moderation), docs/api.md: 403 for everyone else.
 @Injectable({ providedIn: 'root' })
@@ -63,18 +58,23 @@ export class AdminApi {
         return firstValueFrom(this.http.get<Page<AdminUser>>(`${this.base}/admin/users`, { params }));
     }
 
-    pairs(view: ModerationView, page: number): Promise<Page<ModerationPair>> {
-        return firstValueFrom(this.http.get<Page<ModerationPair>>(`${this.base}/moderation/pairs`, { params: { view, page } }));
+    moderationGroups(view: ModerationView, page: number): Promise<Page<ModerationGroup>> {
+        return firstValueFrom(this.http.get<Page<ModerationGroup>>(`${this.base}/moderation/groups`, { params: { view, page } }));
     }
 
     async queueCount(): Promise<number> {
         return (await firstValueFrom(this.http.get<{ count: number }>(`${this.base}/moderation/count`))).count;
     }
 
-    // merge, reject (open or disputed), undo (merged → rejected), reopen (rejected → the votes decide), keep (merged and
+    // same: merged for everyone (none, or at least two); apart: the others of the group. Returns the pairs decided.
+    async decide(kind: 'Work' | 'Artist', same: string[], apart: string[]): Promise<string[]> {
+        return (await firstValueFrom(this.http.post<{ decided: string[] }>(`${this.base}/moderation/decide`, { kind, same, apart }))).decided;
+    }
+
+    // undo (merged → rejected), reopen (decided → the votes count again; a merge is undone first), keep (merged and
     // disputed since → stays merged).
-    decide(pairId: string, action: ModerationAction): Promise<unknown> {
-        return firstValueFrom(this.http.post(`${this.base}/moderation/pairs/${pairId}/${action}`, {}));
+    decidePairs(action: ModerationAction, ids: string[]): Promise<unknown> {
+        return firstValueFrom(this.http.post(`${this.base}/moderation/${action}`, { ids }));
     }
 
     setRole(userId: string, role: Role): Promise<unknown> {

@@ -185,8 +185,8 @@ SplitArtist.Map(api);
 ListUsers.Map(api);
 SetUserRole.Map(api);
 
-ListPairs.Map(api);
-DecidePair.Map(api);
+ListGroups.Map(api);
+DecideGroup.Map(api);
 
 ListDuplicates.Map(api);
 CountDuplicates.Map(api);

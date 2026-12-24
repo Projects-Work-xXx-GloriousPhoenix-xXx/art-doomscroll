@@ -22,16 +22,16 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
                                                             ?group=true: the whole merged artist
 
 /moderation                                                 moderators and the admin (403 for others), docs/duplicates.md step 2
-├── GET    /moderation/pairs                     [done]     catalog pairs, 25 a page: ?view=queue (reported and disputed; default) | waiting | decided,
-│                                                           ?page=; { id, kind, state, reported, yes, no, createdAt, decidedAt, decidedBy,
-│                                                           disputedAfterMerge, a, b },
-│                                                           a side { id, title, subtitle, imageUrl, url, platform, mediaType, links }
-├── GET    /moderation/count                     [done]     { count } of the review queue
-├── POST   /moderation/pairs/{id}/merge          [done]     merge in the catalog and every library holding both → 204; 409 if merged
-├── POST   /moderation/pairs/{id}/reject         [done]     not the same → 204; 409 if merged (undo instead)
-├── POST   /moderation/pairs/{id}/undo           [done]     undo the catalog merge and the library merges it made; rejected → 204
-├── POST   /moderation/pairs/{id}/reopen         [done]     rejected → open; the votes decide again at once → 204
-└── POST   /moderation/pairs/{id}/keep           [done]     merged and disputed since (disputedAfterMerge) → stays merged, out of the queue → 204
+├── GET    /moderation/groups                    [done]     similar works (artists) in groups, 25 a page: ?view=queue (reported and disputed; default) |
+│                                                           waiting | decided (a group per decision); each { id, kind, state (Open, Merged, Rejected), reported,
+│                                                           disputed, disputedAfterMerge, decidedAt, decidedBy, items, pairs [{ id, aId, bId, yes, no }] }
+├── GET    /moderation/count                     [done]     { count }: groups in the review queue
+├── POST   /moderation/decide                    [done]     { kind: Work|Artist, same [ids], apart [ids] }: merge the same ones in the catalog and every library,
+│                                                           reject their pairs with the others (same empty: the pairs among the others) → { decided [pair ids] };
+│                                                           409 if the group changed meanwhile
+├── POST   /moderation/undo                      [done]     { ids } of merged pairs: undo the catalog merge and the library merges it made; rejected → 204
+├── POST   /moderation/reopen                    [done]     { ids } of decided pairs: a merge is undone, the votes decide again at once → 204
+└── POST   /moderation/keep                      [done]     { ids } of merged pairs disputed since (disputedAfterMerge): stay merged, out of the queue → 204
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)

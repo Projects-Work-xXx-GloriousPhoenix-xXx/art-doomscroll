@@ -49,7 +49,7 @@ public static class Votes
             else if (catalog.GetValueOrDefault(a, a) == catalog.GetValueOrDefault(b, b))
             {
                 // Apart in my library but one in the catalog: I disagree with the catalog merge. A "no" that brings
-                // the merged pair back to the review queue (ListPairs.Queue).
+                // the merged pair back to the review queue (ModerationGroups.OpenAsync).
                 touched.Add(await DisagreeAsync(db, userId, kind, a, b, ct));
             }
             else
