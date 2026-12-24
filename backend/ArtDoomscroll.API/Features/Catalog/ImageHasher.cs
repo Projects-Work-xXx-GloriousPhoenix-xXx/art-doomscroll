@@ -8,23 +8,31 @@ namespace ArtDoomscroll.API.Features.Catalog;
 // Decoding and resizing with SkiaSharp (MIT; native Linux build without dependencies for the Docker image).
 public static class ImageHasher
 {
+    // Blank: (almost) one flat color, by the darkest and the brightest of 32×32 spots. Its hashes say nothing: all blank
+    // pictures would look the same.
+    private const double BlankRange = 8;
+
+    public readonly record struct Hashes(long PHash, long DHash, bool Blank);
+
     // Null if the bytes are not a picture SkiaSharp can read.
-    public static (long PHash, long DHash)? Compute(ReadOnlySpan<byte> file)
+    public static Hashes? Compute(ReadOnlySpan<byte> file)
     {
         using var data = SKData.CreateCopy(file);
         using var codec = SKCodec.Create(data);
         if (codec is null) return null;
         using var bitmap = SKBitmap.Decode(codec);
         if (bitmap is null || bitmap.Width < 8 || bitmap.Height < 8) return null;
-        return (PHash(bitmap), DHash(bitmap));
+        var pixels = Grey(bitmap, Size, Size);
+        return new Hashes(PHash(pixels), DHash(bitmap), pixels.Max() - pixels.Min() < BlankRange);
     }
 
     public static int Distance(long a, long b) => System.Numerics.BitOperations.PopCount((ulong)(a ^ b));
 
-    private static long PHash(SKBitmap source)
+    private const int Size = 32;
+
+    private static long PHash(double[] pixels)
     {
-        const int size = 32, low = 8;
-        var pixels = Grey(source, size, size);
+        const int size = Size, low = 8;
 
         // 2D DCT-II, only the low frequencies are needed.
         var cos = new double[low, size];
