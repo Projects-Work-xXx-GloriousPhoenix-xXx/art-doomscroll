@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { ConflictCount, DuplicateCount, ModerationCount } from '../../core/conflict-count';
+import { ConflictCount, DuplicateCount, ModerationCount, UnavailableCount } from '../../core/conflict-count';
 import { onTabVisible } from '../../shared/on-tab-visible';
 import { AccountMenuComponent } from '../account-menu/account-menu.component';
 
@@ -19,6 +19,8 @@ export class ShellComponent {
     protected readonly conflicts = inject(ConflictCount);
     // Duplicates the same way: possible duplicates waiting for an answer.
     protected readonly duplicates = inject(DuplicateCount);
+    // And works whose picture is gone from its site.
+    protected readonly unavailable = inject(UnavailableCount);
     // Moderators: the review queue.
     protected readonly moderation = inject(ModerationCount);
 
@@ -30,6 +32,7 @@ export class ShellComponent {
         // server rescans only if the library changed).
         const refresh = () => {
             void this.duplicates.refresh();
+            void this.unavailable.refresh();
             if (this.auth.hasRole('Moderator')) void this.moderation.refresh();
         };
         refresh();

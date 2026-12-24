@@ -10,6 +10,9 @@
         @if (conflicts.count() > 0) {
             <a routerLink="/conflicts" routerLinkActive="active" class="conflicts">Conflicts <span class="count">{{ conflicts.count() }}</span></a>
         }
+        @if (unavailable.count() > 0) {
+            <a routerLink="/unavailable" routerLinkActive="active" class="unavailable" title="Works whose picture is gone from its site">Unavailable <span class="count">{{ unavailable.count() }}</span></a>
+        }
         @if (auth.hasRole('Moderator')) {
             <a routerLink="/moderation" routerLinkActive="active" title="Reported and disputed duplicates">Moderation @if (moderation.count() > 0) {<span class="count">{{ moderation.count() }}</span>}</a>
         }

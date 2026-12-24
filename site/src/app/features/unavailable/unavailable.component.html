@@ -1,0 +1,71 @@
+<h1>Unavailable</h1>
+<p class="intro">
+    The pictures of these works are gone from their sites: the author deleted or hid the work, or replaced its file.
+    Open one to check. Keep leaves it in your library without a picture and doesn't ask again; Remove takes it out.
+    If the work is still there, save it again with the extension to get its new picture.
+</p>
+
+@if (error(); as message) {
+    <p class="action-error" role="alert">{{ message }}</p>
+}
+@for (batch of removals.bulk(); track batch.key) {
+    <p class="notice" role="status">
+        <span>{{ batch.count === 1 ? '1 work' : batch.count + ' works' }} will be removed.</span>
+        <button type="button" (click)="removals.undoBulk(batch.key)">Undo</button>
+    </p>
+}
+@if (kept(); as done) {
+    @if (done.length > 0) {
+        <p class="notice" role="status">
+            <span>{{ done.length === 1 ? '1 work' : done.length + ' works' }} kept.</span>
+            <button type="button" (click)="undoKeep()">Undo</button>
+        </p>
+    }
+}
+
+@if (works(); as list) {
+    @if (list.length === 0) {
+        <p class="state">Nothing here: every picture is still there or answered. <a routerLink="/library">Back to the library</a></p>
+    } @else {
+        @if (list.length > 1) {
+            @let n = picked().length;
+            <div class="bar" role="toolbar" aria-label="Bulk actions">
+                <label>
+                    <input type="checkbox" [checked]="selection.allOf(open())" [indeterminate]="n > 0 && !selection.allOf(open())" [disabled]="open().length === 0" (change)="selection.togglePage(open())" />
+                    {{ n === 0 ? 'Select all' : n + ' selected' }}
+                </label>
+                <button type="button" [disabled]="n === 0" (click)="keep(picked())">Keep selected</button>
+                <button type="button" class="danger" [disabled]="n === 0" (click)="remove(picked())">Remove selected</button>
+            </div>
+        }
+        <ul class="list">
+            @for (work of list; track work.id) {
+                @let removing = removals.ids().has(work.id);
+                @let title = work.title ?? 'Untitled';
+                <li class="item" [class.removing]="removing" [class.selected]="selection.has(work.id)">
+                    @if (list.length > 1) {
+                        <input type="checkbox" [attr.aria-label]="'Select ' + title" [checked]="selection.has(work.id)" [disabled]="removing" (click)="selection.toggle(work, $event.shiftKey, open())" />
+                    }
+                    <div class="body">
+                        <div class="name" [title]="title">{{ title }}</div>
+                        <div class="by">
+                            <a [href]="work.artist.profileUrl" target="_blank" rel="noopener">{{ work.artist.displayName }}</a>
+                            <app-source-icons [sources]="sourceLinks(work)" />
+                        </div>
+                        <div class="facts">
+                            <span class="status-badge" [attr.data-status]="work.conflict ? 'Conflict' : work.status">{{ work.conflict ? 'Conflict' : work.status }}</span>
+                            <span>gone since {{ work.unavailableSince | date: 'd MMM y' }}</span>
+                        </div>
+                        <div class="choices">
+                            <a [href]="work.url" target="_blank" rel="noopener">Open</a>
+                            <button type="button" [disabled]="removing" (click)="keep([work])">Keep</button>
+                            <button type="button" class="danger" [disabled]="removing" (click)="remove([work])">Remove</button>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+} @else if (!error()) {
+    <p class="state">Loading…</p>
+}

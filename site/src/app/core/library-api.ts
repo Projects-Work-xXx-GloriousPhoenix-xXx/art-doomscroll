@@ -97,6 +97,23 @@ export class LibraryApi {
         return firstValueFrom(this.http.post(`${this.base}/me/duplicates/reopen`, { ids }));
     }
 
+    // Works whose picture is gone from its site, until kept or removed (docs/unavailable.md).
+    async unavailable(): Promise<Work[]> {
+        return (await firstValueFrom(this.http.get<{ works: Work[] }>(`${this.base}/me/unavailable`))).works;
+    }
+
+    async unavailableCount(): Promise<number> {
+        return (await firstValueFrom(this.http.get<{ count: number }>(`${this.base}/me/unavailable/count`))).count;
+    }
+
+    // keep: not asked about again; false takes that back.
+    async keepUnavailable(workIds: string[], keep: boolean): Promise<void> {
+        await inBatches(workIds, async (batch) => {
+            await firstValueFrom(this.http.post(`${this.base}/me/unavailable/keep`, { workIds: batch, keep }));
+            return batch.length;
+        });
+    }
+
     conflicts(): Promise<Conflicts> {
         return firstValueFrom(this.http.get<Conflicts>(`${this.base}/me/conflicts`));
     }
