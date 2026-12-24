@@ -4,7 +4,7 @@ Angular 22 web app for browsing and tidying my library: works and artists saved 
 status, remove, artist notes). Triage (going through the queue, liking, bookmarking on Pixiv or X) stays in the
 extension, on the platform itself; see [extension.md](extension.md).
 
-Status: Google sign-in, the Library, Artists, Conflicts, Possible duplicates, Statistics and Settings pages are done,
+Status: Google sign-in, the Library, Artists, Conflicts, Unavailable, Possible duplicates, Statistics and Settings pages are done,
 with merges in my library; Moderation and Users for moderators and the admin ([duplicates.md](duplicates.md)).
 
 ## Setup
@@ -94,6 +94,7 @@ src/app/
 | `/artists` | `ArtistsComponent` in the shell | `authGuard` |
 | `/statistics` | `StatsComponent` in the shell | `authGuard` |
 | `/conflicts` | `ConflictsComponent` in the shell; linked in the top bar only while there are conflicts | `authGuard` |
+| `/unavailable` | `UnavailableComponent` in the shell; linked in the top bar only while there are such works | `authGuard` |
 | `/duplicates` | `DuplicatesComponent` in the shell; linked in the top bar only while there are possible duplicates | `authGuard` |
 | anything else | redirects to `/` | |
 
@@ -242,7 +243,7 @@ tab coming back) and after a decision.
 
 Conflicts, too, uses the page's full width: as many cards in a row as fit, one on phones.
 
-Moderation, Possible duplicates and Conflicts load their list again when you come back to the tab or the window (it gets the focus)
+Moderation, Possible duplicates, Conflicts and Unavailable load their list again when you come back to the tab or the window (it gets the focus)
 (`shared/on-tab-visible.ts`): what they show changes elsewhere (another tab, the extension, other moderators).
 
 ## Users page
@@ -456,6 +457,16 @@ which sets it on the whole item; the item leaves the list. The top bar's **Confl
 (`core/conflict-count.ts`) shows only while N > 0; the shell loads the count, merges, undo and settling a conflict
 refresh it.
 
+## Unavailable page
+
+`features/unavailable/`: works whose picture is gone from its site ([unavailable.md](unavailable.md),
+`GET /me/unavailable`), a compact card each: title, artist, an icon per copy, status, since when, **Open**, **Keep**,
+**Remove**. With two or more, checkboxes (`shared/selection.ts`, Shift+click for a range), Select all, **Keep
+selected** and **Remove selected**. Keep is sent at once and leaves a notice with **Undo** (`keep: false`); Remove waits
+the usual Undo time (`PendingRemovals`). The top bar's **Unavailable N** link (`UnavailableCount` in
+`core/conflict-count.ts`) shows only while N > 0 and is refreshed with the Duplicates one. On the Library page such a
+work's tile says "No longer available" (`unavailableSince`) instead of loading the picture.
+
 ## Possible duplicates page
 
 `features/duplicates/`: groups of my library the server thinks are the same by titles, names or pictures
@@ -585,7 +596,7 @@ One breakpoint, `max-width: 600px` (Artists rows switch at 700px, they need more
 desktop layout.
 
 - **Top bar:** the logo without the name, so the logo, Library / Artists / Statistics and the avatar fit one line;
-  more links (Duplicates, Conflicts, Moderation) wrap onto a second one, as on any window too narrow for them.
+  more links (Duplicates, Conflicts, Unavailable, Moderation) wrap onto a second one, as on any window too narrow for them.
   Page padding drops from 24px to 12px.
 - **Toolbar (Library, Artists):** the tabs, refresh and search flow as one wrapping row (`display: contents` on
   `.tabs` and `.toolbar-end`): refresh follows the last tab (then Group, Filter, Select), and the search box

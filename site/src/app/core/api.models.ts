@@ -45,6 +45,8 @@ export interface Work {
     // merged. conflict: their statuses differ, until one is chosen (the Conflicts page).
     sources: WorkSource[];
     conflict: boolean;
+    // The picture is gone from the site, and every other copy's too (docs/unavailable.md); null while one is there.
+    unavailableSince: string | null;
 }
 
 export interface WorkSource {

@@ -232,7 +232,9 @@
     <li class="tile" [class.selecting]="selection.active() && !removing" [class.selected]="selected" [class.removing]="removing" [class.pickable]="picking && picking.id !== work.id" [class.picked-from]="picking?.id === work.id">
         <div class="thumb-box">
             <a class="thumb" [href]="work.url" target="_blank" rel="noopener" [attr.tabindex]="removing ? -1 : null" [attr.aria-pressed]="selection.active() ? selected : null" (click)="onTileClick($event, work)">
-                @if (work.thumbnailUrl | proxiedImage; as src) {
+                @if (work.unavailableSince) {
+                    <span class="gone" title="The picture is gone from its site">No longer available</span>
+                } @else if (work.thumbnailUrl | proxiedImage; as src) {
                     <img [src]="src" [alt]="work.title ?? ''" loading="lazy" />
                 }
                 @if (work.conflict) {

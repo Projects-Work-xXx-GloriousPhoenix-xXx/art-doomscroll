@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223221219_SiteSettings";
+    public override string LastMigrationId => "20261224010711_UnavailableWorks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -527,6 +527,9 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<DateTime?>("UnavailableKeptAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTime>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -572,6 +575,17 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("PHash")
                     .HasColumnType("bigint");
 
+                b.Property<DateTime?>("PictureCheckAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("PictureMissingSince")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("PictureUnavailable")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<string>("Platform")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -599,6 +613,12 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedAt")
                     .HasDatabaseName("IX_Works_NotHashed")
                     .HasFilter("\"HashedAt\" IS NULL");
+
+                b.HasIndex("Id")
+                    .HasDatabaseName("IX_Works_Unavailable")
+                    .HasFilter("\"PictureUnavailable\"");
+
+                b.HasIndex("PictureCheckAt");
 
                 b.HasIndex("Platform", "ExternalId")
                     .IsUnique();

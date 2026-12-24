@@ -10,6 +10,7 @@ using ArtDoomscroll.API.Features.Catalog;
 using ArtDoomscroll.API.Features.Duplicates;
 using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Features.Moderation;
+using ArtDoomscroll.API.Features.Unavailable;
 using ArtDoomscroll.API.Features.Works;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -101,6 +102,9 @@ builder.Services.AddOptions<VoteOptions>()
 builder.Services.AddOptions<HashOptions>()
     .Bind(builder.Configuration.GetSection(HashOptions.SectionName));
 builder.Services.AddHostedService<ImageHashWorker>();
+builder.Services.AddOptions<PictureCheckOptions>()
+    .Bind(builder.Configuration.GetSection(PictureCheckOptions.SectionName));
+builder.Services.AddHostedService<PictureCheckWorker>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
@@ -194,6 +198,8 @@ WorksInCommon.Map(api);
 AnswerDuplicate.Map(api);
 UndoMerge.Map(api);
 ListConflicts.Map(api);
+ListUnavailable.Map(api);
+KeepUnavailable.Map(api);
 
 LookupLibrary.Map(api);
 

@@ -41,6 +41,22 @@ export class DuplicateCount {
     }
 }
 
+// How many works have lost their picture and wait for Keep or Remove: the Unavailable link shows only while there are
+// some (docs/unavailable.md).
+@Injectable({ providedIn: 'root' })
+export class UnavailableCount {
+    private readonly api = inject(LibraryApi);
+    readonly count = signal(0);
+
+    async refresh(): Promise<void> {
+        try {
+            this.count.set(await this.api.unavailableCount());
+        } catch {
+            // Offline or signed out: keep the last count.
+        }
+    }
+}
+
 // The review queue's size for moderators: the Moderation link in the top bar shows it.
 @Injectable({ providedIn: 'root' })
 export class ModerationCount {

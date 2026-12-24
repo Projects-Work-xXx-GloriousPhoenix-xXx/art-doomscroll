@@ -187,6 +187,10 @@ in there (or within a few minutes, or when you open the settings). The last chan
   moderator agrees, they are merged for everyone, and your copies are merged too (unless you said "not the same").
   Saving another copy of such a work later joins it to yours at once. Split off on such a work tells the moderators
   you disagree.
+- **Unavailable:** authors sometimes delete or hide works. When a picture is gone from its site (checked about once a
+  month, and once more some days later), **Unavailable** appears in the top bar. **Open** the work to check, then
+  **Keep** it (it stays in your library without a picture) or **Remove** it; tick several to answer at once. If the
+  work is still there with a new picture, save it again with the extension.
 - **Artists:** your artists with their latest works. Tabs (`A`, `W` watching, `Q`, `S`), search; **N works ›**
   shows only that artist's works in the Library. The **⋯** menu of a row changes the status, adds or edits a note
   (shown under the name) and removes the artist; their works stay in the Library. **Select** works as in the
