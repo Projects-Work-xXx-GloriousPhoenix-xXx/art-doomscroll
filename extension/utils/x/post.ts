@@ -71,6 +71,7 @@ export function toXPost(tweet: XTweet): XPost | null {
         thumbnailUrl: first?.media_url_https ? thumbnail(first.media_url_https) : undefined,
         mediaType: media.length ? mediaType(media) : undefined,
         publishedAt: isoDate(post.created_at),
+        tags: hashtags(post.full_text),
         artist: {
             externalId: user.id_str,
             profileUrl: `https://x.com/i/user/${user.id_str}`,
@@ -94,6 +95,11 @@ function thumbnail(url: string): string {
     const match = url.match(/^(.*)\.(jpg|jpeg|png|webp)$/i);
     if (!match) return url;
     return `${match[1]}?format=${match[2]!.toLowerCase() === 'png' ? 'png' : 'jpg'}&name=small`;
+}
+
+// "#フリーレン" → フリーレン; none is an answer too (most posts have none).
+function hashtags(text: string | undefined): string[] | undefined {
+    return text === undefined ? undefined : [...text.matchAll(/(?<![\p{L}\p{N}_\/&])[#＃]([\p{L}\p{M}\p{N}_]+)/gu)].map((m) => m[1]!);
 }
 
 // The text without the trailing media link (display_text_range) and other t.co links, its first line, shortened.

@@ -50,6 +50,7 @@ On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post, a
 │ by Artist B              In library ›    │   the artist's works on the site
 │ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │   the artist
 │ [ ⏱ Later ] [ ♥ Like ] [ ✕ Dislike ]     │   the work
+│ ( Frieren × ) ( Backgrounds × ) ( + Add )│   its categories
 └──────────────────────────────────────────┘
 ```
 
@@ -59,6 +60,9 @@ On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post, a
 - On an artist's profile page only the artist row is shown. On X, a post without media shows its author the same
   way.
 - **In library ›** appears once the artist is saved and opens their works on the site.
+- **Categories** of a saved work: its characters and series, found by the site's tags (for a new tag this takes a few
+  seconds). **×** takes one off; **+ Add** adds a character, a series or a category of your own ("Backgrounds"): pick from the
+  list or type a new name and press Enter. What you change by hand stays.
 - **⧉** (next to ⌨) reports a duplicate: the same work you saved elsewhere, say this X post on Pixiv. Paste the link
   of the other copy, **Find**, **Merge**: they become one work in your library (the other copy must be saved
   already; this one is saved with its status if it is not). **Undo** splits them again. On a work already merged,
@@ -139,12 +143,15 @@ without a panel (home, search, tags) the bar is there by itself:
 
 ```text
 ┌──────────────────────────────────────────┐
-│ [ ‹ ]        3 left in queue      [ › ]  │   "2 of 3" on a queued work
+│ [ ‹ ]       3 left in queue ▾     [ › ]  │   "2 of 3" on a queued work
 └──────────────────────────────────────────┘
 ```
 
 Press `N` (or **›**) to open the first queued work, decide — `L`, `D`, follow the artist — and press `N` again for
 the next one. If the bar says **Queue didn’t load**, the server did not answer: press **Retry**. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
+
+**One character at a time:** click the text in the middle of the bar and choose a category (or **No category**). The arrows and
+`N` then go through that part only, on every page of the site, until you choose **Everything**.
 
 ## Updating the extension
 

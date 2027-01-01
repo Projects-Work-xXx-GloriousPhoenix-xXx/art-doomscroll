@@ -1,8 +1,8 @@
-import { sendMessage } from '@/utils/messaging';
+import { sendMessage, type Category } from '@/utils/messaging';
 import type { Platform } from '@/utils/types';
 import { isNotSignedIn } from '@/utils/errors';
 import { onLibraryChange, type LibraryChange } from '@/utils/library-events';
-import { getState, setState, type PageState, type QueueItem } from '@/utils/state';
+import { getState, setState, type PageState, type QueueFilter, type QueueItem } from '@/utils/state';
 import { storage } from 'wxt/utils/storage';
 import { getSettings } from '@/utils/settings';
 
@@ -13,7 +13,15 @@ const RETRY_MS = [2_000, 5_000, 10_000, 20_000];
 // The last known queue per platform, so a new page (every queue step is a full page load) shows the bar at once
 // and refreshes it in the background. Cleared by the background on sign-out.
 export const QUEUE_CACHE_KEY = 'local:queueCache';
+// The part of the queue chosen on each platform (the ▾ menu), in this browser; cleared with the cache.
+export const QUEUE_FILTER_KEY = 'local:queueFilter';
+const filterItem = storage.defineItem<Partial<Record<Platform, QueueFilter>>>(QUEUE_FILTER_KEY, { fallback: {} });
+const filterKey = (f: QueueFilter) => (f.kind === 'category' ? f.id : f.kind);
+let filterRead = false;
+
 interface CachedQueue {
+    // The filter it was loaded with; none: all.
+    filter?: string;
     items: QueueItem[];
     total: number;
 }
@@ -25,18 +33,27 @@ let loadSeq = 0;
 // a decided work is marked done (keeps its place, so "next" stays the one after it), a newly queued one reloads.
 export async function loadQueue(platform: Platform): Promise<void> {
     if (getState().signedOut) {
-        setState({ queue: { kind: 'idle' } });
+        filterRead = false;
+        setState({ queue: { kind: 'idle' }, queueFilter: { kind: 'all' } });
         return;
     }
 
     // Several loads can overlap (navigation, sign-in, a newly queued work): only the latest one writes state.
     const seq = ++loadSeq;
 
+    if (!filterRead) {
+        const saved = (await filterItem.getValue().catch(() => ({})) as Partial<Record<Platform, QueueFilter>>)[platform];
+        if (seq !== loadSeq) return;
+        filterRead = true;
+        if (saved) setState({ queueFilter: saved });
+    }
+    const filter = getState().queueFilter;
+
     if (getState().queue.kind !== 'ready') {
         const cached = (await queueCache.getValue().catch(() => ({})) as Partial<Record<Platform, CachedQueue>>)[platform];
         if (seq === loadSeq && getState().queue.kind !== 'ready') {
             setState({
-                queue: cached
+                queue: cached && (cached.filter ?? 'all') === filterKey(filter)
                     ? { kind: 'ready', items: cached.items, done: [], total: cached.total }
                     : { kind: 'loading' },
             });
@@ -45,7 +62,10 @@ export async function loadQueue(platform: Platform): Promise<void> {
 
     for (let attempt = 0; ; attempt++) {
         try {
-            const page = await sendMessage('listWorks', { platform, status: 'Queued', sort: getSettings().queueOrder, pageSize: QUEUE_PAGE });
+            const page = await sendMessage('listWorks', {
+                platform, status: 'Queued', sort: getSettings().queueOrder, pageSize: QUEUE_PAGE,
+                ...(filter.kind === 'category' ? { categoryId: filter.id } : filter.kind === 'none' ? { uncategorized: true } : {}),
+            });
             if (seq !== loadSeq) return;
             const items = page.items.map(({ externalId, url }) => ({ externalId, url }));
             setState({ queue: { kind: 'ready', items, done: [], total: page.totalCount } });
@@ -67,6 +87,23 @@ export async function loadQueue(platform: Platform): Promise<void> {
             if (seq !== loadSeq) return;
         }
     }
+}
+
+// Goes through this part of the queue from now on, on this platform.
+export async function setQueueFilter(platform: Platform, filter: QueueFilter): Promise<void> {
+    filterRead = true;
+    setState({ queueFilter: filter, queue: { kind: 'loading' } });
+    await filterItem.getValue().then((all) => filterItem.setValue({ ...all, [platform]: filter })).catch(() => {});
+    await loadQueue(platform);
+}
+
+// The open work got or lost a category by hand: it joins the chosen part of the queue, or leaves it as a decided one
+// does ("next" stays the one after it).
+export function applyCategories(platform: Platform, externalId: string, categories: Category[]): void {
+    const { queueFilter: filter, save } = getState();
+    if (filter.kind === 'all' || save.kind !== 'saved' || save.status !== 'Queued') return;
+    const belongs = filter.kind === 'none' ? categories.length === 0 : categories.some((c) => c.id === filter.id);
+    applyChange({ kind: 'work', externalId, status: belongs ? 'Queued' : null, source: 'extension' }, platform);
 }
 
 // The queued work `step` places from the current one, skipping decided ones; wraps around.
@@ -158,7 +195,7 @@ function open(items: QueueItem[], done: string[]): QueueItem[] {
 async function saveCache(platform: Platform, items: QueueItem[], total: number): Promise<void> {
     try {
         const all = await queueCache.getValue();
-        await queueCache.setValue({ ...all, [platform]: { items, total } });
+        await queueCache.setValue({ ...all, [platform]: { items, total, filter: filterKey(getState().queueFilter) } });
     } catch (err) {
         console.warn('[art-doomscroll] queue: failed to save the cache', err);
     }

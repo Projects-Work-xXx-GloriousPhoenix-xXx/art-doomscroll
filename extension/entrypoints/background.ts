@@ -1,6 +1,6 @@
 import { apiFetch, getUser, signIn, signOut } from '@/utils/auth';
-import { onMessage, statsCacheItem, type LibraryStats } from '@/utils/messaging';
-import { QUEUE_CACHE_KEY } from '@/utils/queue';
+import { onMessage, statsCacheItem, type Category, type LibraryStats } from '@/utils/messaging';
+import { QUEUE_CACHE_KEY, QUEUE_FILTER_KEY } from '@/utils/queue';
 import { storage } from 'wxt/utils/storage';
 import { isSiteUrl } from '@/utils/site';
 import { ApiError } from '@/utils/errors';
@@ -19,6 +19,8 @@ export default defineBackground(() => {
         if (data.status) params.set('status', data.status);
         if (data.sort) params.set('sort', data.sort);
         if (data.pageSize) params.set('pageSize', String(data.pageSize));
+        if (data.categoryId) params.set('categoryId', data.categoryId);
+        if (data.uncategorized) params.set('uncategorized', 'true');
         const res = await apiFetch(`/works?${params}`);
         return res.json();
     });
@@ -36,6 +38,26 @@ export default defineBackground(() => {
         await apiFetch(`/works/${data.workId}`, { method: 'DELETE' });
     });
     
+    onMessage('listCategories', async ({ data }) => {
+        const res = await apiFetch(`/categories?${new URLSearchParams({ platform: data.platform, status: data.status })}`);
+        return res.json();
+    });
+
+    onMessage('suggestCategories', async ({ data }) => {
+        const res = await apiFetch(`/categories/suggest?${new URLSearchParams({ search: data.search })}`);
+        return res.json();
+    });
+
+    onMessage('changeCategory', async ({ data }) => {
+        const { workId, ...change } = data;
+        const res = await apiFetch('/works/categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workIds: [workId], ...change }),
+        });
+        return ((await res.json()) as { category: Category }).category;
+    });
+
     onMessage('lookupWork', async ({ data }) => {
         const params = new URLSearchParams({
             platform: data.platform,
@@ -171,11 +193,12 @@ export default defineBackground(() => {
         });
     });
 
-    // Any sign-out (popup, failed refresh): drop the cached queue, it belongs to the previous account. A sign-in:
+    // Any sign-out (popup, failed refresh): drop the cached queue and its category, they belong to the previous account. A sign-in:
     // the account's settings.
     storage.watch('local:session', (session, previous) => {
         if (!session) {
             storage.removeItem(QUEUE_CACHE_KEY);
+            storage.removeItem(QUEUE_FILTER_KEY);
             void statsCacheItem.removeValue();
         }
         else if (!previous) void syncSettings(true).catch(warnSync);

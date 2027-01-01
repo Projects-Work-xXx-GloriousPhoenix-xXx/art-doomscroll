@@ -4,10 +4,8 @@ What is planned, roughly in order. Done features are described in the other docs
 
 ## Categories
 
-The server part is done ([categories.md](categories.md)). Left:
+The server and the extension are done ([categories.md](categories.md)). Left:
 
-- **Extension:** the work's categories in the panel (× takes one off, + adds one), sending the tags of the page, and choosing
-  a category for the Later queue, so ‹ › go through it only.
 - **Site:** the Library's filter and grouping by category, and giving a category to many works at once.
 
 ## Platforms

@@ -37,13 +37,14 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
 
 ```text
 ┌──────────────────────────────────────────┐
-│ [ ‹ ]        3 left in queue      [ › ]  │   queue bar: "2 of 3" when this work is queued
+│ [ ‹ ]       3 left in queue ▾     [ › ]  │   queue bar: "2 of 3" when this work is queued, ▾ one category
 └──────────────────────────────────────────┘
 ┌──────────────────────────────────────────┐
 │ Night city                       ⧉ ⌨  —  │   ⌨ hover: hotkey list, — minimizes the panel
 │ by Artist B                              │
 │ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │   artist: Queued / Watching / Seen
 │ [ ⏱ Later ] [ ♥ Like ] [ ✕ Dislike ]  ⚠  │   work:   Queued / Liked / Disliked
+│ ( Frieren × ) ( Backgrounds × ) ( + Add )│   categories, once the work is in my library
 └──────────────────────────────────────────┘
                                          ⚠ error (hover for details); at work, the buttons pulse
 ```
@@ -247,6 +248,7 @@ Pixiv page                                          Extension
 | `utils/missing.ts` | The panel on pages the site does not show |
 | `utils/site-access.ts` | Sites Firefox keeps the extension off; Allow in the popup |
 | `utils/queue.ts` | Queue mode: `loadQueue`, `openQueued`, `queueNeighbour`, `queuePosition`, `watchQueue` |
+| `utils/categories.ts` | The open work's categories: `watchCategories`, `changeCategory`, sending the page's tags |
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
 | `components/panel/` | Panel UI: renders state, forwards clicks to `toggle*` actions |
@@ -519,6 +521,27 @@ CSRF token), and the artwork page shows every image at full size.
 - **Errors:** a failed request is repeated after 2, 5, 10 and 20 s (the server may be starting). Then the cached queue
   stays if there is one; without it the bar says "Queue didn’t load".
 - Only the first 100 queued works are loaded; `total` still counts all of them.
+- **One category** (`queueFilter` in the state, `setQueueFilter`): the bar's text opens a menu above it with Everything, my own
+  categories, characters, series and No category, each with its number of queued works on this platform (`listCategories`,
+  asked on every opening); a search field from 10 categories on. The queue is then loaded with `categoryId` or
+  `uncategorized`, the bar says "Frieren 2 of 5", and the arrows and `N` stay in that part.
+  - The choice is kept per platform in `local:queueFilter`, in this browser, and removed with the cache on sign-out. The cache
+    remembers the filter it was loaded with and is not used for another one.
+  - With nothing left in it the bar stays ("Frieren nothing left"), also on pages without a work: the way back to Everything.
+  - Taking the chosen category off the open work moves it out of this queue as deciding it would (`applyCategories`).
+
+### Categories
+
+The open work's categories ([categories.md](categories.md)) under its buttons, only for a work in my library
+(`components/panel/categories.ts`, `utils/categories.ts`):
+
+- **×** takes one off. **+ Add** opens a field: empty, it offers my own categories; typing asks `suggestCategories` and adds
+  "Create “…”" for a new one. Enter adds what is typed (an existing category of that name, or a new one of my own), ↑ / ↓ move,
+  Esc or a click elsewhere closes. More than 6 are behind "+N".
+- They come with `lookupWork`; after a save `watchCategories` looks them up.
+- **Tags:** every `WorkPayload` carries the page's tags (`tags`), so a save and an import send them. If the lookup says
+  `needsTags`, the page's are sent for a work already saved: `saveWork` without a status, which changes nothing else. The
+  server may need a few seconds for tags it has not seen, so with none found yet the lookup is repeated after 3 and 7 s.
 
 ### Bookmark sync
 
@@ -855,7 +878,10 @@ Defined in `utils/messaging.ts`, handled in `entrypoints/background.ts`. See [ap
 | `signOut` | `POST /auth/logout` |
 | `lookupWork` | `GET /works/lookup` |
 | `lookupLibrary` | `POST /library/lookup` |
-| `listWorks` | `GET /works` (`platform`, optional `status`, `sort`, `pageSize`) |
+| `listWorks` | `GET /works` (`platform`, optional `status`, `sort`, `pageSize`, `categoryId`, `uncategorized`) |
+| `listCategories` | `GET /categories` (`platform`, `status`) |
+| `suggestCategories` | `GET /categories/suggest` |
+| `changeCategory` | `POST /works/categories` for one work |
 | `saveWork` | `POST /works` (`status` optional) |
 | `updateWorkStatus` | `PATCH /works/{id}/status` |
 | `deleteWork` | `DELETE /works/{id}` |

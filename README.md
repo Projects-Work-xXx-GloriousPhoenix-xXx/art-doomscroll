@@ -6,7 +6,7 @@
 
 A browser extension adds a small panel to Pixiv, X, Danbooru, ArtStation and DeviantArt: like, dislike or save a work for later, follow an artist, all
 with one key. Everything goes into your own library, which you browse, search and filter on the
-[site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one.
+[site](https://art-doomscroll.onrender.com). Later, queue mode walks you through the works you saved, one by one, or one character at a time.
 
 [![Latest release](https://img.shields.io/github/package-json/v/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll?filename=extension%2Fpackage.json&label=extension&color=3b82f6)](https://github.com/Projects-Work-xXx-GloriousPhoenix-xXx/art-doomscroll/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)

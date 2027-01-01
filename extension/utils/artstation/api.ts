@@ -1,5 +1,5 @@
 import type { MediaType } from '../types';
-import { isoDate, type WorkPayload } from '../pixiv/api';
+import { isoDate, tagNames, type WorkPayload } from '../pixiv/api';
 
 // ArtStation (docs/artstation-dependencies.md): the JSON its own pages load, same-origin from the content script.
 // A work is a project (/artwork/<hash_id>), which may hold several pictures: the cover stands for it. The artist is
@@ -22,6 +22,7 @@ export interface ArtStationProject {
     published_at?: string | null;
     created_at?: string | null;
     assets?: { asset_type?: string }[];
+    tags?: string[] | null;
     user: ArtStationUser;
 }
 
@@ -61,6 +62,7 @@ export function projectToWork(project: ArtStationProject): WorkPayload {
         thumbnailUrl: thumbnailOf(project.cover_url),
         mediaType: mediaTypeOf(project),
         publishedAt: isoDate(project.published_at ?? project.created_at ?? undefined),
+        tags: tagNames(project.tags),
         artist: userToArtist(project.user),
     };
 }

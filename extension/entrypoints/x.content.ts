@@ -2,6 +2,7 @@ import { handleHotkey } from '@/utils/hotkeys';
 import { loadSettings } from '@/utils/settings';
 import type { WorkPayload } from '@/utils/pixiv/api';
 import { createPanel } from '@/components/panel/panel';
+import { categoriesFrom } from '@/utils/categories';
 import { storage } from 'wxt/utils/storage';
 import { isNotSignedIn } from '@/utils/errors';
 import { sendMessage, type LookupWorkResult } from '@/utils/messaging';
@@ -135,6 +136,7 @@ async function showWork(work: WorkPayload, isStale: () => boolean) {
         save: result.work
             ? { kind: 'saved', workId: result.work.workId, status: result.work.status }
             : { kind: 'idle' },
+        categories: categoriesFrom(result.work),
         artist: result.artist
             ? { kind: 'saved', artistId: result.artist.artistId, status: result.artist.status }
             : { kind: 'none' },

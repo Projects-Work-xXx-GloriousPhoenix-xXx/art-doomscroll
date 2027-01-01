@@ -65,6 +65,9 @@ export function postToWork(post: DanbooruPost): WorkPayload {
         mediaType: mediaTypeOf(post.file_ext),
         // When it was uploaded to Danbooru (always after the original: the original stays a merged work's main).
         publishedAt: isoDate(post.created_at),
+        // Only these two kinds can be categories.
+        tags: post.tag_string_character === undefined ? undefined
+            : [...tagsOf(post.tag_string_character), ...tagsOf(post.tag_string_copyright)],
         artist: artistOf(post),
     };
 }

@@ -3,6 +3,7 @@ import { loadSettings } from '@/utils/settings';
 import { fetchArtist, fetchWork, getArtworkId, getUserId, type WorkPayload } from "@/utils/pixiv/api";
 import { handleFacadeClick, syncBookmarks } from "@/utils/pixiv/facade";
 import { createPanel } from "@/components/panel/panel";
+import { categoriesFrom } from "@/utils/categories";
 import { observeRecommendations } from "@/utils/pixiv/cards";
 import { storage } from 'wxt/utils/storage';
 import { isNotSignedIn } from '@/utils/errors';
@@ -126,6 +127,7 @@ async function handleChangeLocation(url: string) {
         save: result.work
             ? { kind: 'saved', workId: result.work.workId, status: result.work.status }
             : { kind: 'idle' },
+        categories: categoriesFrom(result.work),
         artist: result.artist
             ? { kind: 'saved', artistId: result.artist.artistId, status: result.artist.status }
             : { kind: 'none' },

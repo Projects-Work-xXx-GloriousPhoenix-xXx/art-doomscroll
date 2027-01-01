@@ -24,8 +24,23 @@ export interface WorkPage {
     totalCount: number;
 }
 
+// What a work shows (docs/categories.md): a character or a series, found by the sites' tags, or the user's own.
+export interface Category {
+    id: string;
+    name: string;
+    kind: 'Own' | 'Character' | 'Series';
+}
+
+// GET /categories: of the queued works on a platform, with how many each has. uncategorized: works with none.
+export interface CategoryCounts {
+    total: number;
+    uncategorized: number;
+    categories: (Category & { works: number })[];
+}
+
 export interface LookupWorkResult {
-    work: { workId: string; status: WorkStatus } | null;
+    // needsTags: the server has not read this work's tags; the page's are sent (utils/categories.ts).
+    work: { workId: string; status: WorkStatus; categories?: Category[]; needsTags?: boolean } | null;
     artist: { artistId: string; status: ArtistStatus } | null;
 }
 
@@ -82,11 +97,16 @@ export interface ImportCounts { added: number; updated: number; unchanged: numbe
 export interface ImportResult { dryRun: boolean; works: ImportCounts; artists: ImportCounts }
 
 interface ProtocolMap {
-    listWorks(data: { platform: Platform; status?: WorkStatus; sort?: WorkSort; pageSize?: number }): WorkPage;
+    listWorks(data: { platform: Platform; status?: WorkStatus; sort?: WorkSort; pageSize?: number; categoryId?: string; uncategorized?: boolean }): WorkPage;
     saveWork(data: { work: WorkPayload; status?: WorkStatus }): SaveWorkResult;
     lookupWork(data: { platform: Platform, externalId: string; artistExternalId: string }): LookupWorkResult;
     updateWorkStatus(data: { workId: string, status: WorkStatus }): { newStatus: WorkStatus };
     deleteWork(data: { workId: string }): void;
+
+    listCategories(data: { platform: Platform; status: WorkStatus }): CategoryCounts;
+    suggestCategories(data: { search: string }): Category[];
+    // Adds a category to a work (by id, or by name: an existing one or a new one of my own), or takes it off.
+    changeCategory(data: { workId: string; categoryId?: string; name?: string; remove?: boolean }): Category;
 
     addArtist(data: { platform: Platform; artist: WorkPayload['artist']; status?: ArtistStatus }): AddArtistResult;
     updateArtistStatus(data: { artistId: string; status: ArtistStatus }): { newStatus: ArtistStatus };

@@ -1,5 +1,5 @@
 import type { MediaType } from '../types';
-import { isoDate, type WorkPayload } from '../pixiv/api';
+import { isoDate, tagNames, type WorkPayload } from '../pixiv/api';
 
 // DeviantArt (docs/deviantart-dependencies.md): no JSON a page can read without its CSRF token, but every page
 // carries its data in a script, `window.__INITIAL_STATE__ = JSON.parse("…")`, with the deviations and users it shows
@@ -38,6 +38,8 @@ export interface DeviantArtUser {
 
 export interface Entities {
     deviation?: Record<string, DeviantArtDeviation>;
+    // More of a deviation, only on its own page.
+    deviationExtended?: Record<string, { tags?: { name?: string }[] }>;
     user?: Record<string, DeviantArtUser>;
 }
 
@@ -70,7 +72,9 @@ export async function fetchWork(id: string, url: string): Promise<WorkPayload> {
     if (!deviation) throw new Error(`DeviantArt: no deviation ${id}`);
     const author = entities.user?.[String(deviation.author)];
     if (!author) throw new Error(`DeviantArt: no author for ${id}`);
-    return deviationToWork(deviation, author);
+    // An untagged one has no list there.
+    const extended = entities.deviationExtended?.[id];
+    return { ...deviationToWork(deviation, author), tags: extended && (tagNames(extended.tags?.map((t) => t.name)) ?? []) };
 }
 
 export function deviationToWork(deviation: DeviantArtDeviation, author: DeviantArtUser): WorkPayload {

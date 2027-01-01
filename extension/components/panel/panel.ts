@@ -6,11 +6,13 @@ import { onUndoChange, undoLast } from '@/utils/undo';
 import { undoMs, watchSettings } from '@/utils/settings';
 import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
-import { loadQueue, openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
+import { loadQueue, openQueued, queueNeighbour } from '@/utils/queue';
 import { storage } from 'wxt/utils/storage';
 import { artistWorksUrl } from '@/utils/site';
 import { sendMessage, type FoundWork, type LookAlike } from '@/utils/messaging';
 import { findOtherCopy, loadCopies, mergeWithOpen, splitCopy, type CopySource } from '@/utils/merge';
+import { createCategoryUi } from '@/components/panel/categories';
+import { watchCategories } from '@/utils/categories';
 import { answerNotSame, loadLookAlikes } from '@/utils/look-alikes';
 
 // The panel minimized to a small button (— in its corner): in this browser, on every page and site until opened again.
@@ -19,6 +21,7 @@ const minimizedItem = storage.defineItem<boolean>('local:panelMinimized', { fall
 // On a page without a work or an artist (home, search, tags) only the queue bar shows, while there is a queue;
 // hideQueueBar: pages where it would be in the way.
 export async function createPanel(ctx: ContentScriptContext, platform: Platform, hideQueueBar: () => boolean = () => false) {
+    const categories = createCategoryUi(platform);
     let minimized = await minimizedItem.getValue().catch(() => false);
     const ui = await createShadowRootUi(ctx, {
         name: 'art-doomscroll-panel',
@@ -30,10 +33,14 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
                 <div class="dock">
                 <div class="queue-bar">
                     <button class="queue-nav" data-step="-1" title="Previous in queue (Shift+N, or ← on a queued work)" aria-label="Previous in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                    <span class="queue-label"></span>
+                    <button class="queue-label" aria-expanded="false"></button>
                     <button class="queue-retry" title="Load the queue again" hidden>Retry</button>
                     <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <button class="minimize queue-minimize" title="Minimize (hotkeys keep working)" aria-label="Minimize the queue bar"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="queue-menu" hidden>
+                    <input class="queue-menu-search" type="text" placeholder="Find a category" aria-label="Find a category" hidden />
+                    <div class="queue-menu-list"></div>
                 </div>
                 <div class="undo-bar" hidden>
                     <span class="undo-text"></span>
@@ -62,6 +69,14 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
                         <button data-status="Liked" class="like" title="Like">♥ Like</button>
                         <button data-status="Disliked" class="dislike" title="Dislike">✕ Dislike</button>
                         <span class="row-status"></span>
+                    </div>
+                    <div class="cats" hidden>
+                        <div class="cats-list"></div>
+                        <div class="cats-add" hidden>
+                            <input class="cats-input" type="text" maxlength="60" placeholder="Character, series or your own" aria-label="Add a category" />
+                            <div class="cats-suggest"></div>
+                        </div>
+                        <div class="cats-error" hidden></div>
                     </div>
                     <div class="look-box" hidden>
                         <div class="look-head"></div>
@@ -92,6 +107,8 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
                 </div>
                 </div>
             `;
+
+            categories.mount(container);
 
             container.querySelector('.queue-bar')!.addEventListener('click', (e) => {
                 const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-step]');
@@ -178,6 +195,7 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
 
     function showMinimized(root: HTMLElement) {
         root.querySelector('.dock')!.classList.toggle('minimized', minimized);
+        if (minimized) categories.closeAll();
     }
 
     function setMinimized(value: boolean) {
@@ -391,8 +409,10 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
 
         const root = ui.uiContainer;
         root.querySelector('.dock')!.classList.toggle('queue-only', !target);
+        categories.render(s);
         if (!target) {
             renderQueueBar(root, s);
+            categories.renderLabel(s);
             return;
         }
         const name = target.artist.displayName ?? target.artist.externalId;
@@ -429,6 +449,7 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
             refreshLooks();
         }
         renderQueueBar(root, s);
+        categories.renderLabel(s);
 
         const current = s.save.kind === 'saved' || s.save.kind === 'saving' ? s.save.status : null;
         root.querySelectorAll<HTMLButtonElement>('button[data-status]').forEach((b) => {
@@ -456,10 +477,15 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
     function showsQueueAlone(s: PageState): boolean {
         if (s.signedOut || hideQueueBar()) return false;
         if (s.queue.kind === 'loading') return mounted;
-        return s.queue.kind === 'error' || (s.queue.kind === 'ready' && s.queue.total > 0);
+        return s.queue.kind === 'error' || (s.queue.kind === 'ready' && (s.queue.total > 0 || s.queueFilter.kind !== 'all'));
     }
 
     subscribe(render);
+    ctx.onInvalidated(watchCategories());
+    // A click on the page closes the category menus.
+    ctx.addEventListener(document, 'pointerdown', (e) => {
+        if (mounted && !e.composedPath().includes(ui.shadowHost)) categories.closeAll();
+    }, { capture: true });
 
     // The undo bar: shown while a change can be undone, with a line that runs down over undoMs().
     onUndoChange((entry) => {
@@ -477,11 +503,12 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
 
 function renderQueueBar(root: HTMLElement, s: PageState) {
     const bar = root.querySelector<HTMLElement>('.queue-bar')!;
-    const label = root.querySelector<HTMLElement>('.queue-label')!;
+    const label = root.querySelector<HTMLButtonElement>('.queue-label')!;
     const [prev, next] = root.querySelectorAll<HTMLButtonElement>('.queue-nav');
 
     bar.hidden = s.signedOut || s.queue.kind === 'idle';
     label.title = '';
+    label.disabled = s.queue.kind !== 'ready';
     root.querySelector<HTMLElement>('.queue-retry')!.hidden = s.queue.kind !== 'error';
 
     switch (s.queue.kind) {
@@ -492,18 +519,6 @@ function renderQueueBar(root: HTMLElement, s: PageState) {
             label.textContent = 'Queue didn’t load';
             label.title = 'The server did not answer. Your queue is safe.';
             break;
-        case 'ready': {
-            const { total } = s.queue;
-            const position = queuePosition(s);
-            if (total === 0) {
-                label.textContent = 'Queue is empty';
-            } else {
-                label.replaceChildren(
-                    ...(position !== null ? [strong(String(position)), ` of ${total}`] : [strong(String(total)), ' left in queue']),
-                );
-            }
-            break;
-        }
     }
 
     // Arrows only when there is a loaded, non-empty queue to move through: not while loading, on error or when empty.
@@ -512,12 +527,6 @@ function renderQueueBar(root: HTMLElement, s: PageState) {
     next!.hidden = !showArrows;
     prev!.disabled = queueNeighbour(s, -1) === null;
     next!.disabled = queueNeighbour(s, 1) === null;
-}
-
-function strong(text: string): HTMLElement {
-    const el = document.createElement('b');
-    el.textContent = text;
-    return el;
 }
 
 function missingNote(s: PageState, platform: string): string {
