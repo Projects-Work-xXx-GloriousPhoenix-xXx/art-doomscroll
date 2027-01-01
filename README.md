@@ -17,7 +17,7 @@ with one key. Everything goes into your own library, which you browse, search an
 ![TypeScript](https://img.shields.io/badge/TypeScript-WXT-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 
-**[How to use it →](docs/usage.md)**
+[![How to use it](https://img.shields.io/badge/How%20to%20use%20it%20%E2%86%92-3b82f6?style=for-the-badge)](docs/usage.md)
 
 </div>
 
