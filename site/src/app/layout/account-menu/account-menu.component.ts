@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { FitMiddleDirective } from '../../shared/fit-middle.directive';
 import { SUPPORT_URL } from '../../core/support';
 
@@ -10,7 +11,7 @@ import { SUPPORT_URL } from '../../core/support';
 // Shown only for a signed-in user (the shell renders it inside @if (auth.user())).
 @Component({
     selector: 'app-account-menu',
-    imports: [FitMiddleDirective, RouterLink],
+    imports: [IconComponent, FitMiddleDirective, RouterLink],
     host: {
         '(document:click)': 'onDocumentClick($event)',
         '(document:keydown.escape)': 'onEscape()',

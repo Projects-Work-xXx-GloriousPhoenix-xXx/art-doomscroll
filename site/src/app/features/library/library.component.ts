@@ -9,6 +9,7 @@ import { MergeDialogComponent } from '../../shared/merge-dialog/merge-dialog.com
 import { SourceIconsComponent } from '../../shared/source-icons/source-icons.component';
 import { workLinks } from '../../shared/source-icons/work-links';
 import { RouterLink } from '@angular/router';
+import { IconComponent, IconName } from '../../shared/icon/icon.component';
 import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
 import { CategoryChange, CategoryDialogComponent, withChange } from './category-dialog.component';
 import { CategoryMenuComponent } from './category-menu.component';
@@ -40,7 +41,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-library',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe, CategoryMenuComponent, CategoryDialogComponent],
+    imports: [IconComponent, DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe, CategoryMenuComponent, CategoryDialogComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -74,10 +75,10 @@ export default class LibraryComponent {
     }
 
     // Status buttons on a tile, in the extension's order and labels.
-    protected readonly actions: { status: WorkStatus; icon: string; label: string }[] = [
-        { status: 'Liked', icon: '♥', label: 'Like' },
-        { status: 'Queued', icon: '⏱', label: 'Later' },
-        { status: 'Disliked', icon: '✕', label: 'Dislike' },
+    protected readonly actions: { status: WorkStatus; icon: IconName; label: string }[] = [
+        { status: 'Liked', icon: 'heart', label: 'Like' },
+        { status: 'Queued', icon: 'clock', label: 'Later' },
+        { status: 'Disliked', icon: 'cross', label: 'Dislike' },
     ];
     protected readonly undoSeconds = UNDO_MS / 1000;
     protected readonly removals = new PendingRemovals(inject(DestroyRef));

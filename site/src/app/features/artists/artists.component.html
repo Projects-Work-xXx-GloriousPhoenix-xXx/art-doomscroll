@@ -124,7 +124,7 @@
                 </div>
             }
             @if (!selection.active() && duplicates.artists().has(artist.id)) {
-                <a class="duplicate-badge" routerLink="/duplicates" title="Looks like another artist in your library: answer on the Duplicates page">⧉ Duplicate?</a>
+                <a class="duplicate-badge" routerLink="/duplicates" title="Looks like another artist in your library: answer on the Duplicates page"><app-icon name="copies" /> Duplicate?</a>
             }
             @if (artist.note && editingNote() !== artist.id) {
                 <button type="button" class="note" [title]="artist.note + ' (click to edit)'" (click)="editNote(artist)">
@@ -162,7 +162,7 @@
 
             @if (artist.workCount > 0) {
                 <a class="works" routerLink="/library" [queryParams]="{ artist: artist.id }">
-                    {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} ›
+                    {{ artist.workCount }} {{ artist.workCount === 1 ? 'work' : 'works' }} <app-icon name="forward" />
                 </a>
             } @else {
                 <span class="works none">No works</span>
@@ -199,18 +199,18 @@
                                 [class.current]="!artist.conflict && artist.status === action.status"
                                 (click)="changeStatus(artist, action.status)"
                             >
-                                <span class="icon">{{ action.icon }}</span>{{ action.label }}
+                                <app-icon class="icon" [name]="action.icon" />{{ action.label }}
                                 @if (!artist.conflict && artist.status === action.status) {
-                                    <span class="check" aria-hidden="true">●</span>
+                                    <app-icon class="check" name="dot" />
                                 }
                             </button>
                         }
                         <hr />
                         <button type="button" role="menuitem" title="The same artist saved twice (another platform, another name)" (click)="startMerge(artist)">
-                            <span class="icon">⧉</span>{{ artist.sources.length > 1 ? 'Merged artists…' : 'Merge with…' }}
+                            <app-icon class="icon" name="copies" />{{ artist.sources.length > 1 ? 'Merged artists…' : 'Merge with…' }}
                         </button>
                         <button type="button" role="menuitem" (click)="editNote(artist)">
-                            <span class="icon">✎</span>{{ artist.note ? 'Edit note' : 'Add note' }}
+                            <app-icon class="icon" name="pencil" />{{ artist.note ? 'Edit note' : 'Add note' }}
                         </button>
                         <button
                             type="button"
@@ -219,7 +219,7 @@
                             title="Only from Artists: the works stay in the Library"
                             (click)="remove(artist)"
                         >
-                            <span class="icon">🗑</span>Remove from artists
+                            <app-icon class="icon" name="bin" />Remove from artists
                         </button>
                     </div>
                 }

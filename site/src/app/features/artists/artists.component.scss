@@ -152,7 +152,7 @@
     cursor: pointer;
 }
 .menu button:hover { background: #2a2a2a; }
-.menu .icon { width: 16px; text-align: center; }
+.menu .icon { justify-content: center; width: 16px; font-size: 14px; }
 .menu .current { color: #fff; font-weight: 500; }
 .menu .check { margin-left: auto; font-size: 8px; color: #3b82f6; }
 .menu .danger { color: #fca5a5; }

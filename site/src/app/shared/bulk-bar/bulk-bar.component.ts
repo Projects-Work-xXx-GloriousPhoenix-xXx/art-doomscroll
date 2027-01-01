@@ -1,8 +1,9 @@
 import { Component, input, output } from '@angular/core';
+import { IconComponent, IconName } from '../icon/icon.component';
 
 export interface BulkAction {
     status: string;
-    icon: string;
+    icon: IconName;
     label: string;
 }
 
@@ -10,6 +11,7 @@ export interface BulkAction {
 // the page's statuses, Remove, Select page and Done. The page does the work.
 @Component({
     selector: 'app-bulk-bar',
+    imports: [IconComponent],
     template: `
         <div class="bar" role="toolbar" aria-label="Bulk actions">
             <span class="count">{{ count() === 0 ? hint() : count() + ' selected' }}</span>
@@ -20,7 +22,7 @@ export interface BulkAction {
             <span class="spacer"></span>
             @for (action of actions(); track action.status) {
                 <button type="button" [attr.data-status]="action.status" [disabled]="count() === 0" [title]="action.label + ' the selected'" (click)="setStatus.emit(action.status)">
-                    <span class="icon" aria-hidden="true">{{ action.icon }}</span>{{ action.label }}
+                    <app-icon class="icon" [name]="action.icon" />{{ action.label }}
                 </button>
             }
             @if (withCategory()) {

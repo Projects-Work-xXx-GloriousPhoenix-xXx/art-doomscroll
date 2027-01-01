@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, ArtistStatus, PLATFORMS, Platform, Session, Stats, WORK_STATUSES, WorkStatus } from '../../core/api.models';
@@ -40,7 +41,7 @@ interface ImportResult {
 // place (clear) or the account's email (delete). Clear waits UNDO_SECONDS before it is sent, so it can be undone.
 @Component({
     selector: 'app-settings',
-    imports: [PlatformIconComponent, DatePipe, RouterLink],
+    imports: [IconComponent, PlatformIconComponent, DatePipe, RouterLink],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.scss',
     host: { '(window:beforeunload)': 'warnIfClearPending($event)' },

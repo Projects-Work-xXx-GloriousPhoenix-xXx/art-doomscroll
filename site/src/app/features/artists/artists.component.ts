@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router, RouterLink } from '@angular/router';
+import { IconComponent, IconName } from '../../shared/icon/icon.component';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, Artist, ArtistStatus, MergeResult, Page, Stats } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
@@ -36,7 +37,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-artists',
-    imports: [NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
+    imports: [IconComponent, NgTemplateOutlet, ProxiedImagePipe, FitMiddleDirective, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, RouterLink, MediaBadgeComponent, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -52,10 +53,10 @@ export default class ArtistsComponent {
     protected readonly duplicates = inject(DuplicateCount);
 
     // The row menu (⋯): statuses in the extension's labels, the note, removal.
-    protected readonly actions: { status: ArtistStatus; icon: string; label: string }[] = [
-        { status: 'Watching', icon: '★', label: 'Follow' },
-        { status: 'Queued', icon: '⏱', label: 'Later' },
-        { status: 'Seen', icon: '✓', label: 'Seen' },
+    protected readonly actions: { status: ArtistStatus; icon: IconName; label: string }[] = [
+        { status: 'Watching', icon: 'star', label: 'Follow' },
+        { status: 'Queued', icon: 'clock', label: 'Later' },
+        { status: 'Seen', icon: 'check', label: 'Seen' },
     ];
     protected readonly noteMax = NOTE_MAX;
     protected readonly undoSeconds = UNDO_MS / 1000;

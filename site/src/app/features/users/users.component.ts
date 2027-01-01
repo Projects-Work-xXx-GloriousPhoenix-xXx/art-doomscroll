@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { AdminApi, AdminUser } from '../../core/admin-api';
 import { Page } from '../../core/api.models';
 import { Role } from '../../core/auth.service';
@@ -9,7 +10,7 @@ import { Role } from '../../core/auth.service';
 // given here (there is one, named by the server's Admin:Email setting).
 @Component({
     selector: 'app-users',
-    imports: [DatePipe],
+    imports: [IconComponent, DatePipe],
     templateUrl: './users.component.html',
     styleUrl: './users.component.scss',
 })
