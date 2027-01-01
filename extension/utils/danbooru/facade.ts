@@ -1,3 +1,4 @@
+import { getSettings } from '@/utils/settings';
 import { getState } from '@/utils/state';
 import { setOpenWorkStatus } from '@/utils/toasts';
 
@@ -9,7 +10,7 @@ import { setOpenWorkStatus } from '@/utils/toasts';
 const ADD_FAVORITE_SELECTOR = '#add-fav-button, #add-to-favorites';
 
 export function handleFacadeClick(e: MouseEvent) {
-    if (!(e.target instanceof Element) || getState().signedOut) return;
+    if (!(e.target instanceof Element) || getState().signedOut || !getSettings().siteLikes) return;
     const add = e.target.closest(ADD_FAVORITE_SELECTOR);
     if (add && isOpenPost(add)) void setOpenWorkStatus('Liked');
 }
@@ -17,7 +18,7 @@ export function handleFacadeClick(e: MouseEvent) {
 // F (no modifiers, not typing): Danbooru's shortcut for Favorite, while the post is not a favorite yet.
 export function handleFacadeKey(e: KeyboardEvent) {
     if (e.code !== 'KeyF' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
-    if (getState().signedOut || isTyping(e)) return;
+    if (getState().signedOut || !getSettings().siteLikes || isTyping(e)) return;
     const add = document.querySelector<HTMLElement>('#add-to-favorites');
     if (add && add.style.display !== 'none' && isOpenPost(add)) void setOpenWorkStatus('Liked');
 }

@@ -1,3 +1,4 @@
+import { getSettings } from '@/utils/settings';
 import { currentArtist, getState } from '@/utils/state';
 import { setOpenArtistStatus, setOpenWorkStatus } from '@/utils/toasts';
 
@@ -15,10 +16,11 @@ export function handleFacadeClick(e: MouseEvent) {
     if (!(e.target instanceof Element) || getState().signedOut) return;
 
     if (e.target.closest(LIKE_SELECTOR)) {
-        if (getState().work) void setOpenWorkStatus('Liked');
+        if (getSettings().siteLikes && getState().work) void setOpenWorkStatus('Liked');
         return;
     }
 
+    if (!getSettings().siteFollows) return;
     const follow = e.target.closest<HTMLElement>(FOLLOW_SELECTOR);
     // "Follow this user" only: the same button unfollows once followed.
     if (follow && follow.title.startsWith('Follow') && currentArtist(getState())) {

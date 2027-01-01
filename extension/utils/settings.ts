@@ -2,7 +2,7 @@ import { storage } from 'wxt/utils/storage';
 import type { Platform, WorkSort } from '@/utils/types';
 
 // The extension's settings (the options page, entrypoints/options/): hotkeys, where they are off, the Later queue's
-// order and how long Undo is offered. Kept in this browser's extension storage; only what differs from the defaults
+// order, how long Undo is offered and which buttons are linked with the sites'. Kept in this browser's extension storage; only what differs from the defaults
 // is stored, so a new default reaches everyone who did not change it. Content scripts read them once and follow
 // changes (watchSettings), so a page picks up a change without a reload. Signed in, the background keeps them with
 // the account too (settings-sync.ts), so they follow it to another browser.
@@ -34,6 +34,12 @@ export interface Settings {
     // The Later queue: oldest first (the order works were queued) or newest first.
     queueOrder: WorkSort;
     undoSeconds: number;
+    // The sites' own buttons save to the library (each site's facade.ts): like, bookmark, favorite / follow, watch.
+    // Off: such a click is the site's only, with no toast either.
+    siteLikes: boolean;
+    siteFollows: boolean;
+    // The other way: Like in the extension also bookmarks the open work on Pixiv (syncBookmarks).
+    pixivBookmark: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -50,6 +56,9 @@ export const DEFAULT_SETTINGS: Settings = {
     hotkeysOff: [],
     queueOrder: 'Oldest',
     undoSeconds: 8,
+    siteLikes: true,
+    siteFollows: true,
+    pixivBookmark: true,
 };
 
 // What is stored (and sent to the account): only what differs from the defaults.
@@ -86,6 +95,9 @@ function resolve(stored: StoredSettings | null | undefined): Settings {
         queueOrder: s.queueOrder === 'Newest' ? 'Newest' : 'Oldest',
         undoSeconds: UNDO_CHOICES.includes(s.undoSeconds as (typeof UNDO_CHOICES)[number])
             ? s.undoSeconds! : DEFAULT_SETTINGS.undoSeconds,
+        siteLikes: s.siteLikes !== false,
+        siteFollows: s.siteFollows !== false,
+        pixivBookmark: s.pixivBookmark !== false,
     };
 }
 
@@ -130,6 +142,9 @@ export async function saveSettings(next: Settings): Promise<void> {
     if (next.hotkeysOff.length) stored.hotkeysOff = next.hotkeysOff;
     if (next.queueOrder !== DEFAULT_SETTINGS.queueOrder) stored.queueOrder = next.queueOrder;
     if (next.undoSeconds !== DEFAULT_SETTINGS.undoSeconds) stored.undoSeconds = next.undoSeconds;
+    for (const id of ['siteLikes', 'siteFollows', 'pixivBookmark'] as const) {
+        if (next[id] !== DEFAULT_SETTINGS[id]) stored[id] = next[id];
+    }
     current = next;
     await settingsDirtyItem.setValue(true);
     await settingsItem.setValue(stored);

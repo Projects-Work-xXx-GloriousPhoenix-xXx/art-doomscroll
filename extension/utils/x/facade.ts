@@ -6,6 +6,7 @@
 // Every action is confirmed with a toast, on the open work or artist too.
 import { lookupLibrary, queueArtist, queueWork } from '@/utils/actions';
 import type { WorkPayload } from '@/utils/pixiv/api';
+import { getSettings } from '@/utils/settings';
 import { currentArtist, getState } from '@/utils/state';
 import { postOf } from '@/utils/x/api';
 import { showToast } from '@/components/toast/toast';
@@ -31,43 +32,50 @@ let pendingUnfollow: { artist: WorkPayload['artist'] | null; at: number } | null
 export function handleFacadeClick(e: MouseEvent) {
     if (!(e.target instanceof Element)) return;
     if (getState().signedOut) return;
+    const { siteLikes, siteFollows } = getSettings();
+    if (siteLikes) onPostButton(e.target);
+    if (siteFollows) onFollowButton(e.target);
+}
 
-    const like = e.target.closest(LIKE_SELECTOR);
+function onPostButton(target: Element) {
+    const like = target.closest(LIKE_SELECTOR);
     if (like) {
         const post = postOf(like);
         if (post?.isWork) trackWork(post.work, 'like');
         return;
     }
 
-    const bookmark = e.target.closest(BOOKMARK_SELECTOR);
+    const bookmark = target.closest(BOOKMARK_SELECTOR);
     if (bookmark) {
         const post = postOf(bookmark);
         if (post?.isWork) trackWork(post.work, 'bookmark');
         return;
     }
 
-    const follow = e.target.closest(FOLLOW_SELECTOR);
-    if (follow) {
-        const userId = follow.getAttribute('data-testid')!.replace(/-follow$/, '');
-        if (/^\d+$/.test(userId)) trackFollow(userId, follow);
-        return;
-    }
-
-    const unlike = e.target.closest(UNLIKE_SELECTOR);
+    const unlike = target.closest(UNLIKE_SELECTOR);
     if (unlike) {
         const post = postOf(unlike);
         if (post?.isWork) trackUnlike(post.work);
         return;
     }
 
-    const unbookmark = e.target.closest(UNBOOKMARK_SELECTOR);
+    const unbookmark = target.closest(UNBOOKMARK_SELECTOR);
     if (unbookmark) {
         const post = postOf(unbookmark);
         if (post?.isWork) showToast(workUndoneToast(post.work, 'Bookmark removed on X'));
         return;
     }
+}
 
-    const unfollow = e.target.closest(UNFOLLOW_SELECTOR);
+function onFollowButton(target: Element) {
+    const follow = target.closest(FOLLOW_SELECTOR);
+    if (follow) {
+        const userId = follow.getAttribute('data-testid')!.replace(/-follow$/, '');
+        if (/^\d+$/.test(userId)) trackFollow(userId, follow);
+        return;
+    }
+
+    const unfollow = target.closest(UNFOLLOW_SELECTOR);
     if (unfollow) {
         const userId = unfollow.getAttribute('data-testid')!.replace(/-unfollow$/, '');
         if (!/^\d+$/.test(userId)) return;
@@ -77,7 +85,7 @@ export function handleFacadeClick(e: MouseEvent) {
         return;
     }
 
-    if (pendingUnfollow && e.target.closest(CONFIRM_SELECTOR)) {
+    if (pendingUnfollow && target.closest(CONFIRM_SELECTOR)) {
         const { artist, at } = pendingUnfollow;
         pendingUnfollow = null;
         if (Date.now() - at > CONFIRM_WAIT_MS) return;

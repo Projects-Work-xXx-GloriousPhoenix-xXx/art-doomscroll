@@ -551,7 +551,8 @@ The open work's categories ([categories.md](categories.md)) under its buttons, o
 
 ### Bookmark sync
 
-`Liked` set from our UI (panel, `L`) also bookmarks the work on Pixiv: `syncBookmarks` listens to library changes
+`Liked` set from our UI (panel, `L`) also bookmarks the work on Pixiv (unless turned off: Linked buttons in the
+[Settings](#settings)): `syncBookmarks` listens to library changes
 and clicks `BOOKMARK_SELECTOR` when the change is for the open work and its `source` is `'extension'`.
 
 - Changes that come from Pixiv itself (the facade) carry `source: 'site'` and are never clicked back: right after
@@ -563,7 +564,8 @@ and clicks `BOOKMARK_SELECTOR` when the change is for the open work and its `sou
 
 ## Facade
 
-Capture-phase click listener on `document`; Pixiv's own action still happens (no `preventDefault`).
+Capture-phase click listener on `document`; Pixiv's own action still happens (no `preventDefault`). On every site it can be
+turned off, likes and follows apart: Linked buttons in the [Settings](#settings).
 
 | Pixiv control | Selector | Our action |
 |---|---|---|
@@ -851,6 +853,11 @@ The options page (`entrypoints/options/`, opened in a tab by the popup's ⚙ or 
   previous in the queue). Click its button, press the new key: letters and digits, with or without Shift
   (`event.code`, any layout); Escape cancels; a key another action has is refused. **Reset hotkeys**. `Ctrl+Z` and
   the arrows stay fixed.
+- **Linked buttons** (all on by default, for every site at once):
+  - `siteLikes`: like, bookmark and favorite on a site save the work (and X's unlike moves it back to Later). Off: each
+    `facade.ts` ignores those clicks, with no toast either.
+  - `siteFollows`: the same for follow and watch, and the artist.
+  - `pixivBookmark`: **♥ Like** in the extension also bookmarks on Pixiv (`syncBookmarks`).
 - **Hotkeys off on** Pixiv / X / Danbooru / ArtStation / DeviantArt: there the site keeps its own keys (ArtStation's `L`,
   Danbooru's `Shift+F`); `Ctrl+Z` still undoes.
 - **Later queue:** oldest first (default) or newest first. Changing it drops the cached queue (`local:queueCache`);
