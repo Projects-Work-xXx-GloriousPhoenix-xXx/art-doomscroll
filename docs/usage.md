@@ -134,7 +134,8 @@ have no undo: it would not undo the bookmark or like on the site.
 
 ## Queue mode
 
-Everything saved as **⏱ Later** forms a queue, oldest first, one per site (Pixiv's on Pixiv, X's on X). When it is not empty, a bar above the panel shows it:
+Everything saved as **⏱ Later** forms a queue, oldest first, one per site (Pixiv's on Pixiv, X's on X). When it is not empty, a bar above the panel shows it, and on pages
+without a panel (home, search, tags) the bar is there by itself:
 
 ```text
 ┌──────────────────────────────────────────┐
@@ -304,7 +305,7 @@ DeviantArt.
 ## Questions
 
 **The panel does not appear.** Reload the Pixiv, X, Danbooru, ArtStation or DeviantArt tab once after installing or updating the extension. The panel
-is shown on artwork, post and profile pages only.
+is shown on artwork, post and profile pages; elsewhere there is only the queue bar, when something is queued.
 
 **A picture from X does not show on the site.** An ad blocker may hide some X video previews; allow the site in it.
 

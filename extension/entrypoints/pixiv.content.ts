@@ -22,7 +22,7 @@ export default defineContentScript({
         const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
         setState({ signedOut });
 
-        await createPanel(ctx);
+        await createPanel(ctx, 'Pixiv');
         observeRecommendations(ctx);
         handleChangeLocation(location.href);
         ctx.onInvalidated(watchQueue('Pixiv'));

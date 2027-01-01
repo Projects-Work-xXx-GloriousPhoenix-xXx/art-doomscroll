@@ -26,7 +26,8 @@ export default defineContentScript({
         const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
         setState({ signedOut });
 
-        await createPanel(ctx);
+        // In X's messages the corner is the Send button's.
+        await createPanel(ctx, 'X', () => /^\/(messages|i\/chat)(\/|$)/.test(location.pathname));
         observePosts(ctx);
         handleChangeLocation(location.href);
         ctx.onInvalidated(watchQueue('X'));
