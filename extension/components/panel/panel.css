@@ -48,6 +48,24 @@
 .queue-nav:hover:not(:disabled) { background: #353535; border-color: #555; color: #fff; }
 .queue-nav:disabled { opacity: 0.35; cursor: default; }
 
+.queue-retry {
+    padding: 4px 10px; border: 1px solid #444; border-radius: 6px;
+    background: #2a2a2a; color: #ddd; font: inherit; cursor: pointer;
+}
+.queue-retry:hover { background: #353535; }
+
+/* Minimized: only this button (and the undo bar, for changes made with the hotkeys). */
+.restore {
+    display: none; align-self: flex-end; align-items: center; justify-content: center;
+    width: 40px; height: 40px; padding: 0;
+    border: 1px solid #444; border-radius: 10px; background: #1f1f1f; cursor: pointer;
+}
+.restore:hover { background: #2a2a2a; border-color: #555; }
+.minimized .restore { display: inline-flex; }
+.minimized .panel, .minimized .queue-bar { display: none; }
+
+.missing-note { max-width: 260px; margin-top: 8px; color: #aaa; font-size: 12px; line-height: 1.4; }
+
 .undo-bar {
     position: relative;
     display: flex;
@@ -74,7 +92,7 @@
 .undo-timer { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #3b82f6; }
 @keyframes undo-countdown { from { width: 100%; } to { width: 0; } }
 
-.title  { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 44px; }
+.title  { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 66px; }
 .artist-line { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
 .artist { color: #aaa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-link { flex-shrink: 0; margin-left: auto; font-size: 12px; color: #7aa2f7; text-decoration: none; }
@@ -109,15 +127,16 @@
 .like.active    { background: #5f1e33; border-color: #ff4d6d; color: #fff; }
 .dislike.active { background: #3a3a3a; border-color: #888;    color: #fff; }
 
-.help { position: absolute; top: 8px; right: 10px; color: #777; cursor: default; }
-/* Report duplicate: next to the help mark, in the title's right padding. */
-.report {
-    position: absolute; top: 7px; right: 30px;
+.help { position: absolute; top: 8px; right: 32px; color: #777; cursor: default; }
+/* Minimize in the corner; Report duplicate left of the help mark: all in the title's right padding. */
+.minimize, .report {
+    position: absolute; top: 7px; right: 8px;
     display: inline-flex; align-items: center; justify-content: center;
     width: 20px; height: 20px; padding: 0;
     border: 0; border-radius: 4px; background: none; color: #777; cursor: pointer;
 }
-.report:hover, .report.active { color: #ddd; background: #2a2a2a; }
+.report { right: 52px; }
+.minimize:hover, .report:hover, .report.active { color: #ddd; background: #2a2a2a; }
 
 .merge-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid #333; max-width: 300px; font-size: 13px; }
 .merge-copies { margin-bottom: 10px; }
@@ -166,13 +185,15 @@
     position: absolute; top: 50%; right: -11px; transform: translateY(-50%);
     width: 10px; display: flex; align-items: center; justify-content: center; font-size: 10px;
 }
-.row-status.busy::after {
-    content: ''; width: 6px; height: 6px;
-    border: 2px solid #666; border-top-color: #ddd; border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
 .row-status.error::after { content: '⚠'; color: #f59e0b; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* At work: no spinner, the buttons themselves pulse. */
+.checking button:disabled,
+.saving button.active:disabled { animation: pulse 1.2s ease-in-out infinite alternate; }
+.saving button.active:disabled { --pulse-to: 1; }
+@keyframes pulse { from { opacity: 0.35; } to { opacity: var(--pulse-to, 0.6); } }
+@media (prefers-reduced-motion: reduce) {
+    .checking button:disabled, .saving button.active:disabled { animation: none; }
+}
 
 [hidden] { display: none !important; }
 

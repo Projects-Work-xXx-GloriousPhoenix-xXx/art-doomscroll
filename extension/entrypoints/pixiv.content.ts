@@ -10,6 +10,8 @@ import { sendMessage, type LookupWorkResult } from "@/utils/messaging";
 import { getState, setState } from "@/utils/state";
 import { lookupLibrary } from "@/utils/actions";
 import { loadQueue, watchQueue } from "@/utils/queue";
+import { showMissingWork, showMissingArtist } from "@/utils/missing";
+import { isSignedOut } from "@/utils/session";
 import { IMPORT_HASH, openPixivImport } from "@/components/pixiv-import/pixiv-import";
 
 export default defineContentScript({
@@ -17,8 +19,8 @@ export default defineContentScript({
     cssInjectionMode: 'ui',
     async main(ctx) {
         // The settings (hotkeys, queue order, Undo time) before anything uses them; the panel follows changes.
-        const [user] = await Promise.all([sendMessage('getUser').catch(() => undefined), loadSettings()]);
-        setState({ signedOut: user === null });
+        const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
+        setState({ signedOut });
 
         await createPanel(ctx);
         observeRecommendations(ctx);
@@ -87,8 +89,8 @@ async function handleChangeLocation(url: string) {
         work = await fetchWork(id);
     }
     catch {
-        if (getArtworkId(location.href) !== id) return;
-        setState({ work: null, profile: null });
+        const isStale = () => getArtworkId(location.href) !== id;
+        if (!isStale()) await showMissingWork('Pixiv', id, url, isStale);
         return;
     }
 
@@ -135,8 +137,8 @@ async function handleProfile(userId: string) {
     try {
         artist = await fetchArtist(userId);
     } catch {
-        if (getUserId(location.href) !== userId) return;
-        setState({ work: null, profile: null });
+        const isStale = () => getUserId(location.href) !== userId;
+        if (!isStale()) await showMissingArtist('Pixiv', userId, `https://www.pixiv.net/users/${userId}`, isStale);
         return;
     }
 

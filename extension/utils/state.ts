@@ -38,6 +38,8 @@ export interface PageState {
     profile: ArtistTarget | null;
     save: SaveState;
     artist: ArtistState;
+    // The site does not show the open work or artist (utils/missing.ts): only what my library has of it.
+    missing: boolean;
     signedOut: boolean;
     queue: QueueState;
 }
@@ -47,6 +49,7 @@ let state: PageState = {
     profile: null,
     save: { kind: 'idle' },
     artist: { kind: 'none' },
+    missing: false,
     signedOut: false,
     queue: { kind: 'idle' },
 };
@@ -63,7 +66,9 @@ export function getState(): PageState {
 }
 
 export function setState(patch: Partial<PageState>) {
-    state = { ...state, ...patch };
+    // Another work or artist is a page that opened, unless the patch says otherwise.
+    const missing = patch.missing ?? ('work' in patch || 'profile' in patch ? false : state.missing);
+    state = { ...state, ...patch, missing };
     listeners.forEach((listener) => listener(state));
 }
 

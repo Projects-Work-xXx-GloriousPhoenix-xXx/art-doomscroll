@@ -8,6 +8,8 @@ import { sendMessage, type LookupWorkResult } from '@/utils/messaging';
 import { getState, setState } from '@/utils/state';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
+import { showMissingWork } from '@/utils/missing';
+import { isSignedOut } from '@/utils/session';
 import { waitForPost, waitForProfile } from '@/utils/x/api';
 import { getProfileHandle, getStatusId } from '@/utils/x/urls';
 import { observePosts } from '@/utils/x/cards';
@@ -21,8 +23,8 @@ export default defineContentScript({
     cssInjectionMode: 'ui',
     async main(ctx) {
         // The settings (hotkeys, queue order, Undo time) before anything uses them; the panel follows changes.
-        const [user] = await Promise.all([sendMessage('getUser').catch(() => undefined), loadSettings()]);
-        setState({ signedOut: user === null });
+        const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
+        setState({ signedOut });
 
         await createPanel(ctx);
         observePosts(ctx);
@@ -91,7 +93,11 @@ async function handleChangeLocation(url: string) {
 
     if (statusId) {
         const post = await waitForPost(statusId, current.signal);
-        if (isStale() || !post) return;
+        if (isStale()) return;
+        if (!post) {
+            await showMissingWork('X', statusId, `https://x.com/i/status/${statusId}`, isStale);
+            return;
+        }
         if (post.isWork) await showWork(post.work, isStale);
         else await showArtist(post.work.artist, isStale);
         return;

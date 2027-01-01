@@ -59,6 +59,7 @@ export interface FoundWork {
     title: string | null;
     thumbnailUrl: string | null;
     status: WorkStatus;
+    artist?: { displayName: string };
     sources: { id: string; platform: Platform; url: string; status: WorkStatus }[];
 }
 

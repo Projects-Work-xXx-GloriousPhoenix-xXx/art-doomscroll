@@ -22,6 +22,8 @@ export async function setWorkStatus(status: WorkStatus, source: ChangeSource = '
     const { save } = getState();
     if (isBusy(save)) return;
     if (save.kind === 'saved' && save.status === status) return;
+    // A page the site does not show: only an entry that is in the library can change.
+    if (getState().missing && save.kind !== 'saved') return;
 
     const workId = save.kind === 'saved' ? save.workId : null;
     const before = save.kind === 'saved' ? save.status : null;
@@ -77,6 +79,7 @@ export async function setArtistStatus(status: ArtistStatus, source: ChangeSource
     const s = getState();
     if (isBusy(s.artist)) return;
     if (s.artist.kind === 'saved' && s.artist.status === status) return;
+    if (s.missing && s.artist.kind !== 'saved') return;
 
     const isStale = () => currentArtist(getState())?.artist.externalId !== externalId;
 
