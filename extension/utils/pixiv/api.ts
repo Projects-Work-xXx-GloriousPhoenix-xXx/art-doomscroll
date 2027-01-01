@@ -21,6 +21,7 @@ interface PixivIllust {
     illustType?: number;
     // When the work was posted, ISO 8601 with Japan's offset.
     createDate?: string;
+    tags?: { tags?: { tag?: string }[] };
 }
 
 export interface WorkPayload {
@@ -34,6 +35,9 @@ export interface WorkPayload {
     // When the work was posted on the platform (ISO 8601): the earliest copy of a merged work is its main
     // (docs/duplicates.md).
     publishedAt?: string;
+    // The site's own tags, as they are: the API finds the work's characters and series by them (docs/categories.md).
+    // Omitted: not known here. Empty: it has none.
+    tags?: string[];
     artist: {
         externalId: string;
         profileUrl: string;
@@ -73,8 +77,14 @@ export async function fetchWork(id: string): Promise<WorkPayload> {
         thumbnailUrl: illust.urls.small ?? illust.urls.thumb,
         mediaType: pixivMediaType(illust.illustType),
         publishedAt: isoDate(illust.createDate),
+        tags: tagNames(illust.tags?.tags?.map((t) => t.tag)),
         artist
     };
+}
+
+// Tags for the payload: only if the site gave a list.
+export function tagNames(tags: (string | undefined)[] | null | undefined): string[] | undefined {
+    return tags?.filter((t): t is string => typeof t === 'string' && t.length > 0);
 }
 
 // A date the API can read, or nothing.

@@ -1,4 +1,5 @@
 import type { WorkPayload } from '@/utils/pixiv/api';
+import type { Category } from '@/utils/messaging';
 import type { ArtistStatus, Platform, WorkStatus } from '@/utils/types';
 
 export type SaveState =
@@ -33,6 +34,9 @@ export type QueueState =
     | { kind: 'ready'; items: QueueItem[]; done: string[]; total: number }
     | { kind: 'error' };
 
+// The part of the queue to go through: all of it, one category, or the works without any.
+export type QueueFilter = { kind: 'all' } | { kind: 'none' } | { kind: 'category'; id: string; name: string };
+
 export interface PageState {
     work: WorkPayload | null;
     profile: ArtistTarget | null;
@@ -42,6 +46,9 @@ export interface PageState {
     missing: boolean;
     signedOut: boolean;
     queue: QueueState;
+    queueFilter: QueueFilter;
+    // The open work's, once it is in my library; null: not known yet.
+    categories: Category[] | null;
 }
 
 let state: PageState = {
@@ -52,6 +59,8 @@ let state: PageState = {
     missing: false,
     signedOut: false,
     queue: { kind: 'idle' },
+    queueFilter: { kind: 'all' },
+    categories: null,
 };
 
 const listeners = new Set<(s: PageState) => void>();
@@ -68,7 +77,10 @@ export function getState(): PageState {
 export function setState(patch: Partial<PageState>) {
     // Another work or artist is a page that opened, unless the patch says otherwise.
     const missing = patch.missing ?? ('work' in patch || 'profile' in patch ? false : state.missing);
-    state = { ...state, ...patch, missing };
+    // Another work, or this one is not in my library (any more).
+    const categories = patch.categories !== undefined ? patch.categories
+        : 'work' in patch || patch.save?.kind === 'idle' ? null : state.categories;
+    state = { ...state, ...patch, missing, categories };
     listeners.forEach((listener) => listener(state));
 }
 

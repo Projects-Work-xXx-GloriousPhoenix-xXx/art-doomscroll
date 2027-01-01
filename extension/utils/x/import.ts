@@ -151,6 +151,7 @@ export function buildXImportFile(liked: WorkPayload[], bookmarked: WorkPayload[]
         thumbnailUrl: w.thumbnailUrl,
         mediaType: w.mediaType,
         publishedAt: w.publishedAt,
+        tags: w.tags,
         status,
         addedAt: new Date(now - i).toISOString(),
         artist: profile(w.artist),

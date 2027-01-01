@@ -54,6 +54,7 @@ export function buildDanbooruImportFile(favorites: WorkPayload[], now = Date.now
         thumbnailUrl: w.thumbnailUrl,
         mediaType: w.mediaType,
         publishedAt: w.publishedAt,
+        tags: w.tags,
         status: 'Liked',
         addedAt: new Date(now - i).toISOString(),
         artist: w.artist,

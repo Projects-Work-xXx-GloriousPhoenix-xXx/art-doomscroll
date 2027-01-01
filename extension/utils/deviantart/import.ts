@@ -114,6 +114,7 @@ export function buildDeviantArtImportFile(liked: WorkPayload[], watched: WorkPay
         thumbnailUrl: w.thumbnailUrl,
         mediaType: w.mediaType,
         publishedAt: w.publishedAt,
+        tags: w.tags,
         status: 'Liked',
         addedAt: new Date(now - i).toISOString(),
         artist: w.artist,
