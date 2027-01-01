@@ -129,7 +129,7 @@ function render(view: View): void {
     }
 }
 
-// "Import": one button; a click opens the list of platforms under it (more will come). Each opens the platform with
+// "Import": one button; a click slides the platforms out from under it, a stack of cards (more will come). Each opens the platform with
 // the fragment its content script answers with the import dialog (pixiv-import.ts, x-import.ts, danbooru-import.ts,
 // artstation-import.ts, deviantart-import.ts). ArtStation's home page keeps the fragment only with its own query (it redirects / to it).
 const IMPORT_SOURCES = [
@@ -161,26 +161,61 @@ function supportLink(): HTMLElement {
     return link;
 }
 
+// Opens and closes the platforms: the cards, Sign out, the footer and the window's edge move together. By script and not
+// a CSS transition: Firefox fits the popup's window to the page at once when the DOM changes (here the style attribute,
+// every frame), but only every 100 ms when the height changes by itself, and then the window jumps.
+const SLIDE_MS = 300;
+let slideFrame = 0;
+
+function slide(list: HTMLElement, cards: HTMLElement, open: boolean): void {
+    cancelAnimationFrame(slideFrame);
+    list.style.visibility = 'visible';
+    // The first card is tucked under the button by the list's negative margin.
+    const tuck = -parseFloat(getComputedStyle(list).marginTop);
+    const from = list.offsetHeight - tuck;
+    const to = open ? cards.offsetHeight - tuck : 0;
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SLIDE_MS;
+    const start = performance.now();
+    const frame = (now: number) => {
+        const x = ms === 0 ? 1 : Math.min(Math.max((now - start) / ms, 0), 1);
+        const eased = x * x * (3 - 2 * x);
+        list.style.height = `${from + (to - from) * eased + tuck}px`;
+        if (x < 1) {
+            slideFrame = requestAnimationFrame(frame);
+            return;
+        }
+        if (!open) list.style.visibility = '';
+    };
+    frame(start);
+}
+
 function importRow(): HTMLElement {
     const box = document.createElement('div');
     box.className = 'import';
     const toggle = button('Import', () => {
-        list.hidden = !list.hidden;
-        toggle.setAttribute('aria-expanded', String(!list.hidden));
+        const open = list.inert;
+        list.inert = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        slide(list, cards, open);
     });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.title = 'Bring in what you saved on Pixiv, X, Danbooru, ArtStation or DeviantArt';
     const list = document.createElement('div');
     list.className = 'import-list';
-    list.hidden = true;
-    for (const source of IMPORT_SOURCES) {
+    list.inert = true;
+    const cards = document.createElement('div');
+    cards.className = 'import-cards';
+    list.append(cards);
+    for (const [i, source] of IMPORT_SOURCES.entries()) {
         const item = button(source.label, () => {
             void browser.tabs.create({ url: source.url });
             window.close();
         });
         item.title = source.title;
+        // Each card lies over the next one.
+        item.style.zIndex = String(IMPORT_SOURCES.length - i);
         item.prepend(platformIcon(source.platform));
-        list.append(item);
+        cards.append(item);
     }
     box.append(toggle, list);
     return box;

@@ -8,6 +8,10 @@
     --accent: #ff4d6d;
 }
 
+/* No scrollbars: while the window catches up with its content (Import opening) they would flash and take width. A popup
+   taller than the browser allows still scrolls. */
+html { scrollbar-width: none; }
+
 body {
     margin: 0;
     width: 290px;
@@ -104,7 +108,12 @@ button.google:hover:not(:disabled) { border-color: #e8e8e8; background: #e8e8e8;
 .counts b { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .counts span { color: #aaa; font-size: 12px; }
 
+/* Stays in sight if the window is a frame behind the page (Import opening). */
 footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--bg);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -116,12 +125,32 @@ footer {
 }
 .version { flex: none; font-variant-numeric: tabular-nums; }
 
-/* "Import" and the list of platforms it opens. */
-.import { display: flex; flex-direction: column; gap: 6px; }
-.import-list { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #333; border-radius: 8px; }
-.import-list button { justify-content: flex-start; gap: 8px; border: none; border-radius: 0; background: none; padding: 8px 12px; }
-.import-list button + button { border-top: 1px solid #2a2a2a; }
-.import-list button:hover:not(:disabled) { background: #2a2a2a; }
+/* "Import" and the platforms under it: a stack of cards, each tucked under the one above (--tuck), that slides out from
+   under the button (slide in main.ts sets the height). They hang from the list's bottom edge, which makes them slide and
+   not unroll. */
+.import { --tuck: 8px; }
+.import > button { position: relative; z-index: 1; width: 100%; }
+.import-list {
+    position: relative;
+    z-index: 0;
+    height: var(--tuck);
+    margin-top: calc(-1 * var(--tuck));
+    overflow: hidden;
+    visibility: hidden;
+}
+.import-cards { position: absolute; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; }
+.import-cards button {
+    position: relative;
+    flex: none;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: calc(8px + var(--tuck)) 12px 8px;
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+    background: #1a1a1a;
+}
+.import-cards button + button { margin-top: calc(-1 * var(--tuck)); }
+.import-cards button:focus-visible { outline-offset: -2px; }
 .platform {
     display: inline-flex; flex: none; align-items: center; justify-content: center;
     width: 18px; height: 18px; border-radius: 50%; background: #3a3a3a; color: #ddd;

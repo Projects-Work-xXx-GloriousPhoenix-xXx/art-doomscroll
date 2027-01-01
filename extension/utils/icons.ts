@@ -14,8 +14,6 @@ const ICONS = {
     undo: { d: 'M5.5 3l-3 3 3 3M2.5 6h7a3.7 3.7 0 0 1 0 7.5H6' },
     copies: { d: 'M3.5 2h5A1.5 1.5 0 0 1 10 3.5v5A1.5 1.5 0 0 1 8.5 10h-5A1.5 1.5 0 0 1 2 8.5v-5A1.5 1.5 0 0 1 3.5 2zM7.5 6h5A1.5 1.5 0 0 1 14 7.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 6 12.5v-5A1.5 1.5 0 0 1 7.5 6z' },
     keyboard: { d: 'M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM4.5 6.5h.01M6.8 6.5h.01M9.2 6.5h.01M11.5 6.5h.01M5 9.7h6' },
-    left: { d: 'M13 8H3M7 4L3 8l4 4' },
-    right: { d: 'M3 8h10M9 4l4 4-4 4' },
     down: { d: 'M4 6l4 4 4-4' },
     forward: { d: 'M6 3.5L10.5 8 6 12.5' },
 } satisfies Record<string, { d: string; fill?: boolean }>;
@@ -40,7 +38,7 @@ export function icon(name: IconName, size?: number): SVGSVGElement {
     path.setAttribute('fill', fill ? 'currentColor' : 'none');
     if (!fill) {
         path.setAttribute('stroke', 'currentColor');
-        path.setAttribute('stroke-width', '1.6');
+        path.setAttribute('stroke-width', '1.4');
         path.setAttribute('stroke-linecap', 'round');
         path.setAttribute('stroke-linejoin', 'round');
     }
@@ -49,34 +47,25 @@ export function icon(name: IconName, size?: number): SVGSVGElement {
 }
 
 // Labels are written with these characters ("♥ Like"), which is also how they read in a tooltip; on the page each is
-// drawn. The arrows carry meaning of their own, so a screen reader gets their names.
-const DRAWN: Record<string, { name: IconName; label?: string }> = {
-    '♥': { name: 'heart' },
-    '★': { name: 'star' },
-    '⏱': { name: 'clock' },
-    '✕': { name: 'cross' },
-    '✓': { name: 'check' },
-    '⚠': { name: 'warning' },
-    '⌨': { name: 'keyboard' },
-    '▾': { name: 'down' },
-    '›': { name: 'forward' },
-    '←': { name: 'left', label: 'Left arrow' },
-    '→': { name: 'right', label: 'Right arrow' },
+// drawn. Not ← and →: in "Shift+←" or "a like → Liked" they are part of the sentence, and the font's own arrow matches
+// its letters.
+const DRAWN: Record<string, IconName> = {
+    '♥': 'heart',
+    '★': 'star',
+    '⏱': 'clock',
+    '✕': 'cross',
+    '✓': 'check',
+    '⚠': 'warning',
+    '⌨': 'keyboard',
+    '›': 'forward',
 };
 const DRAWN_CHARS = new RegExp(`([${Object.keys(DRAWN).join('')}])`);
 
 // A label as nodes, its icon characters drawn.
 export function iconText(text: string): Node[] {
     return text.split(DRAWN_CHARS).filter((part) => part !== '').map((part) => {
-        const drawn = DRAWN[part];
-        if (!drawn) return document.createTextNode(part);
-        const svg = icon(drawn.name);
-        if (drawn.label) {
-            svg.removeAttribute('aria-hidden');
-            svg.setAttribute('role', 'img');
-            svg.setAttribute('aria-label', drawn.label);
-        }
-        return svg;
+        const name = DRAWN[part];
+        return name ? icon(name) : document.createTextNode(part);
     });
 }
 

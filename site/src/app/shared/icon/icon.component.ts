@@ -29,7 +29,7 @@ export type IconName = keyof typeof ICONS;
             @if (icon().fill) {
                 <path [attr.d]="icon().d" fill="currentColor" />
             } @else {
-                <path [attr.d]="icon().d" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path [attr.d]="icon().d" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
             }
         </svg>
     `,
