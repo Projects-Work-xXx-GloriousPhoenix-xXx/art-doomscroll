@@ -1,5 +1,6 @@
 ﻿using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Features.Categories;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,10 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
     public DbSet<DuplicateVote> DuplicateVotes => Set<DuplicateVote>();
     public DbSet<CatalogMerge> CatalogMerges => Set<CatalogMerge>();
     public DbSet<ImageMatch> ImageMatches => Set<ImageMatch>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<TagName> TagNames => Set<TagName>();
+    public DbSet<WorkCategory> WorkCategories => Set<WorkCategory>();
+    public DbSet<UserWorkCategory> UserWorkCategories => Set<UserWorkCategory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -94,6 +99,36 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
             m.HasOne<Work>().WithMany().HasForeignKey(x => x.BId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Artist>().HasIndex(x => x.CatalogGroupId);
+
+        b.Entity<Category>(c =>
+        {
+            c.Property(x => x.Name).HasMaxLength(Category.MaxNameLength);
+            c.Property(x => x.Key).HasMaxLength(256);
+            c.HasIndex(x => x.Key).IsUnique();
+            c.HasIndex(x => new { x.UserId, x.Name }).IsUnique().HasFilter("\"UserId\" IS NOT NULL");
+            c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<TagName>(t =>
+        {
+            t.HasKey(x => x.Name);
+            t.Property(x => x.Name).HasMaxLength(Features.Categories.TagNames.MaxLength);
+            t.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<WorkCategory>(c =>
+        {
+            c.HasKey(x => new { x.WorkId, x.CategoryId });
+            c.HasOne<Work>().WithMany().HasForeignKey(x => x.WorkId).OnDelete(DeleteBehavior.Cascade);
+            c.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<UserWorkCategory>(c =>
+        {
+            c.HasKey(x => new { x.UserId, x.WorkId, x.CategoryId });
+            // Goes with the library entry.
+            c.HasOne<UserWork>().WithMany().HasForeignKey(x => new { x.UserId, x.WorkId }).OnDelete(DeleteBehavior.Cascade);
+            c.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+        // The tag worker's queue: works whose tags are not read or not turned into categories yet.
+        b.Entity<Work>().HasIndex(x => new { x.Platform, x.CreatedAt }).HasFilter("\"CategorizedAt\" IS NULL").HasDatabaseName("IX_Works_NotCategorized");
         // Rows written by code that does not know the column (the deployed version while the migration is applied).
         b.Entity<User>().Property(x => x.Role).HasDefaultValueSql("'User'").HasSentinel(Role.User);
         // One admin (docs/duplicates.md, Roles).
@@ -120,6 +155,7 @@ public class AppDoomscrollDbContext(DbContextOptions<AppDoomscrollDbContext> opt
         configurationBuilder.Properties<ArtistStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<WorkStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<Role>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<CategoryKind>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<MediaType>().HaveConversion<string>().HaveMaxLength(32);
     }
 }

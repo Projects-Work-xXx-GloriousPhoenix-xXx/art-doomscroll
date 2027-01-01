@@ -35,7 +35,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 
 /works
 ├── POST   /works                                [done]     save work (profile + Work + UserWork, no UserArtist)
-├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?mediaType, ?artistId, ?search, ?sort),
+├── GET    /works                                [done]     my works (paging, ?status, ?platform, ?mediaType, ?artistId, ?categoryId, ?uncategorized, ?search, ?sort),
 │                                                           a merged work once, with sources (main first) and conflict;
 │                                                           unavailableSince: every copy's picture is gone from its site
 ├── GET    /works/find?url=                      [done]     my work by its Pixiv, X, Danbooru, ArtStation or DeviantArt link (Report duplicate); 400 not such a link,
@@ -54,8 +54,18 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 │                                                           409 if not merged
 ├── PATCH  /works/{id}/status                    [done]     change status (Queued / Liked / Disliked) of the whole merged work
 ├── DELETE /works/{id}                           [done]     remove work from my library (deletes UserWork); ?group=true: the whole merged work
+├── POST   /works/categories                     [done]     { workIds, categoryId or name, remove = false }: add a category to works or take it off,
+│                                                           each the whole merged work, at most 500 → { category { id, name, kind }, updated }
 └── GET    /works/lookup                         [done]     "is this work / its artist in my library?" (for the extension)
-           ?platform=&externalId=&artistExternalId=          artistExternalId optional; response { work, artist }, each may be null
+           ?platform=&externalId=&artistExternalId=          artistExternalId optional; response { work, artist }, each may be null;
+                                                            work { workId, status, categories, needsTags }
+
+/categories                                                 docs/categories.md
+├── GET    /categories                           [done]     my works' categories with counts (?status, ?platform, ?mediaType), most works first
+│                                                           → { total, uncategorized, categories [{ id, name, kind: Character|Series|Own, works }] }
+├── GET    /categories/suggest?search=           [done]     at most 10 whose name contains it, my own first → [{ id, name, kind }]
+├── PATCH  /categories/{id}                      [done]     rename my own { name }; 404 not mine, 409 the name is taken
+└── DELETE /categories/{id}                      [done]     delete my own; its works stay → 204
 
 /library
 └── POST   /library/lookup                       [done]     which of these works / artists are in my library (batch, for the extension)
@@ -70,7 +80,7 @@ The same host serves the site at the root (see [deployment.md](deployment.md)). 
 /me
 ├── GET    /me                                   [done]     current user: id, displayName, email, avatarUrl, createdAt, role
 ├── GET    /me/stats                             [done]     work and artist counts by status (every status present, 0 if none);
-│                                                           ?platform / ?mediaType: the work counts as GET /works shows them with that filter
+│                                                           ?platform / ?mediaType / ?categoryId / ?uncategorized: the work counts as GET /works shows them with that filter
 ├── GET    /me/stats/overview                    [done]     works added per local day by status, top 10 artists, platforms (?tzOffset)
 ├── GET    /me/export                            [done]     the whole library as a JSON attachment (account, works, artists)
 ├── POST   /me/import                            [done]     merge an export file into my library (?preferNewer, ?dryRun) → counts
@@ -150,6 +160,10 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   `&#39;` → `'`; twice, for text escaped twice on the way) and trim them; blank is `null` (`Shared/PlainText.cs`).
 - **Publish date.** `POST /works` takes `publishedAt` optionally (when the work was posted on the platform); it is
   kept once known and picks the main of a merged work.
+- **Categories.** `POST /works` takes `tags` optionally (the site's own tags, as they are); they give the work its
+  characters and series ([categories.md](categories.md), migration `AddCategories`). `GET /works` and `/works/similar`
+  return `categories [{ id, name, kind }]` on each work, my own first, then characters, series.
+  `needsTags` in `GET /works/lookup`: the server has no tags of this work yet, the extension should send them.
 - **Media type.** A work has `mediaType`: `Image` (default), `Animation` (Pixiv's ugoira, a GIF) or `Video`.
   `POST /works` takes it optionally (omitted: a new work is `Image`, an existing one keeps its type; given: it
   updates the shared work, so a work saved before the field existed gets its type when saved again). Returned by
@@ -176,7 +190,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - **Account data (Settings on the site).**
   - `GET /me/export`: `{ version: 1, exportedAt, user { displayName, email, createdAt }, works [...], artists [...] }` with
     `Content-Disposition: attachment; filename="art-doomscroll-<date>.json"`. A work has its platform, external id,
-    url, title, thumbnail, media type, status, added/updated dates and its artist profile (external id, url, handle, name,
+    url, title, thumbnail, media type, status, my changes to its categories (`categories [{ name, key, removed }]`), added/updated dates and its artist profile (external id, url, handle, name,
     avatar); an artist has its name, status, note, dates and profiles (with `avatarUrl`). Oldest first. `version` is the file format
     (`ExportLibrary.FormatVersion`): raise it on an incompatible change, import checks it.
   - `POST /me/import?preferNewer=false&dryRun=false`, body: an export file →
@@ -188,7 +202,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
       avatar gets the file's `avatarUrl` (optional: older files have none);
     - the extension's Import from Pixiv, X, Danbooru, ArtStation and DeviantArt send their own files in this format (see
       [extension.md](extension.md#import-from-pixiv)); a work may carry `publishedAt` (optional, Import from X
-      sends it): a new catalog work gets it, an existing one without a date too;
+      sends it): a new catalog work gets it, an existing one without a date too; `tags` are optional as well;
     - entries without the required fields (platform, external id, url; a work's artist id and url; at least one
       valid profile for an artist) are skipped and counted; repeated entries count once;
     - one transaction. `dryRun` runs the same import and rolls it back: the preview the site shows before
@@ -214,12 +228,14 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
 - `POST` returns `201 Created` for a new entry in the user's library, `200 OK` if it was already there.
 - List filters are optional and combined with AND; no filter means no restriction. `GET /works` and `/works/similar`
   take `platform` (`Pixiv`, `X`, `Danbooru`, `ArtStation`, `DeviantArt`) and `mediaType` (`Image`, `Animation`,
-  `Video`); a merged work matches when any of its sources does. `GET /me/stats?platform=&mediaType=` then counts the
+  `Video`); a merged work matches when any of its sources does. They also take `categoryId`, or `uncategorized=true`
+  (works without any category). `GET /me/stats?platform=&mediaType=` then counts the
   works per status the same way (a merged work once; the artist counts stay whole), for the Library's tabs.
 - `GET /works?sort=`: `Newest` (default) or `Oldest` by the date added to my library (the extension's queue mode uses
   `Oldest`, first in, first out); `Updated`, last status change first (`updatedAt`); `Artist`, by artist name (then
   artist id, so namesakes stay apart), newest first within an artist; `Platform`, by the work's platform (a merged
-  work: its main source's; stored as text, so ArtStation, Danbooru, DeviantArt, Pixiv, X), newest first within one.
+  work: its main source's; stored as text, so ArtStation, Danbooru, DeviantArt, Pixiv, X), newest first within one;
+  `Category`, by the work's first category (my own, characters, series; by name), works without one last.
   The site's Library grouping uses `Updated`, `Artist` and `Platform`. Values are case-sensitive; anything else returns `400`. Works carry `addedAt` and `updatedAt`.
   `?search=` is case-insensitive (works: title, artist name, handle; artists: name, any profile's handle or display name).
   It matches a substring literally (`%` and `_` are not wildcards) and may repeat: `?search=mi&search=み&search=ミ`
@@ -343,6 +359,8 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   library (docs/duplicates.md, step 3). Settings: `Hashes`.
 - **Unavailable works:** `PictureCheckWorker` (background) asks the image hosts about once a month whether the
   thumbnails are still there ([unavailable.md](unavailable.md)). Settings: `PictureChecks`.
+- **Categories:** `TagWorker` (background) reads the tags of saved works from Pixiv and Danbooru and turns tags into
+  categories ([categories.md](categories.md)). Settings: `Tags`.
 - **Votes:** `POST /me/merges/…` (by hand: reported), Same and Not same on `/me/duplicates`, split and undo also
   update my votes on catalog pairs (docs/duplicates.md, step 2); a pair reaching the thresholds (setting `Votes`) is
   merged in the catalog and in every library holding both, `MergeLog.CatalogMergeId` set. `POST /works` of a work

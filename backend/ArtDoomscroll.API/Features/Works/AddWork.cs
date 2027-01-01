@@ -2,6 +2,7 @@
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Features.Catalog;
+using ArtDoomscroll.API.Features.Categories;
 using ArtDoomscroll.API.Enums;
 using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Shared;
@@ -12,11 +13,11 @@ namespace ArtDoomscroll.API.Features.Works;
 public static class AddWork
 {
     public record Request(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl, WorkStatus? Status, ArtistData Artist,
-        MediaType? MediaType = null, DateTime? PublishedAt = null);
+        MediaType? MediaType = null, DateTime? PublishedAt = null, string?[]? Tags = null);
     public record ArtistData(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName, string? AvatarUrl);
     public record Response(Guid WorkId, Guid ArtistId, WorkStatus Status, bool IsNew, ArtistStatus? ArtistStatus);
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/works", Handle);
-    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct)
+    private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser, TagSignal tagSignal, CancellationToken ct)
     {
         var validationErrors = new Dictionary<string, string[]>();
         if (req.Platform is null)
@@ -92,6 +93,8 @@ public static class AddWork
             work.Url = req.Url!;
         }
 
+        WorkTags.Set(work, req.Tags);
+
         var userWork = await db.UserWorks.FirstOrDefaultAsync(uw => uw.UserId == currentUser.UserId && uw.WorkId == work.Id, ct);
         var isNew = userWork is null;
         if (isNew)
@@ -112,6 +115,7 @@ public static class AddWork
         }
 
         await db.SaveChangesAsync(ct);
+        await WorkTags.ApplyIfKnownAsync(db, work, tagSignal, ct);
 
         // A status for a saved work is the group's: the other sources of a merged work get it too.
         if (!isNew && req.Status is not null)

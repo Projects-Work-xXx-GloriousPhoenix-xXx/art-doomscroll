@@ -16,7 +16,11 @@ public static class ExportLibrary
     public record Response(int Version, DateTime ExportedAt, Account User, List<ExportedWork> Works, List<ExportedArtist> Artists);
     public record Account(string DisplayName, string Email, DateTime CreatedAt);
     public record ExportedWork(Platform Platform, string ExternalId, string Url, string? Title, string? ThumbnailUrl,
-        WorkStatus Status, DateTime AddedAt, DateTime UpdatedAt, WorkArtist Artist, MediaType MediaType);
+        WorkStatus Status, DateTime AddedAt, DateTime UpdatedAt, WorkArtist Artist, MediaType MediaType,
+        // My own changes only: what the tags give comes back by itself.
+        List<WorkCategory> Categories);
+    // Key: of a shared category (a character, a series); null for one of my own. Removed: I took it off.
+    public record WorkCategory(string Name, string? Key, bool Removed);
     public record WorkArtist(string ExternalId, string ProfileUrl, string? Handle, string? DisplayName, string? AvatarUrl);
     public record ExportedArtist(string DisplayName, ArtistStatus Status, string? Note, DateTime AddedAt,
         DateTime UpdatedAt, List<Profile> Profiles);
@@ -43,7 +47,11 @@ public static class ExportLibrary
                 uw.Status, uw.AddedAt, uw.UpdatedAt,
                 new WorkArtist(uw.Work.ArtistProfile.ExternalId, uw.Work.ArtistProfile.ProfileUrl,
                     uw.Work.ArtistProfile.Handle, uw.Work.ArtistProfile.DisplayName, uw.Work.ArtistProfile.AvatarUrl),
-                uw.Work.MediaType))
+                uw.Work.MediaType,
+                db.UserWorkCategories
+                    .Where(c => c.UserId == userId && c.WorkId == uw.WorkId)
+                    .Join(db.Categories, c => c.CategoryId, c => c.Id, (x, c) => new WorkCategory(c.Name, c.Key, x.Removed))
+                    .ToList()))
             .ToListAsync(ct);
 
         var artists = await db.UserArtists
