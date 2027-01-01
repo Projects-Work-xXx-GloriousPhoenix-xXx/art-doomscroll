@@ -17,7 +17,7 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224010711_UnavailableWorks";
+    public override string LastMigrationId => "20270101193833_AddCategories";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -140,6 +140,41 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ById");
 
                 b.ToTable("CatalogMerges");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.Category", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Key")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"UserId\" IS NOT NULL");
+
+                b.ToTable("Categories");
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicatePair", b =>
@@ -391,6 +426,25 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RefreshTokens");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.TagName", b =>
+            {
+                b.Property<string>("Name")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid?>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CheckedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Name");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("TagNames");
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.User", b =>
             {
                 b.Property<Guid>("Id")
@@ -542,6 +596,27 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserWorks");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.UserWorkCategory", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("WorkId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("Removed")
+                    .HasColumnType("boolean");
+
+                b.HasKey("UserId", "WorkId", "CategoryId");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("UserWorkCategories");
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.Work", b =>
             {
                 b.Property<Guid>("Id")
@@ -553,6 +628,9 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid?>("CatalogGroupId")
                     .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CategorizedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
@@ -594,6 +672,12 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("PublishedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.PrimitiveCollection<string[]>("Tags")
+                    .HasColumnType("text[]");
+
+                b.Property<DateTime?>("TagsCheckAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("ThumbnailUrl")
                     .HasColumnType("text");
 
@@ -620,10 +704,29 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PictureCheckAt");
 
+                b.HasIndex("Platform", "CreatedAt")
+                    .HasDatabaseName("IX_Works_NotCategorized")
+                    .HasFilter("\"CategorizedAt\" IS NULL");
+
                 b.HasIndex("Platform", "ExternalId")
                     .IsUnique();
 
                 b.ToTable("Works");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.WorkCategory", b =>
+            {
+                b.Property<Guid>("WorkId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("WorkId", "CategoryId");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("WorkCategories");
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.ArtistProfile", b =>
@@ -643,6 +746,14 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ById")
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.Category", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.DuplicatePair", b =>
@@ -714,6 +825,14 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.TagName", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.UserArtist", b =>
             {
                 b.HasOne("ArtDoomscroll.API.Entities.Artist", "Artist")
@@ -763,6 +882,21 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Work");
             });
 
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.UserWorkCategory", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ArtDoomscroll.API.Entities.UserWork", null)
+                    .WithMany()
+                    .HasForeignKey("UserId", "WorkId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("ArtDoomscroll.API.Entities.Work", b =>
             {
                 b.HasOne("ArtDoomscroll.API.Entities.ArtistProfile", "ArtistProfile")
@@ -772,6 +906,21 @@ partial class AppDoomscrollDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("ArtistProfile");
+            });
+
+        modelBuilder.Entity("ArtDoomscroll.API.Entities.WorkCategory", b =>
+            {
+                b.HasOne("ArtDoomscroll.API.Entities.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ArtDoomscroll.API.Entities.Work", null)
+                    .WithMany()
+                    .HasForeignKey("WorkId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ArtDoomscroll.API.Entities.Artist", b =>

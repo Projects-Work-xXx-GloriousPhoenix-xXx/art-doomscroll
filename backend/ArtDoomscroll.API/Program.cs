@@ -7,6 +7,7 @@ using ArtDoomscroll.API.Features.Library;
 using ArtDoomscroll.API.Features.Me;
 using ArtDoomscroll.API.Features.Admin;
 using ArtDoomscroll.API.Features.Catalog;
+using ArtDoomscroll.API.Features.Categories;
 using ArtDoomscroll.API.Features.Duplicates;
 using ArtDoomscroll.API.Features.Merges;
 using ArtDoomscroll.API.Features.Moderation;
@@ -106,6 +107,16 @@ builder.Services.AddOptions<PictureCheckOptions>()
     .Bind(builder.Configuration.GetSection(PictureCheckOptions.SectionName));
 builder.Services.AddHostedService<PictureCheckWorker>();
 
+builder.Services.AddHttpClient(TagWorker.ClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("art-doomscroll/1.0");
+});
+builder.Services.AddOptions<TagOptions>()
+    .Bind(builder.Configuration.GetSection(TagOptions.SectionName));
+builder.Services.AddSingleton<TagSignal>();
+builder.Services.AddHostedService<TagWorker>();
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddSingleton<HandoffCodes>();
@@ -180,6 +191,11 @@ UpdateWorkStatuses.Map(api);
 DeleteWorks.Map(api);
 FindWork.Map(api);
 LookAlikes.Map(api);
+
+ListCategories.Map(api);
+SuggestCategories.Map(api);
+ChangeWorkCategories.Map(api);
+OwnCategory.Map(api);
 
 MergeWorks.Map(api);
 MergeArtists.Map(api);

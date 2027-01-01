@@ -2,6 +2,7 @@
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Features.Categories;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,7 +27,9 @@ public static class ListWorks
         List<WorkSourceDto> Sources,
         bool Conflict,
         // Its picture is gone from the site, and so is every other copy's (docs/unavailable.md); null while one is there.
-        DateTime? UnavailableSince);
+        DateTime? UnavailableSince,
+        // Its categories (docs/categories.md), filled by WithCategoriesAsync; null where a list does not need them.
+        List<LibraryCategories.CategoryDto>? Categories);
 
     public record WorkSourceDto(
         Guid Id,
@@ -55,7 +58,9 @@ public static class ListWorks
         Guid? ArtistId = null,
         string[]? Search = null,
         WorkSort Sort = WorkSort.Newest,
-        MediaType? MediaType = null);
+        MediaType? MediaType = null,
+        Guid? CategoryId = null,
+        bool Uncategorized = false);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/works", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q,
@@ -64,7 +69,7 @@ public static class ListWorks
         var page = Math.Max(q.Page, 1);
         var pageSize = Math.Clamp(q.PageSize, 1, 100);
 
-        var matching = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId, q.MediaType);
+        var matching = Filter(db, currentUser.UserId, q.Status, q.Platform, q.ArtistId, q.MediaType, q.CategoryId, q.Uncategorized);
         matching = WhereSearch(matching, SqlLike.ContainsPatterns(q.Search));
         var query = Groups(db, currentUser.UserId, matching);
 
@@ -85,13 +90,50 @@ public static class ListWorks
             _ => query.OrderByDescending(uw => uw.AddedAt),
         };
 
-        var items = await Project(ordered
-                .ThenBy(uw => uw.WorkId)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize), db, currentUser.UserId)
-            .ToListAsync(ct);
+        List<WorkDto> items;
+        if (q.Sort == WorkSort.Category)
+        {
+            // The page's ids first: EF cannot load a work's copies together with this order.
+            var ids = await IdsByCategory(query, db, currentUser.UserId).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+            var byId = (await Project(query.Where(uw => ids.Contains(uw.WorkId)), db, currentUser.UserId).ToListAsync(ct)).ToDictionary(w => w.Id);
+            items = ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+        }
+        else
+        {
+            items = await Project(ordered
+                    .ThenBy(uw => uw.WorkId)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize), db, currentUser.UserId)
+                .ToListAsync(ct);
+        }
 
-        return Results.Ok(new Page<WorkDto>(page, pageSize, totalCount, items));
+        return Results.Ok(new Page<WorkDto>(page, pageSize, totalCount, await WithCategoriesAsync(items, db, currentUser.UserId, ct)));
+    }
+
+    // A work with several categories stands under its first (as LibraryCategories.Ordered); without any, at the end.
+    private static IQueryable<Guid> IdsByCategory(IQueryable<UserWork> query, AppDoomscrollDbContext db, Guid userId)
+    {
+        var firsts = LibraryCategories.Entries(db, userId)
+            .Join(db.Categories, e => e.CategoryId, c => c.Id, (e, c) => new
+            {
+                e.Key,
+                Place = (c.Kind == CategoryKind.Own ? "0" : c.Kind == CategoryKind.Character ? "1" : "2") + c.Name.ToLower(),
+            })
+            .GroupBy(x => x.Key)
+            .Select(g => new { g.Key, Place = g.Min(x => x.Place) });
+        return query
+            .LeftJoin(firsts, uw => uw.WorkId, f => f.Key, (uw, f) => new { Entry = uw, Place = f!.Place ?? "3" })
+            .OrderBy(x => x.Place)
+            .ThenByDescending(x => x.Entry.AddedAt)
+            .ThenBy(x => x.Entry.WorkId)
+            .Select(x => x.Entry.WorkId);
+    }
+
+    internal static async Task<List<WorkDto>> WithCategoriesAsync(List<WorkDto> works, AppDoomscrollDbContext db,
+        Guid userId, CancellationToken ct)
+    {
+        var categories = await LibraryCategories.OfAsync(db, userId, works.Select(w => w.Id).ToList(), ct);
+        return works.Select(w => w with { Categories = categories[w.Id].ToList() }).ToList();
     }
 
     // The building blocks below are shared with SimilarWorks, so both lists filter and look the same.
@@ -106,9 +148,10 @@ public static class ListWorks
             .Where(m => m.UserId == userId && (m.GroupId == null || m.GroupId == m.WorkId) && keys.Contains(m.WorkId));
     }
 
-    // My works, narrowed by the tab (status), platform and artist filters.
+    // My works, narrowed by the tab (status), platform, artist, media and category filters.
     internal static IQueryable<UserWork> Filter(AppDoomscrollDbContext db, Guid userId,
-        WorkStatus? status, Platform? platform, Guid? artistId, MediaType? mediaType = null)
+        WorkStatus? status, Platform? platform, Guid? artistId, MediaType? mediaType = null,
+        Guid? categoryId = null, bool uncategorized = false)
     {
         var query = db.UserWorks
             .AsNoTracking()
@@ -127,6 +170,17 @@ public static class ListWorks
         if (mediaType is not null)
         {
             query = query.Where(uw => uw.Work.MediaType == mediaType);
+        }
+
+        if (categoryId is not null)
+        {
+            var keys = LibraryCategories.Entries(db, userId).Where(e => e.CategoryId == categoryId).Select(e => e.Key);
+            query = query.Where(uw => keys.Contains(uw.GroupId ?? uw.WorkId));
+        }
+        else if (uncategorized)
+        {
+            var keys = LibraryCategories.Entries(db, userId).Select(e => e.Key);
+            query = query.Where(uw => !keys.Contains(uw.GroupId ?? uw.WorkId));
         }
 
         if (artistId is not null)
@@ -201,5 +255,6 @@ public static class ListWorks
                 .Count() > 1,
             UnavailableSince: !uw.Work.PictureUnavailable || db.UserWorks
                 .Any(s => s.UserId == userId && (s.GroupId ?? s.WorkId) == uw.WorkId && !s.Work.PictureUnavailable)
-                ? null : uw.Work.PictureMissingSince));
+                ? null : uw.Work.PictureMissingSince,
+            Categories: null));
 }

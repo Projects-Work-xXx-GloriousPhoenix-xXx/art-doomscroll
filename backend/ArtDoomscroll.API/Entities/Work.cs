@@ -30,4 +30,9 @@ public class Work : BaseEntity
     public DateTime? PictureCheckAt { get; set; }
     public DateTime? PictureMissingSince { get; set; }
     public bool PictureUnavailable { get; set; }
+    // The site's tags, normalized (docs/categories.md): null until the extension sent them or TagWorker read them.
+    // TagsCheckAt: when to read next (null: now). CategorizedAt null: the tags are still to be turned into categories.
+    public string[]? Tags { get; set; }
+    public DateTime? TagsCheckAt { get; set; }
+    public DateTime? CategorizedAt { get; set; }
 }

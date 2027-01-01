@@ -2,6 +2,7 @@ using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Entities;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Features.Categories;
 using ArtDoomscroll.API.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,10 @@ public static class ImportLibrary
     public record FileWork(Platform? Platform, string? ExternalId, string? Url, string? Title, string? ThumbnailUrl,
         WorkStatus? Status, DateTime? AddedAt, DateTime? UpdatedAt, FileWorkArtist? Artist,
         MediaType? MediaType = null, // optional: files from before it was exported have none (Image)
-        DateTime? PublishedAt = null); // optional: when the work was posted (Import from X sends it)
+        DateTime? PublishedAt = null, // optional: when the work was posted (Import from X sends it)
+        string?[]? Tags = null, // optional: the site's tags (the extension's imports)
+        List<FileCategory?>? Categories = null); // optional: my changes to its categories
+    public record FileCategory(string? Name, string? Key, bool Removed = false);
     // AvatarUrl: optional, files from before it was exported have none.
     public record FileWorkArtist(string? ExternalId, string? ProfileUrl, string? Handle, string? DisplayName,
         string? AvatarUrl = null);
@@ -37,7 +41,7 @@ public static class ImportLibrary
     public static void Map(IEndpointRouteBuilder app) => app.MapPost("/me/import", Handle);
 
     private static async Task<IResult> Handle(Request req, AppDoomscrollDbContext db, ICurrentUser currentUser,
-        TimeProvider time, CancellationToken ct, bool preferNewer = false, bool dryRun = false)
+        TimeProvider time, TagSignal tagSignal, CancellationToken ct, bool preferNewer = false, bool dryRun = false)
     {
         // Files exported before the version field existed have none but are version 1; they must still list
         // works or artists, so an arbitrary JSON object is not taken for an empty export.
@@ -197,6 +201,7 @@ public static class ImportLibrary
                 catalog[(platform, work.ExternalId)] = work;
             }
             else work.PublishedAt ??= fileWork.PublishedAt;
+            WorkTags.Set(work, fileWork.Tags);
 
             if (userWorks.TryGetValue(work.Id, out var userWork))
             {
@@ -220,11 +225,50 @@ public static class ImportLibrary
             workCounts.Added++;
         }
 
+        await AddCategoriesAsync(db, userId, works, catalog, ct);
+
         // A dry run saves too, inside the transaction, and then rolls back (the transaction is disposed without a
         // commit): the preview goes through the same database checks as the real import.
         await db.SaveChangesAsync(ct);
-        if (!dryRun) await transaction.CommitAsync(ct);
+        if (!dryRun)
+        {
+            await transaction.CommitAsync(ct);
+            tagSignal.Set();
+        }
         return Results.Ok(new Response(dryRun, workCounts.ToCounts(), artistCounts.ToCounts()));
+    }
+
+    // The file's own changes to categories (added, taken off), for works that have no change of mine for them yet.
+    private static async Task AddCategoriesAsync(AppDoomscrollDbContext db, Guid userId, List<FileWork> works,
+        Dictionary<(Platform, string), Work> catalog, CancellationToken ct)
+    {
+        var wanted = works
+            .SelectMany(w => (w.Categories ?? []).Select(c => (catalog[(w.Platform!.Value, w.ExternalId!)].Id, c?.Key,
+                Name: ChangeWorkCategories.CleanName(c?.Name), Removed: c?.Removed ?? false)))
+            .Where(x => x.Name is { Length: <= Category.MaxNameLength })
+            .ToList();
+        if (wanted.Count == 0) return;
+
+        var categories = new Dictionary<(string?, string, bool), Guid?>();
+        foreach (var (key, name, removed) in wanted.Select(x => (x.Key, x.Name!, x.Removed)).Distinct())
+        {
+            var shared = key is null ? null : await db.Categories.Where(c => c.Key == key).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct);
+            if (shared is not null || removed)
+            {
+                categories[(key, name, removed)] = shared;
+                continue;
+            }
+            // A shared one this catalog does not know yet becomes one of mine with the same name.
+            var own = name.Length > ChangeWorkCategories.MaxNameLength ? name[..ChangeWorkCategories.MaxNameLength].TrimEnd() : name;
+            categories[(key, name, removed)] = (await ChangeWorkCategories.FindOrCreateAsync(db, userId, own, ct)).Id;
+        }
+        var changed = (await db.UserWorkCategories.Where(c => c.UserId == userId).Select(c => new { c.WorkId, c.CategoryId }).ToListAsync(ct))
+            .Select(c => (c.WorkId, c.CategoryId)).ToHashSet();
+        foreach (var (workId, key, name, removed) in wanted)
+        {
+            if (categories[(key, name!, removed)] is { } categoryId && changed.Add((workId, categoryId)))
+                db.UserWorkCategories.Add(new UserWorkCategory { UserId = userId, WorkId = workId, CategoryId = categoryId, Removed = removed });
+        }
     }
 
     private static List<FileProfile?> ValidProfiles(List<FileProfile?>? profiles) =>

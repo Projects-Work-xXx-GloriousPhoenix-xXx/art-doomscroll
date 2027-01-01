@@ -21,7 +21,9 @@ public static class SimilarWorks
         Platform? Platform = null,
         Guid? ArtistId = null,
         int Limit = DefaultLimit,
-        MediaType? MediaType = null);
+        MediaType? MediaType = null,
+        Guid? CategoryId = null,
+        bool Uncategorized = false);
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/works/similar", Handle);
     private static async Task<IResult> Handle([AsParameters] Query q,
@@ -35,7 +37,7 @@ public static class SimilarWorks
         }
 
         var userId = currentUser.UserId;
-        var filtered = Filter(db, userId, q.Status, q.Platform, q.ArtistId, q.MediaType);
+        var filtered = Filter(db, userId, q.Status, q.Platform, q.ArtistId, q.MediaType, q.CategoryId, q.Uncategorized);
         // Groups GET /works already found (by any source) are not "similar".
         var exact = WhereSearch(filtered, SqlLike.ContainsPatterns(q.Search)).Select(uw => uw.GroupId ?? uw.WorkId);
 
@@ -62,6 +64,6 @@ public static class SimilarWorks
         var keys = (await scored.ToListAsync(ct)).Distinct().Take(Math.Clamp(q.Limit, 1, MaxLimit)).ToList();
         var groups = db.UserWorks.AsNoTracking().Where(m => m.UserId == userId && keys.Contains(m.WorkId));
         var byKey = (await Project(groups, db, userId).ToListAsync(ct)).ToDictionary(w => w.Id);
-        return Results.Ok(keys.Where(byKey.ContainsKey).Select(k => byKey[k]).ToList());
+        return Results.Ok(await WithCategoriesAsync(keys.Where(byKey.ContainsKey).Select(k => byKey[k]).ToList(), db, userId, ct));
     }
 }

@@ -10,10 +10,10 @@ public static class GetMyStats
 {
     public record Response(Dictionary<WorkStatus, int> Works, Dictionary<ArtistStatus, int> Artists);
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/me/stats", Handle);
-    // platform / mediaType: the Library's filter. Then each work count is what GET /works shows under that status
+    // platform / mediaType / categoryId / uncategorized: the filter. Then each work count is what GET /works shows under that status
     // with the filter (a merged work counts if any source matches); the artist counts stay whole.
     private static async Task<IResult> Handle(AppDoomscrollDbContext db, ICurrentUser currentUser, CancellationToken ct,
-        Platform? platform = null, MediaType? mediaType = null)
+        Platform? platform = null, MediaType? mediaType = null, Guid? categoryId = null, bool uncategorized = false)
     {
         var userId = currentUser.UserId;
 
@@ -31,12 +31,12 @@ public static class GetMyStats
             .ToListAsync(ct);
 
         var workCounts = Enum.GetValues<WorkStatus>().ToDictionary(s => s, s => works.FirstOrDefault(w => w.Status == s)?.Count ?? 0);
-        if (platform is not null || mediaType is not null)
+        if (platform is not null || mediaType is not null || categoryId is not null || uncategorized)
         {
             foreach (var status in Enum.GetValues<WorkStatus>())
             {
                 workCounts[status] = await ListWorks.Groups(db, userId,
-                    ListWorks.Filter(db, userId, status, platform, null, mediaType)).CountAsync(ct);
+                    ListWorks.Filter(db, userId, status, platform, null, mediaType, categoryId, uncategorized)).CountAsync(ct);
             }
         }
 

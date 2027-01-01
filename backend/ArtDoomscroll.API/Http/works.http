@@ -268,6 +268,30 @@ GET {{baseUrl}}/works/lookup?externalId=
 Authorization: Bearer {{dev.response.body.$.accessToken}}
 
 ### ============================================================
+### Categories (docs/categories.md)
+### ============================================================
+
+### My categories with counts — expect 200
+GET {{baseUrl}}/categories?status=Queued
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### Give work 003 a category of my own — expect 200 with kind Own
+# @name category
+POST {{baseUrl}}/works/categories
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "workIds": ["{{work003.response.body.$.workId}}"], "name": "Backgrounds" }
+
+### Works in it — expect work 003
+GET {{baseUrl}}/works?categoryId={{category.response.body.$.category.id}}
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### Delete the category — expect 204, the work stays
+DELETE {{baseUrl}}/categories/{{category.response.body.$.category.id}}
+Authorization: Bearer {{dev.response.body.$.accessToken}}
+
+### ============================================================
 ### DeleteWork — run last. Re-run Setup to restore the deleted entry.
 ### ============================================================
 

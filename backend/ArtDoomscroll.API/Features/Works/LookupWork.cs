@@ -1,6 +1,7 @@
 ﻿using ArtDoomscroll.API.Auth;
 using ArtDoomscroll.API.Data;
 using ArtDoomscroll.API.Enums;
+using ArtDoomscroll.API.Features.Categories;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtDoomscroll.API.Features.Works;
@@ -8,7 +9,7 @@ namespace ArtDoomscroll.API.Features.Works;
 public static class LookupWork
 {
     public record Query(Platform? Platform, string? ExternalId, string? ArtistExternalId);
-    public record WorkInfo(Guid WorkId, WorkStatus Status);
+    public record WorkInfo(Guid WorkId, WorkStatus Status, List<LibraryCategories.CategoryDto> Categories, bool NeedsTags);
     public record ArtistInfo(Guid ArtistId, ArtistStatus Status);
     public record Response(WorkInfo? Work, ArtistInfo? Artist);
 
@@ -29,13 +30,16 @@ public static class LookupWork
             return Results.ValidationProblem(validationErrors);
         }
 
-        var workInfo = await db.UserWorks
+        var work = await db.UserWorks
             .AsNoTracking()
             .Where(uw => uw.Work.Platform == q.Platform
                 && uw.UserId == currentUser.UserId
                 && uw.Work.ExternalId == q.ExternalId)
-            .Select(uw => new WorkInfo(uw.WorkId, uw.Status))
+            .Select(uw => new { uw.WorkId, uw.Status, Key = uw.GroupId ?? uw.WorkId, NeedsTags = uw.Work.Tags == null })
             .FirstOrDefaultAsync(ct);
+        // NeedsTags: the extension sends the tags it reads on the page (POST /works without a status).
+        var workInfo = work is null ? null : new WorkInfo(work.WorkId, work.Status,
+            (await LibraryCategories.OfAsync(db, currentUser.UserId, [work.Key], ct))[work.Key].ToList(), work.NeedsTags);
 
         var artistInfo = string.IsNullOrWhiteSpace(q.ArtistExternalId)
             ? null
