@@ -1,3 +1,4 @@
+import { getSettings } from '@/utils/settings';
 import { currentArtist, getState } from '@/utils/state';
 import { setOpenArtistStatus, setOpenWorkStatus } from '@/utils/toasts';
 
@@ -13,10 +14,11 @@ export function handleFacadeClick(e: MouseEvent) {
     if (!(e.target instanceof Element) || getState().signedOut) return;
 
     if (e.target.closest(FAVOURITE_SELECTOR)) {
-        if (getState().work) void setOpenWorkStatus('Liked');
+        if (getSettings().siteLikes && getState().work) void setOpenWorkStatus('Liked');
         return;
     }
 
+    if (!getSettings().siteFollows) return;
     const button = e.target.closest('button');
     // "Watch" only: the same button unwatches once watched.
     if (!button || button.textContent?.trim() !== 'Watch' || !currentArtist(getState())) return;

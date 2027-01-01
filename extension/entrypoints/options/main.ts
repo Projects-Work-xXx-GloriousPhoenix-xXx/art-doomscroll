@@ -9,7 +9,7 @@ import {
 import type { Platform } from '@/utils/types';
 
 // The options page (the popup's ⚙, the browser's extension settings): the panel's hotkeys, where they are off, the
-// Later queue's order and the Undo time. Every change is saved at once (utils/settings.ts); open tabs follow it.
+// Later queue's order, the Undo time and the buttons linked with the sites'. Every change is saved at once (utils/settings.ts); open tabs follow it.
 // Signed in, they are kept with the account too (utils/settings-sync.ts) and follow it to other browsers.
 
 const PLATFORMS: Platform[] = ['Pixiv', 'X', 'Danbooru', 'ArtStation', 'DeviantArt'];
@@ -26,11 +26,12 @@ const hotkeysSection = section('Hotkeys', 'On a work or an artist page, with the
 const offSection = section('Hotkeys off on', 'There the site keeps its own keys (ArtStation\'s L likes, Danbooru\'s Shift+F unfavorites). Ctrl+Z still undoes.');
 const queueSection = section('Later queue', 'The order N and Shift+N go through your queued works. From the next page you open.');
 const undoSection = section('Undo', 'How long a change in the panel can be undone (the bar above the panel, Ctrl+Z).');
-// Wide: the hotkeys across the top, the other three side by side under them (one column on a narrow window).
+const linkedSection = section('Linked buttons', 'The sites\' own buttons and the extension\'s act together. Turn a link off and a click counts only where you made it.');
+// Wide: the hotkeys across the top, then the linked buttons, the other three side by side under them (one column on a narrow window).
 const others = document.createElement('div');
 others.className = 'columns';
 others.append(offSection.box, queueSection.box, undoSection.box);
-app.append(hotkeysSection.box, others,
+app.append(hotkeysSection.box, linkedSection.box, others,
     text('p', 'Signed in, these settings are kept with your account and follow it to your other browsers.', 'muted sync-note'));
 
 // The hotkeys in three groups side by side, with short labels (the full ones are in messages).
@@ -54,6 +55,7 @@ watchSettings((s) => {
 
 function render() {
     renderHotkeys();
+    renderLinked();
     renderOff();
     renderQueue();
     renderUndo();
@@ -129,6 +131,14 @@ window.addEventListener('keydown', (e) => {
     message = { text: `"${HOTKEY_ACTIONS.find((a) => a.id === id)!.label}": ${keyLabel(combo)}.`, error: false };
     void update({ keys: { ...settings.keys, [id]: combo } });
 });
+
+function renderLinked() {
+    linkedSection.body.replaceChildren(
+        checkbox('Like, bookmark or favorite on a site → the work is saved to my library', settings.siteLikes, (siteLikes) => void update({ siteLikes })),
+        checkbox('Follow or watch on a site → the artist is saved to my library', settings.siteFollows, (siteFollows) => void update({ siteFollows })),
+        checkbox('♥ Like in the extension → the work is bookmarked on Pixiv', settings.pixivBookmark, (pixivBookmark) => void update({ pixivBookmark })),
+    );
+}
 
 function renderOff() {
     offSection.body.replaceChildren(...PLATFORMS.map((platform) => checkbox(platform, settings.hotkeysOff.includes(platform), (on) => {

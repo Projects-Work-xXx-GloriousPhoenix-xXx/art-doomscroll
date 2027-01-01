@@ -1,6 +1,7 @@
 import { queueArtist, queueWork } from '@/utils/actions';
 import { fetchArtist, fetchWork, getArtworkId } from '@/utils/pixiv/api';
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
+import { getSettings } from '@/utils/settings';
 import { currentArtist, getState } from '@/utils/state';
 import { onLibraryChange } from '@/utils/library-events';
 import { showToast } from '@/components/toast/toast';
@@ -16,19 +17,21 @@ export function handleFacadeClick(e: MouseEvent) {
     if (!(e.target instanceof Element)) return;
     if (getState().signedOut) return;
 
-    if (e.target.closest(BOOKMARK_SELECTOR)) {
+    const { siteLikes, siteFollows } = getSettings();
+
+    if (siteLikes && e.target.closest(BOOKMARK_SELECTOR)) {
         setOpenWorkStatus('Liked');
         return;
     }
 
-    const cardBookmark = e.target.closest(CARD_BOOKMARK_SELECTOR);
+    const cardBookmark = siteLikes && e.target.closest(CARD_BOOKMARK_SELECTOR);
     if (cardBookmark) {
         const id = findCardWorkId(cardBookmark);
         if (id) trackWork(id, isBookmarked(cardBookmark) ? 'Disliked' : 'Liked');
         return;
     }
 
-    const follow = e.target.closest<HTMLButtonElement>(FOLLOW_SELECTOR);
+    const follow = siteFollows && e.target.closest<HTMLButtonElement>(FOLLOW_SELECTOR);
     if (follow) {
         const userId = follow.dataset.gtmUserId;
         if (!userId) return;
@@ -89,7 +92,7 @@ function isBookmarked(button: Element): boolean {
 export function syncBookmarks(): () => void {
     return onLibraryChange((change) => {
         if (change.kind !== 'work' || change.status !== 'Liked' || change.source !== 'extension') return;
-        if (change.externalId !== getArtworkId(location.href)) return;
+        if (!getSettings().pixivBookmark || change.externalId !== getArtworkId(location.href)) return;
         document.querySelector<HTMLButtonElement>(BOOKMARK_SELECTOR)?.click();
     });
 }
