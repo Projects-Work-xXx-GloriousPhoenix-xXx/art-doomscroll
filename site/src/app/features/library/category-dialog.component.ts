@@ -29,7 +29,7 @@ export interface CategoryChange {
                             @if (c.count < works().length) {
                                 <span class="n">{{ c.count }} of {{ works().length }}</span>
                             }
-                            <button type="button" [disabled]="busy()" title="Take it off" [attr.aria-label]="'Take ' + c.category.name + ' off'" (click)="change({ categoryId: c.category.id }, true)">×</button>
+                            <button type="button" [disabled]="busy()" title="Take it off" [attr.aria-label]="'Take ' + c.category.name + ' off'" (click)="change({ categoryId: c.category.id }, true)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
                         </li>
                     }
                 </ul>

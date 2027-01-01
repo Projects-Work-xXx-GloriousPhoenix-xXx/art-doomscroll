@@ -34,7 +34,7 @@ h2 { margin: 0 0 2px; font-size: 18px; }
     font-size: 13px;
 }
 .chips li.own { border-color: #3b5b8f; }
-.chips button { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: #999; font-size: 16px; }
+.chips button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: #999; }
 .chips button:hover:not(:disabled) { background: #3a1f1f; color: #fca5a5; }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n { flex: none; color: #888; font-size: 12px; }
