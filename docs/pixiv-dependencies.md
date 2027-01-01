@@ -23,6 +23,7 @@ Shared code (`actions`, `state`, `messaging`, `background`, `components`) does n
 | Later button shows another work's / author's status after navigation | Pixiv reuses DOM differently (new attribute carries the id) | `attributeFilter` in `observeRecommendations`, `DONE_ATTR` rebinding in `cards.ts` |
 | Later buttons on small icons, or missing on small thumbnails | thumbnail or icon sizes changed | `MIN_THUMB_SIZE` in `cards.ts` |
 | Panel does not update after navigating between works | SPA navigation detection | `wxt:locationchange` in `entrypoints/pixiv.content.ts` |
+| The panel covers Pixiv's "back to top" arrow, or stands oddly far from the edge | the arrow moved (48px wide, 28px from the right edge) | `.beside-arrow` in `components/panel/panel.css` |
 | No panel on an artist profile | profile URL format changed | `getUserId` regex in `utils/pixiv/api.ts` |
 | Profile panel appears, but stays empty / disappears | `/ajax/user` response changed or fails | `fetchArtist`, `PixivUser` in `utils/pixiv/api.ts` |
 
