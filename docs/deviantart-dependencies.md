@@ -49,7 +49,7 @@ found by links, test ids, labels and text.
 
 | Where | Used by | Fields read |
 |---|---|---|
-| a deviation's page, `@@entities.deviation[<id>]` | `fetchWork` (panel, Later on thumbnails) | `deviationId`, `title`, `url`, `type`, `filetype`, `isVideo`, `publishedTime`, `author`, `media` (`baseUri`, `prettyName`, `token`, `types[]`: `t`, `c`) |
+| a deviation's page, `@@entities.deviation[<id>]` | `fetchWork` (panel, Later on thumbnails) | `deviationId`, `title`, `url`, `type`, `filetype`, `isVideo`, `publishedTime`, `author`, `media` (`baseUri`, `prettyName`, `token`, `types[]`: `t`, `c`); `@@entities.deviationExtended[<id>].tags[].name` (categories; only on the deviation's own page) |
 | the same page, `@@entities.user[<author>]` | `fetchWork` | `userId`, `username`, `usericon` |
 | a profile's page, `@@entities.user` | `fetchArtist` (a profile) | the user whose `username` matches (case ignored) and is not a group (`isGroup`); none: not a user, no panel |
 | the open page, `@@publicSession` | `fetchMe` (Import) | `isLoggedIn`, `user.username`, `csrfToken` (kept in memory, never logged) |

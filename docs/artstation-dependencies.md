@@ -36,7 +36,7 @@ The markup is used only to find thumbnails and ArtStation's own buttons.
 
 | Request | Used by | Fields read |
 |---|---|---|
-| `GET /projects/{hash_id}.json` | `fetchWork` (panel, Later on thumbnails) | `hash_id`, `title`, `cover_url`, `published_at`, `created_at`, `assets[].asset_type`, `user` (`id`, `username`, `full_name`, `permalink`, `medium_avatar_url`) |
+| `GET /projects/{hash_id}.json` | `fetchWork` (panel, Later on thumbnails) | `hash_id`, `title`, `cover_url`, `published_at`, `created_at`, `tags[]` (categories; not in the likes list), `assets[].asset_type`, `user` (`id`, `username`, `full_name`, `permalink`, `medium_avatar_url`) |
 | `GET /users/{username}.json` | `fetchArtist` (a profile) | `id`, `username`, `full_name`, `medium_avatar_url`; 404 for a page that is not a user |
 | `GET /api/v2/auth/user_data.json` | `fetchMe` (Import from ArtStation) | the signed-in user's `username` (at the top, or in `user` / `current_user`); signed out: no user (`beta_access`, `csrf_token` only) |
 | `GET /users/{username}/likes.json?page=N` | `fetchMe`, `readLikes` (Import) | `total_count`; `data[]`: 50 liked projects, newest first: `hash_id`, `title`, `published_at`, `created_at`, `icons` (`video`, `video_clip`), `cover.small_square_url`, `user` |
