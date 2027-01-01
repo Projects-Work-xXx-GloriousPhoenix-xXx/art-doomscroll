@@ -19,9 +19,9 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
   four significant digits with K / M / B, 12.35K, 1.235M, the exact number in the tooltip; the last
   known counts show at once, `local:statsCache`, and are replaced when the answer comes; if it fails they stay, and
   with none the row goes away; the cache holds one account's counts and is dropped on sign-out), Open library, **Import** (a click opens the list of platforms under it: From Pixiv, From X, From Danbooru, From ArtStation, From DeviantArt; a new
-  platform is one more entry in `IMPORT_SOURCES`), a quiet **♥ Support Art Doomscroll** link under it (the donation
-  jar, `SUPPORT_URL` in `utils/site.ts`, the same as the site's; a new tab), and a footer with the email and
-  **Sign out** (an outlined button, not a grey link: easy to find).
+  platform is one more entry in `IMPORT_SOURCES`) and **Sign out**, a button like Import; the email is only in the avatar's tooltip. The footer, signed
+  in or not: a quiet **♥ Support Art Doomscroll** link (the donation jar, `SUPPORT_URL` in `utils/site.ts`, the same as
+  the site's; a new tab) and the extension's version, from the manifest.
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt**: what I saved there (bookmarks, likes,
   follows, favorites) into the library, with a preview first.
 - **Site access (Firefox)**: Firefox can leave the extension without access to a site (a site added by an update, or the
@@ -249,7 +249,7 @@ Pixiv page                                          Extension
 | `utils/site-access.ts` | Sites Firefox keeps the extension off; Allow in the popup |
 | `utils/queue.ts` | Queue mode: `loadQueue`, `openQueued`, `queueNeighbour`, `queuePosition`, `watchQueue` |
 | `utils/categories.ts` | The open work's categories: `watchCategories`, `changeCategory`, sending the page's tags |
-| `utils/icons.ts` | `icon(name, size)`: the cross and the plus, drawn as SVG (a typed "×" or "+" sits off the middle) |
+| `utils/icons.ts` | Every icon, drawn as SVG (a typed "♥" or "⏱" differs in every font): `icon(name, size)`; `iconText('♥ Like')` turns the icon characters of a label into icons, `drawIcons(root)` those of a whole template. Tooltips and the toolbar badge (↑) stay text |
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
 | `components/panel/` | Panel UI: renders state, forwards clicks to `toggle*` actions |

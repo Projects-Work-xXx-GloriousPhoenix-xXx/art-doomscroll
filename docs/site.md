@@ -549,6 +549,7 @@ chart library: CSS grid and flex bars, an SVG circle for the donut.
 | `shared/fit-middle.directive.ts` | `[appFitMiddle]="text"`: middle truncation to the element's width, full text in `title` |
 | `shared/proxied-image.pipe.ts` | `url \| proxiedImage`: an image URL (Pixiv, X) through the API's image proxy |
 | `shared/compact-count.pipe.ts` | `{{ n \| compactCount }}`: a count whole up to 9999, then four significant digits with K / M / B (12.35K, 1.235M), as in the extension's popup. The Library and Artists tab counts use it, with the exact number in a tooltip from 10000 |
+| `shared/icon/` | `<app-icon name="heart" />`: a drawn icon in the text's color and size, instead of a typed character (the same shapes as the extension's `utils/icons.ts`) |
 | `shared/source-icons/platform-icon.component.ts` | `<app-platform-icon [platform]="…">`: one platform's round icon, 16px or `--platform-icon-size` |
 | `shared/source-icons/` | `<app-source-icons [sources]="…">`: a merged work's sources or artist's profiles as round icons in the platforms' colors, the main first; at most 3, the rest behind **+N** (its tooltip lists them, a click opens a menu of links; a click outside or Escape closes it). Never wraps |
 | `shared/merge-dialog/` | `<app-merge-dialog [work] [other] (merged) (pick) (closed)>`: Report duplicate (see the Library page) |
