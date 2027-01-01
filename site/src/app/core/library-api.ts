@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Artist, ArtistStatus, Conflicts, DuplicateAnswer, Duplicates, MergeResult, Work, WorkStatus, WorkInCommon } from './api.models';
+import { Artist, ArtistStatus, Category, CategoryCounts, Conflicts, DuplicateAnswer, Duplicates, MergeResult, Work, WorkStatus, WorkInCommon } from './api.models';
 
 // Changes to my library from the Library and Artists pages: the same endpoints the extension uses (docs/api.md).
 @Injectable({ providedIn: 'root' })
@@ -30,6 +30,36 @@ export class LibraryApi {
     // Their works stay in the library.
     async deleteArtists(artistIds: string[]): Promise<number> {
         return inBatches(artistIds, async (batch) => (await firstValueFrom(this.http.post<{ removed: number }>(`${this.base}/artists/delete`, { artistIds: batch }))).removed);
+    }
+
+    // Gives the works a category, or takes it off: by id, or by name (an existing one, else a new one of my own).
+    async changeCategory(workIds: string[], change: { categoryId: string } | { name: string }, remove = false): Promise<Category> {
+        let category: Category | null = null;
+        await inBatches(workIds, async (batch) => {
+            const body = { workIds: batch, ...(category ? { categoryId: category.id } : change), remove };
+            const res = await firstValueFrom(this.http.post<{ category: Category; updated: number }>(`${this.base}/works/categories`, body));
+            category = res.category;
+            return res.updated;
+        });
+        return category!;
+    }
+
+    suggestCategories(search: string): Promise<Category[]> {
+        return firstValueFrom(this.http.get<Category[]>(`${this.base}/categories/suggest`, { params: { search } }));
+    }
+
+    categories(): Promise<CategoryCounts> {
+        return firstValueFrom(this.http.get<CategoryCounts>(`${this.base}/categories`));
+    }
+
+    // My own only; 409: I have one with that name.
+    renameCategory(id: string, name: string): Promise<unknown> {
+        return firstValueFrom(this.http.patch(`${this.base}/categories/${id}`, { name }));
+    }
+
+    // My own only; its works stay in the library.
+    deleteCategory(id: string): Promise<unknown> {
+        return firstValueFrom(this.http.delete(`${this.base}/categories/${id}`));
     }
 
     // A tile is a whole merged work: group removes every source of it.

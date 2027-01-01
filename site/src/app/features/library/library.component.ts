@@ -1,15 +1,17 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { MEDIA_TYPES, MediaType, MergeResult, PLATFORMS, Page, Platform, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
+import { Category, CategoryCounts, MEDIA_TYPES, MediaType, MergeResult, PLATFORMS, Page, Platform, Stats, Work, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { MergeDialogComponent } from '../../shared/merge-dialog/merge-dialog.component';
 import { SourceIconsComponent } from '../../shared/source-icons/source-icons.component';
 import { workLinks } from '../../shared/source-icons/work-links';
 import { RouterLink } from '@angular/router';
 import { GROUPINGS, Grouping, WorkGroup, groupWorks, relativeDay, sortFor, toGrouping } from './grouping';
+import { CategoryChange, CategoryDialogComponent, withChange } from './category-dialog.component';
+import { CategoryMenuComponent } from './category-menu.component';
 import { LibraryApi } from '../../core/library-api';
 import { PendingRemovals, UNDO_MS } from '../../shared/pending-removals';
 import { Selection } from '../../shared/selection';
@@ -38,7 +40,7 @@ interface Tab {
 import { MediaBadgeComponent } from '../../shared/media-badge/media-badge.component';
 @Component({
     selector: 'app-library',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe],
+    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, SearchBoxComponent, PaginatorComponent, LoadMoreComponent, RefreshButtonComponent, MediaBadgeComponent, MergeDialogComponent, RouterLink, SourceIconsComponent, BulkBarComponent, CompactCountPipe, CategoryMenuComponent, CategoryDialogComponent],
     host: {
         '(document:keydown)': 'onKeydown($event)',
         '(document:click)': 'onDocumentClick($event)',
@@ -105,7 +107,7 @@ export default class LibraryComponent {
     readonly page = input(1, { transform: (v: string | undefined) => Math.max(Number(v) || 1, 1) });
     // Artist id from the Artists page ("N works ›"); anything that is not a GUID is ignored.
     readonly artist = input(null, { transform: (v: string | undefined) => (v && GUID.test(v) ? v : null) });
-    // ?group=added|changed|artist|platform|none; without it, the last choice (kept with the account), else none.
+    // ?group=added|changed|artist|platform|category|none; without it, the last choice (kept with the account), else none.
     readonly groupParam = input(null, { alias: 'group', transform: toGrouping });
 
     // ?platform=Pixiv&type=Video: the Filter menu; one platform and one kind at most, combined with the rest.
@@ -116,10 +118,18 @@ export default class LibraryComponent {
     protected readonly filterMenuOpen = signal(false);
     protected readonly filtered = computed(() => !!this.platform() || !!this.mediaType());
     protected readonly filterLabel = computed(() => [this.platform(), this.mediaType()].filter(Boolean).join(' · '));
-    // The filter as API parameters (GET /works, /works/similar, /me/stats).
-    private readonly filterParams = computed(() => ({
+    // ?category=<id>, or none: works without any category. Its own pill and menu.
+    readonly category = input(null, { transform: (v: string | undefined) => (v && (v === 'none' || GUID.test(v)) ? v : null) });
+    protected readonly categoryMenuOpen = signal(false);
+    // What the categories are counted over: the tab and the Filter menu.
+    private readonly kindParams = computed(() => ({
         ...(this.platform() ? { platform: this.platform()! } : {}),
         ...(this.mediaType() ? { mediaType: this.mediaType()! } : {}),
+    }));
+    // The filters as API parameters (GET /works, /works/similar, /me/stats).
+    private readonly filterParams = computed(() => ({
+        ...this.kindParams(),
+        ...(this.category() === 'none' ? { uncategorized: 'true' } : this.category() ? { categoryId: this.category()! } : {}),
     }));
 
     protected readonly groupings = GROUPINGS;
@@ -191,7 +201,11 @@ export default class LibraryComponent {
         first: () => (this.works.hasValue() ? this.works.value() : undefined),
         loading: () => this.works.isLoading(),
         shown: this.shown,
-        matches: (work) => !this.status() || work.status === this.status() || work.sources.some((s) => s.status === this.status()),
+        matches: (work) => {
+            const category = this.category();
+            if (category && !(category === 'none' ? work.categories.length === 0 : work.categories.some((c) => c.id === category))) return false;
+            return !this.status() || work.status === this.status() || work.sources.some((s) => s.status === this.status());
+        },
     });
 
     // Name for the artist filter chip: every work in the filtered list has the same artist.
@@ -218,6 +232,35 @@ export default class LibraryComponent {
     // The tab counts follow the filter (not the search or the artist).
     protected readonly stats = httpResource<Stats>(() => ({ url: `${environment.apiUrl}/me/stats`, params: this.filterParams() }));
 
+    // Asked for when the menu opens, or to name the category in the URL; the last answer stays while the next loads.
+    protected readonly categories = httpResource<CategoryCounts>(() =>
+        this.categoryMenuOpen() || this.category() ? {
+            url: `${environment.apiUrl}/categories`,
+            params: { ...(this.status() ? { status: this.status()! } : {}), ...this.kindParams() },
+        } : undefined);
+    protected readonly categoryCounts = linkedSignal<CategoryCounts | undefined, CategoryCounts | undefined>({
+        source: () => (this.categories.hasValue() ? this.categories.value() : undefined),
+        computation: (current, previous) => current ?? previous?.value,
+    });
+    // The chosen one; null when it has no works on this tab (only my own are listed then) and none was seen before.
+    protected readonly currentCategory = linkedSignal<Category | undefined, Category | null>({
+        source: () => this.categoryCounts()?.categories.find((c) => c.id === this.category())
+            ?? this.shown()?.items.flatMap((w) => w.categories).find((c) => c.id === this.category()),
+        computation: (found, previous) => found ?? (previous?.value?.id === this.category() ? previous.value : null),
+    });
+    protected readonly categoryLabel = computed(() =>
+        this.category() === 'none' ? 'None' : (this.currentCategory()?.name ?? '…'));
+    // My own category's Rename and Delete, above its works.
+    protected readonly ownEdit = linkedSignal<string | null, 'rename' | 'delete' | null>({
+        source: () => this.category(), computation: () => null,
+    });
+    protected readonly ownError = signal<string | null>(null);
+    protected readonly ownBusy = signal(false);
+
+    // The categories dialog: of one work (the line under its title) or of the selected ones.
+    protected readonly categoriesOf = signal<Work[] | null>(null);
+    private categoriesChanged = false;
+
     protected count(status: WorkStatus | null): number | null {
         const stats = this.stats.value();
         if (!stats) return null;
@@ -226,6 +269,14 @@ export default class LibraryComponent {
 
     // Tab hotkeys (Library: A L Q D, Artists: A W Q S) switch the tab like a click.
     protected onKeydown(event: KeyboardEvent): void {
+        if (this.categoriesOf()) {
+            if (event.key === 'Escape') this.closeCategories();
+            return;
+        }
+        if (event.key === 'Escape' && this.categoryMenuOpen()) {
+            this.categoryMenuOpen.set(false);
+            return;
+        }
         if (event.key === 'Escape' && this.pickingFor() && !this.mergeFor()) {
             this.pickingFor.set(null);
             return;
@@ -273,6 +324,7 @@ export default class LibraryComponent {
         this.reloadList();
         this.similar.reload();
         this.stats.reload();
+        this.categories.reload();
     }
 
     private reloadList(): void {
@@ -410,6 +462,73 @@ export default class LibraryComponent {
         this.stats.reload();
     }
 
+    protected categoryNames(work: Work): string {
+        return work.categories.map((c) => c.name).join(', ');
+    }
+
+    protected selectedCategories(): void {
+        const works = [...this.selection.items().values()];
+        if (works.length > 0) this.categoriesOf.set(works);
+    }
+
+    // As after a status change, the tiles stay where they are until the next load.
+    protected onCategoryChange(change: CategoryChange): void {
+        const ids = new Set(change.workIds);
+        const apply = (items: Work[]) => items.map((w) => (ids.has(w.id) ? { ...w, categories: withChange(w.categories, change) } : w));
+        this.shown.update((page) => (page ? { ...page, items: apply(page.items) } : page));
+        if (this.similar.hasValue()) this.similar.set(apply(this.similar.value()));
+        this.categoriesOf.update((works) => works && apply(works));
+        this.categoriesChanged = true;
+    }
+
+    protected closeCategories(): void {
+        this.categoriesOf.set(null);
+        if (!this.categoriesChanged) return;
+        this.categoriesChanged = false;
+        this.selection.clear();
+        this.categories.reload();
+        this.stats.reload();
+        // The works may belong to other groups now.
+        if (this.group() === 'category') this.reloadList();
+    }
+
+    protected async renameCategory(name: string): Promise<void> {
+        const category = this.currentCategory();
+        if (!category || this.ownBusy() || !name.trim()) return;
+        this.ownBusy.set(true);
+        this.ownError.set(null);
+        try {
+            await this.api.renameCategory(category.id, name.trim());
+            this.ownEdit.set(null);
+            this.refresh();
+        } catch (e) {
+            const taken = e instanceof HttpErrorResponse && e.status === 409;
+            this.ownError.set(taken ? 'You already have a category with this name.' : 'Couldn’t rename it. Try again.');
+        } finally {
+            this.ownBusy.set(false);
+        }
+    }
+
+    protected async deleteCategory(): Promise<void> {
+        const category = this.currentCategory();
+        if (!category || this.ownBusy()) return;
+        this.ownBusy.set(true);
+        this.ownError.set(null);
+        try {
+            await this.api.deleteCategory(category.id);
+            this.setCategory(null);
+        } catch {
+            this.ownError.set('Couldn’t delete it. Try again.');
+        } finally {
+            this.ownBusy.set(false);
+        }
+    }
+
+    protected editOwn(edit: 'rename' | 'delete' | null): void {
+        this.ownError.set(null);
+        this.ownEdit.set(edit);
+    }
+
     // Remove: one request for all of them, after the usual Undo time.
     protected bulkRemove(): void {
         const ids = this.selection.ids();
@@ -450,11 +569,12 @@ export default class LibraryComponent {
         if (this.similar.hasValue()) this.similar.set(this.similar.value().filter((w) => w.id !== id));
     }
 
-    // A click outside the Group or Filter menu closes it.
+    // A click outside the Group, Filter or Category menu closes it.
     protected onDocumentClick(event: MouseEvent): void {
         const target = event.target as Element | null;
         if (this.groupMenuOpen() && !target?.closest('.group-menu-wrap')) this.groupMenuOpen.set(false);
-        if (this.filterMenuOpen() && !target?.closest('.filter-menu-wrap')) this.filterMenuOpen.set(false);
+        if (this.filterMenuOpen() && !target?.closest('.kind-menu-wrap')) this.filterMenuOpen.set(false);
+        if (this.categoryMenuOpen() && !target?.closest('.category-menu-wrap')) this.categoryMenuOpen.set(false);
     }
 
     // The menu stays open, so both can be set in a row.
@@ -467,7 +587,12 @@ export default class LibraryComponent {
     }
 
     protected clearFilter(): void {
-        this.navigate({ platform: null, type: null, page: null });
+        this.navigate({ platform: null, type: null, category: null, page: null });
+    }
+
+    protected setCategory(category: string | null): void {
+        this.categoryMenuOpen.set(false);
+        this.navigate({ category, page: null });
     }
 
     protected setGroup(group: Grouping): void {

@@ -353,17 +353,29 @@ Only the button creates an account.
   (`?platform=`, `?type=`), back to page 1 on a change; combined with the tab, the search, the artist and the
   grouping (`platform` / `mediaType` on `GET /works`, `/works/similar` and `/me/stats`, so the tab counts follow it).
   Nothing matching: "No works match the filter. Show all".
+- **Category** ([categories.md](categories.md)): a pill of its own after Filter ("Category: Frieren"), with a panel like Filter's
+  (`category-menu.component.ts`): Any, No category, my own, characters, series, each with its number of works on this tab and
+  with this Filter (`GET /categories`, asked when the panel opens); a search field from 10 categories on. In the URL
+  (`?category=<id>` or `none`), sent as `categoryId` / `uncategorized` with the other filters.
+  - On one of my own categories a line above the grid has **Rename** (a name I have already: a message) and **Delete** (asks in
+    place; the works stay).
+- **A work's categories** are a line under the artist ("+ Category" when it has none). A click opens the dialog
+  (`category-dialog.component.ts`): × takes one off, the field adds one: my own ones are offered at once, typing asks
+  `GET /categories/suggest`, Enter takes the category of that name or creates one. Every change is saved at once
+  (`POST /works/categories`); **Undo** takes back the last one, only on the works it changed. The tiles stay in place until the
+  next load, as with a status; grouped by category the list reloads when the dialog closes.
 - **Grouping** (`features/library/grouping.ts`): a **Group** pill next to the tabs (styled like them; "Group:
   Artist" and highlighted while grouping); a click slides the options out to its right, pills too: None, Added (day
   added), Changed (day of the last status change: when liked, on the Liked tab), Artist, Platform (a merged work
-  under its main source's; hints in the tooltips).
+  under its main source's), Category (a work with several under its first: my own, characters, series; by name; those
+  without one last); hints in the tooltips.
   A choice, a click outside or Escape slides them back. On phones (under 600px) they open instead in a panel under
   the pill spanning the toolbar, like Filter's.
   - In `?group=` (so reload and Back keep it); without it, the last choice, kept with the account
     (`core/site-settings.ts`), else None. Changing it goes back to page 1.
-  - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`); paging is
+  - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`, `Category`); paging is
     unchanged (40 per page). The page splits its works into groups of consecutive works with the same local day,
-    artist or platform; each group
+    artist, platform or category; each group
     has a header (day — Today / Yesterday / `Wed, 10 Dec 2026` — or the artist: avatar → their profile on the platform (title "… on Pixiv / X"), name → their works
     in the Library; the count on this page) and its own grid.
   - Groups are framed boxes on one page-wide grid: as many columns as the plain grid would have (tiles of at least
@@ -393,7 +405,8 @@ Only the button creates an account.
   tile picks it instead of opening it (a check in the corner, a blue outline), Shift+click picks the range from the
   last click on the page; the tile's hover buttons and ⧉ Duplicate? are hidden. The picks are kept by id across pages,
   tabs and searches. A bar sticks to the bottom: "N selected", **Select page** / **Unselect page**, **Clear**, ♥ Like,
-  ⏱ Later, ✕ Dislike, **Remove**, **Done** (or Escape). A status changes the tiles at once and sends one
+  ⏱ Later, ✕ Dislike, **Category…** (Library only: the dialog above for all of them, each category with "2 of 5" when only some
+  have it), **Remove**, **Done** (or Escape). A status changes the tiles at once and sends one
   `PATCH /works/status`; Remove dims the tiles and sends one `POST /works/delete` after the Undo time, with a notice
   "N works will be removed · Undo" (the picks may be on other pages); Undo on any of its tiles or Ctrl+Z undoes the
   whole batch (`PendingRemovals.scheduleMany`). The picks are cleared after an action; Select stays on.

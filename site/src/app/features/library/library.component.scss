@@ -275,6 +275,27 @@ button.group-title:hover { text-decoration: underline; }
 .artist { display: block; font-size: 12px; color: #999; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist:hover { color: #ddd; }
 
+// The work's categories; a click opens them (category-dialog.component.ts). "+ Category" is faint until pointed at.
+.cats {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: #7f9cc9;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.cats.none { color: #5c5c5c; }
+.cats:hover:not(:disabled) { color: #cfe0ff; }
+.cats:disabled { cursor: default; }
+.tile.removing .cats { opacity: 0.35; }
+
 // Picking the other copy for a merge: tiles are targets, the work being merged is marked.
 .tile.pickable .thumb { cursor: copy; outline: 2px dashed transparent; outline-offset: 2px; transition: outline-color 0.15s; }
 .tile.pickable .thumb:hover { outline-color: #3b82f6; }
@@ -322,5 +343,17 @@ button.group-title:hover { text-decoration: underline; }
     .filter-options { top: auto; left: 0; right: 0; width: auto; max-width: none; margin-top: 41px; box-sizing: border-box; }
     .filter-row-label { width: 100%; }
 }
+// Category: the same pill and panel, with a list (category-menu.component.ts). A long name is cut.
+.category-options { width: 300px; box-sizing: border-box; }
+@media (max-width: 600px) { .category-options { width: auto; } }
+.category-current { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// My own category, above its works: Rename, Delete.
+.own-category { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; color: #aaa; }
+.own-category form { display: flex; flex-wrap: wrap; gap: 8px; }
+.own-category input { width: 220px; max-width: 100%; box-sizing: border-box; padding: 5px 10px; border: 1px solid #333; border-radius: 8px; background: #111; color: #eee; font: inherit; }
+.own-category button { padding: 4px 12px; border: 1px solid #333; border-radius: 8px; background: #1f1f1f; color: #ccc; font: inherit; cursor: pointer; }
+.own-category button:hover:not(:disabled) { background: #2a2a2a; color: #fff; }
+.own-category button.danger { border-color: #6b2b2b; background: #4a1f1f; color: #fca5a5; }
+.own-category .error { color: #fca5a5; }
 .state .link { padding: 0; border: none; background: none; color: #8ab4f8; font: inherit; cursor: pointer; }
 .state .link:hover { text-decoration: underline; }

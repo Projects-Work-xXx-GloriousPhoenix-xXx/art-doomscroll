@@ -2,12 +2,6 @@
 
 What is planned, roughly in order. Done features are described in the other docs; this is only what is left.
 
-## Categories
-
-The server and the extension are done ([categories.md](categories.md)). Left:
-
-- **Site:** the Library's filter and grouping by category, and giving a category to many works at once.
-
 ## Platforms
 
 - **Duplicates:** tune again once there are more works on other platforms (91% of the suggestions on about 7,000 works were
