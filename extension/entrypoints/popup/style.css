@@ -114,10 +114,7 @@ footer {
     color: var(--muted);
     font-size: 12px;
 }
-.email { min-width: 0; overflow: hidden; white-space: nowrap; }
-/* Sign out: a real button, outlined like the import ones, so it is easy to find. */
-button.outline { flex: none; padding: 5px 12px; border-color: #444; background: none; color: #ddd; font-size: 12px; }
-button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; color: #fff; }
+.version { flex: none; font-variant-numeric: tabular-nums; }
 
 /* "Import" and the list of platforms it opens. */
 .import { display: flex; flex-direction: column; gap: 6px; }
@@ -136,8 +133,8 @@ button.outline:hover:not(:disabled) { border-color: #666; background: #2a2a2a; c
 .platform[data-platform='DeviantArt'] { background: #06070d; color: #05cc47; box-shadow: 0 0 0 1px #444; }
 .platform[data-platform='X'] { background: #000; color: #fff; box-shadow: 0 0 0 1px #444; }
 
-/* "Support Art Doomscroll": a quiet link under Import. */
-a.support { align-self: center; color: #ff8fa3; font-size: 12px; text-decoration: none; }
+/* "Support Art Doomscroll": a quiet link in the footer. */
+a.support { color: #ff8fa3; font-size: 12px; text-decoration: none; }
 a.support:hover { color: #ffb3c1; text-decoration: underline; }
 
 /* "Version X is out": a bar between the header and the rest. */

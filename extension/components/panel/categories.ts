@@ -214,7 +214,7 @@ export function createCategoryUi(platform: Platform) {
         label.replaceChildren(
             ...(name ? [element('span', 'queue-filter', name)] : []),
             text,
-            ...(label.disabled ? [] : [element('span', 'caret', '▾')]),
+            ...(label.disabled ? [] : [icon('down', 11)]),
         );
     }
 

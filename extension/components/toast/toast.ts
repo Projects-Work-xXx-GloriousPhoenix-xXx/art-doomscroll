@@ -5,13 +5,14 @@
 // "undone": the site's action was taken back (an unlike); the library keeps what it had, and the toast says so.
 // The same free-form toast (an icon and a heading) says "⧉ Merged" after Report duplicate.
 import type { ArtistStatus, WorkStatus } from '@/utils/types';
+import { icon as drawIcon, type IconName } from '@/utils/icons';
 import styles from './toast.css?inline';
 
 export type ToastInput = (
     | { kind: 'work'; status: WorkStatus; changed: boolean; title?: string; subtitle?: string; imageUrl?: string }
     | { kind: 'artist'; status: ArtistStatus; changed: boolean; title?: string; subtitle?: string; imageUrl?: string }
     | { kind: 'error'; title: string; subtitle?: string }
-    | { kind: 'undone'; icon: string; heading: string; avatar?: boolean; title?: string; subtitle?: string; imageUrl?: string }
+    | { kind: 'undone'; icon: IconName; heading: string; avatar?: boolean; title?: string; subtitle?: string; imageUrl?: string }
 ) & { key?: string };
 
 const SHOW_MS = 3500;
@@ -19,15 +20,15 @@ const MAX_TOASTS = 3;
 const LEAVE_MS = 200;
 const PUSHED_OUT_MS = 100;
 
-const WORK_TEXT: Record<WorkStatus, [string, string]> = {
-    Liked: ['♥', 'Liked'],
-    Queued: ['⏱', 'Queued'],
-    Disliked: ['✕', 'Disliked'],
+const WORK_TEXT: Record<WorkStatus, [IconName, string]> = {
+    Liked: ['heart', 'Liked'],
+    Queued: ['clock', 'Queued'],
+    Disliked: ['cross', 'Disliked'],
 };
-const ARTIST_TEXT: Record<ArtistStatus, [string, string]> = {
-    Watching: ['★', 'Now following'],
-    Queued: ['⏱', 'Artist queued'],
-    Seen: ['✓', 'Seen'],
+const ARTIST_TEXT: Record<ArtistStatus, [IconName, string]> = {
+    Watching: ['star', 'Now following'],
+    Queued: ['clock', 'Artist queued'],
+    Seen: ['check', 'Seen'],
 };
 
 let stack: HTMLElement | null = null;
@@ -51,11 +52,11 @@ export function showToast(input: ToastInput) {
     toast.className = 'toast';
     toast.setAttribute('role', 'status');
 
-    let icon: string;
+    let icon: IconName;
     let heading: string;
     if (input.kind === 'error') {
         toast.dataset.status = 'error';
-        icon = '⚠';
+        icon = 'warning';
         heading = input.title;
     } else if (input.kind === 'undone') {
         toast.dataset.status = 'undone';
@@ -80,7 +81,7 @@ export function showToast(input: ToastInput) {
 
     const iconEl = document.createElement('span');
     iconEl.className = 'icon';
-    iconEl.textContent = icon;
+    iconEl.append(drawIcon(icon));
 
     const text = document.createElement('div');
     text.className = 'text';

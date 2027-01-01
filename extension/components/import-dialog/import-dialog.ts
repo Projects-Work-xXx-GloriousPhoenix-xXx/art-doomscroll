@@ -1,3 +1,4 @@
+import { iconText } from '@/utils/icons';
 import '@/components/import-dialog/import-dialog.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 
@@ -74,7 +75,7 @@ export function checkbox(label: string, checked: boolean, disabled: boolean, onC
     input.checked = checked;
     input.disabled = disabled;
     input.addEventListener('change', () => onChange(input.checked));
-    el.append(input, document.createTextNode(` ${label}`));
+    el.append(input, ' ', ...iconText(label));
     return el;
 }
 

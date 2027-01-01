@@ -1,6 +1,7 @@
 import '@/components/panel/panel.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { ArtistStatus, Platform, WorkStatus } from '@/utils/types';
+import { drawIcons, icon, iconText } from '@/utils/icons';
 import { bindings, describeBinding, undoHint } from '@/utils/hotkeys';
 import { onUndoChange, undoLast } from '@/utils/undo';
 import { undoMs, watchSettings } from '@/utils/settings';
@@ -107,6 +108,9 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
                 </div>
                 </div>
             `;
+            // The template's ♥, ⏱, ★, … are drawn (its text cannot hold them as values: see above).
+            drawIcons(container);
+            container.querySelectorAll('.row-status').forEach((el) => el.append(icon('warning', 10)));
 
             container.querySelector('.dock')!.classList.toggle('beside-arrow', platform === 'Pixiv');
             categories.mount(container);
@@ -187,7 +191,7 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
             const help = container.querySelector('.help-popup')!;
             const renderHelp = () => {
                 const lines = [...bindings().map(describeBinding), undoHint()];
-                help.replaceChildren(...lines.flatMap((line, i) => (i === 0 ? [line] : [document.createElement('br'), line])));
+                help.replaceChildren(...lines.flatMap((line, i) => (i === 0 ? iconText(line) : [document.createElement('br'), ...iconText(line)])));
             };
             renderHelp();
             ctx.onInvalidated(watchSettings(renderHelp));
@@ -494,7 +498,7 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
         const bar = ui.uiContainer.querySelector<HTMLElement>('.undo-bar')!;
         bar.hidden = !entry;
         if (!entry) return;
-        bar.querySelector('.undo-text')!.textContent = entry.text;
+        bar.querySelector('.undo-text')!.replaceChildren(...iconText(entry.text));
         const timer = bar.querySelector<HTMLElement>('.undo-timer')!;
         timer.style.animation = 'none';
         void timer.offsetWidth; // restart the animation for a new entry

@@ -91,7 +91,7 @@ function onFollowButton(target: Element) {
         if (Date.now() - at > CONFIRM_WAIT_MS) return;
         showToast({
             key: artist ? `artist:${artist.externalId}` : undefined,
-            kind: 'undone', icon: '↺', heading: 'Unfollowed on X', avatar: true,
+            kind: 'undone', icon: 'undo', heading: 'Unfollowed on X', avatar: true,
             title: artist ? artist.displayName ?? artist.handle : undefined,
             subtitle: artist ? `${artistLine(artist) ?? ''} · library unchanged`.replace(/^ · /, '') : 'Library unchanged',
             imageUrl: artist?.avatarUrl,
