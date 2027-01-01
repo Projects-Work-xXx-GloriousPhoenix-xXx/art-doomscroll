@@ -1,4 +1,5 @@
 import { changeCategory } from '@/utils/categories';
+import { icon } from '@/utils/icons';
 import { sendMessage, type Category, type CategoryCounts } from '@/utils/messaging';
 import { queuePosition, setQueueFilter } from '@/utils/queue';
 import { getState, type PageState, type QueueFilter } from '@/utils/state';
@@ -114,7 +115,8 @@ export function createCategoryUi(platform: Platform) {
             const chip = element('span', `cat ${c.kind.toLowerCase()}`);
             const name = element('span', 'cat-name', c.name);
             name.title = `${c.name} (${c.kind === 'Own' ? 'my category' : c.kind.toLowerCase()})`;
-            const remove = element('button', 'cat-remove', '×');
+            const remove = element('button', 'cat-remove');
+            remove.append(icon('cross', 11));
             remove.title = 'Take this category off';
             remove.setAttribute('aria-label', `Take ${c.name} off`);
             remove.addEventListener('click', () => void change({ categoryId: c.id, remove: true }));
@@ -128,7 +130,8 @@ export function createCategoryUi(platform: Platform) {
             more.addEventListener('click', () => { expanded = true; showChips(); });
             buttons.push(more);
         }
-        const add = element('button', 'cat-add', all.length ? '+ Add' : '+ Category');
+        const add = element('button', 'cat-add');
+        add.append(icon('plus', 11), all.length ? 'Add' : 'Category');
         add.title = 'Add a character, a series or a category of your own';
         add.addEventListener('click', () => toggleAdd());
         buttons.push(add);

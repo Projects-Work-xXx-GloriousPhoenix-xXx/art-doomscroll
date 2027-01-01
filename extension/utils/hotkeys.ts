@@ -7,7 +7,7 @@ import { isImportOpen } from "@/components/import-dialog/import-dialog";
 import { getSettings, undoMs, type HotkeyAction } from "@/utils/settings";
 
 export function undoHint(): string {
-    return `Ctrl+Z — undo the last change (for ${undoMs() / 1000} s)`;
+    return `Ctrl+Z – undo the last change (for ${undoMs() / 1000} s)`;
 }
 
 // inQueueOnly: the key is ours only while the open work is from the queue; otherwise it stays Pixiv's
@@ -99,8 +99,8 @@ export function describeBinding(b: Binding): string {
     const key = (b.shift ? 'Shift+' : '') + (KEY_LABELS[b.code] ?? b.code.replace('Key', ''));
     if (b.target === 'queue') {
         const where = b.inQueueOnly ? ' (on a queued work)' : '';
-        return `${key} — ${b.step === 1 ? 'next' : 'previous'} in queue${where}`;
+        return `${key} – ${b.step === 1 ? 'next' : 'previous'} in queue${where}`;
     }
     
-    return `${key} — ${b.target} ${b.status}`;
+    return `${key} – ${b.target} ${b.status}`;
 }

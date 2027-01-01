@@ -154,4 +154,4 @@ a.support:hover { color: #ffb3c1; text-decoration: underline; }
 .update-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .update-text strong { color: #fff; font-size: 13px; }
 .update button.small { flex: none; padding: 5px 10px; font-size: 12px; }
-.update .close { flex: none; font-size: 16px; line-height: 1; }
+.update .close { flex: none; }
