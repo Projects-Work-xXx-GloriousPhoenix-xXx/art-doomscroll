@@ -1,6 +1,6 @@
 import '@/components/panel/panel.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
-import type { ArtistStatus, WorkStatus } from '@/utils/types';
+import type { ArtistStatus, Platform, WorkStatus } from '@/utils/types';
 import { bindings, describeBinding, undoHint } from '@/utils/hotkeys';
 import { onUndoChange, undoLast } from '@/utils/undo';
 import { undoMs, watchSettings } from '@/utils/settings';
@@ -16,7 +16,9 @@ import { answerNotSame, loadLookAlikes } from '@/utils/look-alikes';
 // The panel minimized to a small button (— in its corner): in this browser, on every page and site until opened again.
 const minimizedItem = storage.defineItem<boolean>('local:panelMinimized', { fallback: false });
 
-export async function createPanel(ctx: ContentScriptContext) {
+// On a page without a work or an artist (home, search, tags) only the queue bar shows, while there is a queue;
+// hideQueueBar: pages where it would be in the way.
+export async function createPanel(ctx: ContentScriptContext, platform: Platform, hideQueueBar: () => boolean = () => false) {
     let minimized = await minimizedItem.getValue().catch(() => false);
     const ui = await createShadowRootUi(ctx, {
         name: 'art-doomscroll-panel',
@@ -31,6 +33,7 @@ export async function createPanel(ctx: ContentScriptContext) {
                     <span class="queue-label"></span>
                     <button class="queue-retry" title="Load the queue again" hidden>Retry</button>
                     <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button class="minimize queue-minimize" title="Minimize (hotkeys keep working)" aria-label="Minimize the queue bar"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
                 </div>
                 <div class="undo-bar" hidden>
                     <span class="undo-text"></span>
@@ -92,17 +95,13 @@ export async function createPanel(ctx: ContentScriptContext) {
 
             container.querySelector('.queue-bar')!.addEventListener('click', (e) => {
                 const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-step]');
-                const target = currentArtist(getState());
-                if (!button || !target) return;
-                openQueued(target.platform, button.dataset.step === '-1' ? -1 : 1);
+                if (!button) return;
+                openQueued(platform, button.dataset.step === '-1' ? -1 : 1);
             });
 
-            container.querySelector('.queue-retry')!.addEventListener('click', () => {
-                const target = currentArtist(getState());
-                if (target) void loadQueue(target.platform);
-            });
+            container.querySelector('.queue-retry')!.addEventListener('click', () => void loadQueue(platform));
 
-            container.querySelector('.minimize')!.addEventListener('click', () => setMinimized(true));
+            container.querySelectorAll('.minimize').forEach((b) => b.addEventListener('click', () => setMinimized(true)));
             container.querySelector('.restore')!.addEventListener('click', () => setMinimized(false));
             showMinimized(container);
 
@@ -194,6 +193,10 @@ export async function createPanel(ctx: ContentScriptContext) {
     }));
 
     let mounted = false;
+    // A page that redraws its whole body while it starts (DeviantArt) takes the panel away: put it back.
+    ctx.setInterval(() => {
+        if (mounted && !ui.shadowHost.isConnected) document.body.append(ui.shadowHost);
+    }, 500);
     // Report duplicate: open for this work (its externalId), the copy found, a request in flight.
     let mergeFor: string | null = null;
     let found: FoundWork | null = null;
@@ -380,13 +383,18 @@ export async function createPanel(ctx: ContentScriptContext) {
 
     function render(s: PageState) {
         const target = currentArtist(s);
-        if (!target) {
+        if (!target && !showsQueueAlone(s)) {
             if (mounted) { ui.remove(); mounted = false; }
             return;
         }
         if (!mounted) { ui.mount(); mounted = true; }
 
         const root = ui.uiContainer;
+        root.querySelector('.dock')!.classList.toggle('queue-only', !target);
+        if (!target) {
+            renderQueueBar(root, s);
+            return;
+        }
         const name = target.artist.displayName ?? target.artist.externalId;
 
         if (s.work) {
@@ -442,6 +450,13 @@ export async function createPanel(ctx: ContentScriptContext) {
 
         setRowStatus(root.querySelector('.actions')!, s.save);
         setRowStatus(root.querySelector('.artist-actions')!, s.artist);
+    }
+
+    // Nothing to say without a queue. While it loads, the bar stays if it is there (Retry, a restored page).
+    function showsQueueAlone(s: PageState): boolean {
+        if (s.signedOut || hideQueueBar()) return false;
+        if (s.queue.kind === 'loading') return mounted;
+        return s.queue.kind === 'error' || (s.queue.kind === 'ready' && s.queue.total > 0);
     }
 
     subscribe(render);

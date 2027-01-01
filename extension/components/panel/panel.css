@@ -64,6 +64,12 @@
 .minimized .restore { display: inline-flex; }
 .minimized .panel, .minimized .queue-bar { display: none; }
 
+/* A page without a work or an artist: the queue bar alone, with its own minimize button. */
+.queue-only .panel { display: none; }
+.queue-only .queue-bar { min-width: 220px; }
+.queue-bar .queue-minimize { display: none; position: static; }
+.queue-only .queue-bar .queue-minimize { display: inline-flex; }
+
 .missing-note { max-width: 260px; margin-top: 8px; color: #aaa; font-size: 12px; line-height: 1.4; }
 
 .undo-bar {

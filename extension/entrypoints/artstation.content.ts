@@ -28,7 +28,7 @@ export default defineContentScript({
         const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
         setState({ signedOut });
 
-        await createPanel(ctx);
+        await createPanel(ctx, 'ArtStation');
         observePreviews(ctx);
         handleChangeLocation(location.href);
         ctx.onInvalidated(watchQueue('ArtStation'));
