@@ -23,6 +23,9 @@ export interface BulkAction {
                     <span class="icon" aria-hidden="true">{{ action.icon }}</span>{{ action.label }}
                 </button>
             }
+            @if (withCategory()) {
+                <button type="button" [disabled]="count() === 0" title="Give the selected a category, or take one off" (click)="category.emit()">Category…</button>
+            }
             <button type="button" class="danger" [disabled]="count() === 0" [title]="removeTitle()" (click)="remove.emit()">Remove</button>
             <button type="button" class="done" title="Leave selection (Esc)" (click)="done.emit()">Done</button>
         </div>
@@ -63,6 +66,9 @@ export class BulkBarComponent {
     readonly allOnPage = input(false);
     readonly hint = input('Click to select');
     readonly removeTitle = input('Remove the selected');
+    // Library only: the Category… button.
+    readonly withCategory = input(false);
+    readonly category = output<void>();
     readonly setStatus = output<string>();
     readonly remove = output<void>();
     readonly selectPage = output<void>();

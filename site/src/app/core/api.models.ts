@@ -47,6 +47,22 @@ export interface Work {
     conflict: boolean;
     // The picture is gone from the site, and every other copy's too (docs/unavailable.md); null while one is there.
     unavailableSince: string | null;
+    // My own first, then characters, then series (docs/categories.md).
+    categories: Category[];
+}
+
+// What a work shows: a character or a series, found by the sites' tags, or a category of my own.
+export interface Category {
+    id: string;
+    name: string;
+    kind: 'Own' | 'Character' | 'Series';
+}
+
+// GET /categories: my works' categories with how many works each has, most first; uncategorized: works with none.
+export interface CategoryCounts {
+    total: number;
+    uncategorized: number;
+    categories: (Category & { works: number })[];
 }
 
 export interface WorkSource {
