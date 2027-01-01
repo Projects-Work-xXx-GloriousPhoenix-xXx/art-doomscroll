@@ -2,8 +2,8 @@
 
 What a work shows: a **character**, a **series**, or anything of the user's **own** ("Backgrounds"). Characters and series
 come from the sites' tags by themselves; the user corrects them by hand. The queue and the Library can then be narrowed
-to one category. Built so far: the server and
-the extension ([extension.md](extension.md#categories)). Next: the site's Library ([roadmap.md](roadmap.md)).
+to one category. In the
+extension: [extension.md](extension.md#categories); on the site: [site.md](site.md#library-page).
 
 ## Where a category comes from
 
