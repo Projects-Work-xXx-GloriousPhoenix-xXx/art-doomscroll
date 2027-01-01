@@ -57,7 +57,7 @@ is written to a log. A wrong merge is undone in one step. Without this the autom
 |---|---|---|---|
 | File hash (SHA-256) | byte-identical files only | any recompression or resize: useless here | ~0 |
 | **Perceptual hash** (aHash, dHash, pHash/DCT) | the same picture resized, recompressed, slightly recolored, small signature | crops, mirroring, borders, big watermarks, another version (sketch → final) | 64 bits per work; compare by Hamming distance |
-| Keypoints (ORB, SIFT) | crops, rotation, partial matches | — | heavy to store, pairwise comparison |
+| Keypoints (ORB, SIFT) | crops, rotation, partial matches | – | heavy to store, pairwise comparison |
 | Neural embeddings (CLIP, DINOv2) + `pgvector` | crops, edits, watermarks, sometimes versions | false matches on similar style | model 100–350 MB, ~50–200 ms per image on CPU |
 
 - Start with **pHash + dHash**: the main case is one artwork reposted on Pixiv and X (resize, recompression). Same

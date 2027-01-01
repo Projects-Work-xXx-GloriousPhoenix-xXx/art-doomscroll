@@ -1,3 +1,4 @@
+import { icon } from '@/utils/icons';
 import './style.css';
 import { sendMessage, statsCacheItem, type LibraryStats } from '@/utils/messaging';
 import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
@@ -48,10 +49,11 @@ function showUpdate(update: AvailableUpdate): void {
     });
     download.className = 'primary small';
     download.title = 'Open the release on GitHub';
-    const close = button('×', () => {
+    const close = button('', () => {
         void dismissUpdate(update.version);
         bar.hidden = true;
     });
+    close.append(icon('cross', 14));
     close.className = 'icon-button close';
     close.title = 'Hide until the next version';
     close.setAttribute('aria-label', 'Hide');

@@ -35,8 +35,8 @@ starts. The popup shows that it is waiting.
 
 | | | |
 |---|---|---|
-| **Works** | ⏱ **Later** — look at it properly later | ♥ **Like** · ✕ **Dislike** |
-| **Artists** | ⏱ **Later** — check out their other works | ★ **Follow** · ✓ **Seen** — looked, not for me |
+| **Works** | ⏱ **Later** – look at it properly later | ♥ **Like** · ✕ **Dislike** |
+| **Artists** | ⏱ **Later** – check out their other works | ★ **Follow** · ✓ **Seen** – looked, not for me |
 
 Dislike and Seen are worth setting too: the site shows them, so you know what you have already been through.
 
@@ -71,7 +71,7 @@ On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post, a
   other platform), the panel shows it with **Same** (merge them, as ⧉ does; **Undo** splits them) and **Not same**
   (never suggested again).
 
-- **—** in the corner minimizes the panel to a small button, on every page until you click it. Hotkeys keep working.
+- **–** in the corner minimizes the panel to a small button, on every page until you click it. Hotkeys keep working.
 - **Page not found:** when a site no longer shows a work (deleted or private), the panel stays. If the work is in your
   library you can still change its status or remove it, and **›** goes on through the queue.
 - **No panel on a site (Firefox)?** Open the extension's popup: if Firefox keeps it off some sites, it says so. Press
@@ -147,7 +147,7 @@ without a panel (home, search, tags) the bar is there by itself:
 └──────────────────────────────────────────┘
 ```
 
-Press `N` (or **›**) to open the first queued work, decide — `L`, `D`, follow the artist — and press `N` again for
+Press `N` (or **›**) to open the first queued work, decide – `L`, `D`, follow the artist – and press `N` again for
 the next one. If the bar says **Queue didn’t load**, the server did not answer: press **Retry**. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
 
 **One character at a time:** click the text in the middle of the bar and choose a category (or **No category**). The arrows and
@@ -174,7 +174,7 @@ in there (or within a few minutes, or when you open the settings). The last chan
 
 ## The site
 
-[art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — sign in with the same Google account
+[art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) – sign in with the same Google account
 (or use **Open library** in the extension's popup).
 
 - **Library:** your works as a grid. Tabs by status (keys `A` all, `L`, `Q`, `D`), search by title or artist,
@@ -225,7 +225,7 @@ The account menu (your avatar, top right) → **Settings**:
 
 - **Sessions:** where you are signed in (site and extension, browser and system). Sign out a device, or all
   other devices at once.
-- **Export and import:** download your library as a JSON file; import such a file — drop it on the card or click
+- **Export and import:** download your library as a JSON file; import such a file – drop it on the card or click
   to choose it. You see what will be added before anything changes; what you already have keeps its status
   unless you tick "Update statuses and notes that are newer in the file".
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt:** see [below](#import-from-pixiv).
@@ -246,7 +246,7 @@ The account menu (your avatar, top right) → **Settings**:
 Already have bookmarks and followed artists on Pixiv? Bring them in at once: extension popup → **Import** →
 **From Pixiv** (or Settings on the site → Import from a site → *Pixiv*). Pixiv opens with a dialog:
 
-1. Choose what to import — public bookmarks, private bookmarks, followed artists — with their counts.
+1. Choose what to import – public bookmarks, private bookmarks, followed artists – with their counts.
 2. The extension reads them from Pixiv (a progress bar; a few thousand bookmarks take under a minute).
 3. You see what is new and what is already in your library; nothing has changed yet.
 4. **Import:** bookmarks become ♥ **Liked**, followed artists ★ **Follow**. What you already had keeps its status,

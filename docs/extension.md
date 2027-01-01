@@ -40,7 +40,7 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
 │ [ ‹ ]       3 left in queue ▾     [ › ]  │   queue bar: "2 of 3" when this work is queued, ▾ one category
 └──────────────────────────────────────────┘
 ┌──────────────────────────────────────────┐
-│ Night city                       ⧉ ⌨  —  │   ⌨ hover: hotkey list, — minimizes the panel
+│ Night city                       ⧉ ⌨  –  │   ⌨ hover: hotkey list, – minimizes the panel
 │ by Artist B                              │
 │ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │   artist: Queued / Watching / Seen
 │ [ ⏱ Later ] [ ♥ Like ] [ ✕ Dislike ]  ⚠  │   work:   Queued / Liked / Disliked
@@ -53,7 +53,7 @@ On a profile page the title is the artist's name, the second line `@handle`, and
 
 ```text
 ┌──────────────────────────────────────────┐
-│ Artist B                           ⌨  —  │
+│ Artist B                           ⌨  –  │
 │ @artist_b                                │
 │ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │
 └──────────────────────────────────────────┘
@@ -249,6 +249,7 @@ Pixiv page                                          Extension
 | `utils/site-access.ts` | Sites Firefox keeps the extension off; Allow in the popup |
 | `utils/queue.ts` | Queue mode: `loadQueue`, `openQueued`, `queueNeighbour`, `queuePosition`, `watchQueue` |
 | `utils/categories.ts` | The open work's categories: `watchCategories`, `changeCategory`, sending the page's tags |
+| `utils/icons.ts` | `icon(name, size)`: the cross and the plus, drawn as SVG (a typed "×" or "+" sits off the middle) |
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
 | `components/panel/` | Panel UI: renders state, forwards clicks to `toggle*` actions |
@@ -374,10 +375,15 @@ the queue can go on (`utils/missing.ts`, `missing: true` in the state):
   not a user's is usually a page of the site's own, so it still shows no panel.
 - No Report duplicate and no look-alikes there.
 
+### Place on the page
+
+On Pixiv the panel stands 88px from the right edge, beside the site's "back to top" arrow, 16px elsewhere and on windows
+narrower than 600px (`beside-arrow` in `panel.css`).
+
 ### Minimized panel
 
-**—** in the panel's corner leaves a small button in its place (`local:panelMinimized`: this browser, every site and
-tab, until clicked). The hotkeys keep working, and the undo bar still shows. The queue bar shown alone has its own **—**.
+**–** in the panel's corner leaves a small button in its place (`local:panelMinimized`: this browser, every site and
+tab, until clicked). The hotkeys keep working, and the undo bar still shows. The queue bar shown alone has its own **–**.
 
 A page may redraw its whole `body` while it starts (DeviantArt does) and take the panel away with it: the panel checks twice a
 second that it is still in the page and puts itself back.

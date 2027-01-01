@@ -15,7 +15,7 @@ import { createCategoryUi } from '@/components/panel/categories';
 import { watchCategories } from '@/utils/categories';
 import { answerNotSame, loadLookAlikes } from '@/utils/look-alikes';
 
-// The panel minimized to a small button (— in its corner): in this browser, on every page and site until opened again.
+// The panel minimized to a small button (– in its corner): in this browser, on every page and site until opened again.
 const minimizedItem = storage.defineItem<boolean>('local:panelMinimized', { fallback: false });
 
 // On a page without a work or an artist (home, search, tags) only the queue bar shows, while there is a queue;
@@ -108,6 +108,7 @@ export async function createPanel(ctx: ContentScriptContext, platform: Platform,
                 </div>
             `;
 
+            container.querySelector('.dock')!.classList.toggle('beside-arrow', platform === 'Pixiv');
             categories.mount(container);
 
             container.querySelector('.queue-bar')!.addEventListener('click', (e) => {

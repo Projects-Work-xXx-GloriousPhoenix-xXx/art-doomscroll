@@ -376,7 +376,7 @@ Only the button creates an account.
   - The API sorts so a group's works come together (`sort=Newest`, `Updated`, `Artist`, `Platform`, `Category`); paging is
     unchanged (40 per page). The page splits its works into groups of consecutive works with the same local day,
     artist, platform or category; each group
-    has a header (day — Today / Yesterday / `Wed, 10 Dec 2026` — or the artist: avatar → their profile on the platform (title "… on Pixiv / X"), name → their works
+    has a header (day – Today / Yesterday / `Wed, 10 Dec 2026` – or the artist: avatar → their profile on the platform (title "… on Pixiv / X"), name → their works
     in the Library; the count on this page) and its own grid.
   - Groups are framed boxes on one page-wide grid: as many columns as the plain grid would have (tiles of at least
     170px; `columns`, from a `ResizeObserver` on the page), a group of n works spans n of them, at most a row. So six
@@ -417,7 +417,7 @@ Only the button creates an account.
   An icon's tooltip says the platform and status, and the copy's title when several are on one platform (`workLinks`).
   Differing statuses show a **Conflict** badge instead of the status and no status button highlighted; any status
   button settles it for all the sources. 🗑 removes the whole merged work (`?group=true`).
-- **Report duplicate** (the ⧉ button in the tile's bar): first **picking** — a sticky notice "Click the other copy of
+- **Report duplicate** (the ⧉ button in the tile's bar): first **picking** – a sticky notice "Click the other copy of
   …", the tile is outlined, a click on another tile picks it instead of opening it (search, tabs and pages keep
   working; Escape or Cancel stops). Then the dialog (`shared/merge-dialog/`) shows both and **Merge** sends
   `POST /me/merges/works`. **Paste a link** in the notice opens the dialog with a link field instead: **Find** asks

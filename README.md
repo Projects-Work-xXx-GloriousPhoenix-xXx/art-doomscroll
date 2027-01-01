@@ -2,7 +2,7 @@
 
 # art-doomscroll
 
-**Save the art you scroll past on Pixiv, X, Danbooru, ArtStation and DeviantArt — and come back to it.**
+**Save the art you scroll past on Pixiv, X, Danbooru, ArtStation and DeviantArt – and come back to it.**
 
 A browser extension adds a small panel to Pixiv, X, Danbooru, ArtStation and DeviantArt: like, dislike or save a work for later, follow an artist, all
 with one key. Everything goes into your own library, which you browse, search and filter on the
@@ -17,7 +17,7 @@ with one key. Everything goes into your own library, which you browse, search an
 ![TypeScript](https://img.shields.io/badge/TypeScript-WXT-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 
-**[How to use it →](docs/usage.md)**
+[![How to use it](https://img.shields.io/badge/How%20to%20use%20it%20%E2%86%92-3b82f6?style=for-the-badge)](docs/usage.md)
 
 </div>
 
@@ -33,8 +33,8 @@ The extension is not in the browsers' stores yet, so it is installed by hand:
 ### Chrome, Edge, Opera, Brave
 
 1. Download the `.zip` and unzip it into a folder you will keep (the browser loads the extension from there).
-2. Open the extensions page — `chrome://extensions`, `edge://extensions`, `opera://extensions` or
-   `brave://extensions` — and turn on **Developer mode**.
+2. Open the extensions page – `chrome://extensions`, `edge://extensions`, `opera://extensions` or
+   `brave://extensions` – and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Pin the extension to the toolbar and click it to **Sign in with Google**.
 
@@ -66,13 +66,13 @@ newer `.xpi` the same way, once.
   them.
 - **Import:** the popup's **Import** (from Pixiv, X, Danbooru, ArtStation or DeviantArt) brings in your bookmarks, likes, favorites and followed artists, with a
   preview first.
-- **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) — your works and artists,
+- **On the site:** [art-doomscroll.onrender.com](https://art-doomscroll.onrender.com) – your works and artists,
   by status, with search; merge a work or an artist saved twice (the site also suggests likely pairs). Settings has
   export, import and account deletion.
 
 Hotkeys, the queue order and the Undo time can be changed in the extension's settings (⚙ in the popup).
 
-Everything else — queue mode, undo, all hotkeys, the site — is in the **[user guide](docs/usage.md)**.
+Everything else – queue mode, undo, all hotkeys, the site – is in the **[user guide](docs/usage.md)**.
 
 ## Privacy
 

@@ -9,6 +9,15 @@
     font: 14px system-ui, sans-serif;
 }
 
+/* Pixiv's "back to top" arrow stands 28-76px from the right edge: to the left of it. A phone has no room for that. */
+@media (min-width: 600px) { .dock.beside-arrow { right: 88px; } }
+
+/* The edge has to be seen on a dark page too: some are the same grey. */
+.panel, .queue-bar, .queue-menu, .undo-bar, .restore {
+    border: 1px solid #555;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
 .panel {
     position: relative;
     padding: 12px;
@@ -65,9 +74,9 @@
 .restore {
     display: none; align-self: flex-end; align-items: center; justify-content: center;
     width: 40px; height: 40px; padding: 0;
-    border: 1px solid #444; border-radius: 10px; background: #1f1f1f; cursor: pointer;
+    border-radius: 10px; background: #1f1f1f; cursor: pointer;
 }
-.restore:hover { background: #2a2a2a; border-color: #555; }
+.restore:hover { background: #2a2a2a; border-color: #777; }
 .minimized .restore { display: inline-flex; }
 .minimized .panel, .minimized .queue-bar { display: none; }
 
@@ -235,7 +244,7 @@
 .queue-menu {
     order: -1; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box;
     max-height: min(360px, 50vh); padding: 6px;
-    background: #1f1f1f; color: #ddd; border: 1px solid #444; border-radius: 8px; font-size: 13px;
+    background: #1f1f1f; color: #ddd; border-radius: 8px; font-size: 13px;
 }
 .queue-menu-list, .cats-suggest { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 transparent; }
 .minimized .queue-menu { display: none; }
@@ -266,9 +275,9 @@
 .cat { padding-left: 9px; }
 .cat.own { border-color: #3b5b8f; }
 .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-remove { width: 22px; height: 22px; padding: 0; flex-shrink: 0; border: 0; border-radius: 11px; background: none; color: #888; font: inherit; font-size: 14px; cursor: pointer; }
+.cat-remove { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; flex-shrink: 0; border: 0; border-radius: 11px; background: none; color: #888; cursor: pointer; }
 .cat-remove:hover { color: #fca5a5; }
-.cat-add, .cat-more { padding: 0 9px; border-style: dashed; background: none; color: #999; font: inherit; cursor: pointer; }
+.cat-add, .cat-more { gap: 5px; padding: 0 9px; border-style: dashed; background: none; color: #999; font: inherit; cursor: pointer; }
 .cat-add:hover, .cat-more:hover { color: #ddd; border-color: #666; }
 .cats-add { margin-top: 8px; }
 .cats-suggest { max-height: 190px; margin-top: 4px; }
