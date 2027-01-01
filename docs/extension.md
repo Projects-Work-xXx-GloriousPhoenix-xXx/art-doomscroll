@@ -330,7 +330,8 @@ from the illust fields without an avatar, so saving still works.
    registers hotkeys and the facade, and calls `handleChangeLocation(location.href)`;
    `wxt:locationchange` calls it again on SPA navigation.
 2. Profile URL: see [Profile page](#profile-page) below.
-3. Neither artwork nor profile: `work: null`, `profile: null`, panel is removed.
+3. Neither artwork nor profile (home, search, tags): `work: null`, `profile: null`; only the queue bar is left, if there is
+   a queue ([Queue mode](#queue-mode)).
 4. `fetchWork(id)`; on failure see [Missing pages](#missing-pages).
 5. Signed out: `work` set, `save` / `artist` to `idle` / `none`, no API request; the panel shows the hint.
 6. Otherwise `work` set, `save` and `artist` set to `checking` (buttons disabled, pulsing), then
@@ -374,7 +375,10 @@ the queue can go on (`utils/missing.ts`, `missing: true` in the state):
 ### Minimized panel
 
 **—** in the panel's corner leaves a small button in its place (`local:panelMinimized`: this browser, every site and
-tab, until clicked). The hotkeys keep working, and the undo bar still shows.
+tab, until clicked). The hotkeys keep working, and the undo bar still shows. The queue bar shown alone has its own **—**.
+
+A page may redraw its whole `body` while it starts (DeviantArt does) and take the panel away with it: the panel checks twice a
+second that it is still in the page and puts itself back.
 
 ### Panel buttons
 
@@ -509,6 +513,9 @@ CSRF token), and the artwork page shows every image at full size.
 - **Queue bar** above the panel: "N left in queue", or "2 of 5" when the current work is queued, "Queue is empty",
   "Loading queue…", "Queue didn’t load" with **Retry** on error; the arrows are shown only for a loaded, non-empty queue. Hidden while signed out. An arrow is disabled
   when `queueNeighbour` has nowhere to go.
+- **On pages without a work or an artist** (home, search, tags) the bar shows alone (`queue-only`): while something is queued,
+  or when the queue didn’t load. An empty or loading queue shows nothing there. Not in X's messages, where the corner is
+  the Send button's (`hideQueueBar` of `createPanel`).
 - **Errors:** a failed request is repeated after 2, 5, 10 and 20 s (the server may be starting). Then the cached queue
   stays if there is one; without it the bar says "Queue didn’t load".
 - Only the first 100 queued works are loaded; `total` still counts all of them.
