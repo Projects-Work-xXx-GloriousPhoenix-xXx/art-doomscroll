@@ -1,4 +1,4 @@
-import { icon } from '@/utils/icons';
+import { icon, iconText } from '@/utils/icons';
 import './style.css';
 import { sendMessage, statsCacheItem, type LibraryStats } from '@/utils/messaging';
 import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
@@ -9,9 +9,13 @@ import { availableUpdate, dismissUpdate, type AvailableUpdate } from '@/utils/up
 type View = { kind: 'loading' } | AuthState;
 
 const app = document.querySelector<HTMLElement>('#app')!;
-// The header's right end (the avatar) and the footer (email, Sign out): shown only when signed in.
+// The header's right end: shown only when signed in.
 const avatarSlot = document.querySelector<HTMLElement>('#avatar')!;
-const footer = document.querySelector<HTMLElement>('#footer')!;
+
+// The footer, signed in or not: the donation link and this version.
+const version = text('span', `v${browser.runtime.getManifest().version}`, 'version');
+version.title = 'The version of the extension';
+document.querySelector('#footer')!.append(supportLink(), version);
 
 // A newer version on GitHub: a bar above everything, whether signed in or not.
 void availableUpdate().then((update) => { if (update) showUpdate(update); });
@@ -83,8 +87,6 @@ function render(view: View): void {
     ticker = undefined;
     avatarSlot.replaceChildren();
     avatarSlot.hidden = true;
-    footer.replaceChildren();
-    footer.hidden = true;
 
     switch (view.kind) {
         case 'loading':
@@ -119,16 +121,9 @@ function render(view: View): void {
 
             const library = button('Open library', openLibrary);
             library.className = 'primary';
-            app.replaceChildren(counts(view.user), library, importRow(), supportLink());
-
-            const email = text('span', '', 'email');
-            email.title = user.email;
             const signOut = button('Sign out', onSignOut);
-            signOut.className = 'outline';
-            signOut.title = 'Sign out of Art Doomscroll in this browser';
-            footer.append(email, signOut);
-            footer.hidden = false;
-            fitEmail(email, user.email);
+            signOut.title = `Sign out of Art Doomscroll in this browser (${user.email})`;
+            app.replaceChildren(counts(view.user), library, importRow(), signOut);
             break;
         }
     }
@@ -151,12 +146,12 @@ const IMPORT_SOURCES = [
         title: 'Your DeviantArt favourites and watched artists into the library' },
 ];
 
-// A quiet link under Import: the donation jar in a new tab.
+// A quiet link in the footer: the donation jar in a new tab.
 function supportLink(): HTMLElement {
     const link = document.createElement('a');
     link.className = 'support';
     link.href = SUPPORT_URL;
-    link.textContent = '♥ Support Art Doomscroll';
+    link.append(...iconText('♥ Support Art Doomscroll'));
     link.title = 'A donation through monobank (any card, Apple Pay, Google Pay)';
     link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -377,32 +372,6 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
     b.textContent = label;
     b.addEventListener('click', onClick);
     return b;
-}
-
-function fitMiddle(el: HTMLElement, text: string, suffix = '', tail = 3): void {
-    const chars = [...text];
-    const build = (head: number) =>
-        chars.slice(0, head).join('') + '…' + chars.slice(-tail).join('') + suffix;
-
-    el.textContent = text + suffix;
-    if (el.scrollWidth <= el.clientWidth) return;
-    if (chars.length <= tail + 1) return;
-
-    let lo = 1;
-    let hi = chars.length - tail - 1;
-    while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        el.textContent = build(mid);
-        if (el.scrollWidth <= el.clientWidth) lo = mid;
-        else hi = mid - 1;
-    }
-    el.textContent = build(lo);
-}
-
-function fitEmail(el: HTMLElement, email: string): void {
-    const at = email.lastIndexOf('@');
-    if (at < 0) fitMiddle(el, email);
-    else fitMiddle(el, email.slice(0, at), email.slice(at));
 }
 
 render({ kind: 'loading' });

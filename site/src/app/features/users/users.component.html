@@ -48,9 +48,9 @@
         </ul>
         @if (d.totalPages > 1) {
             <nav class="pager">
-                <button type="button" [disabled]="!d.hasPrevious" (click)="go(d.pageNumber - 1)">‹ Previous</button>
+                <button type="button" [disabled]="!d.hasPrevious" (click)="go(d.pageNumber - 1)"><app-icon name="back" /> Previous</button>
                 <span>{{ d.pageNumber }} / {{ d.totalPages }}</span>
-                <button type="button" [disabled]="!d.hasNext" (click)="go(d.pageNumber + 1)">Next ›</button>
+                <button type="button" [disabled]="!d.hasNext" (click)="go(d.pageNumber + 1)">Next <app-icon name="forward" /></button>
             </nav>
         }
     }

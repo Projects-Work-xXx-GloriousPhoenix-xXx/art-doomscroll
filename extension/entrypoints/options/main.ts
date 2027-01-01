@@ -1,6 +1,7 @@
 import './style.css';
 import { storage } from 'wxt/utils/storage';
 import { QUEUE_CACHE_KEY } from '@/utils/queue';
+import { iconText } from '@/utils/icons';
 import { sendMessage } from '@/utils/messaging';
 import {
     DEFAULT_SETTINGS, HOTKEY_ACTIONS, UNDO_CHOICES, isAllowedKey, keyLabel, loadSettings, sameKey, saveSettings,
@@ -214,7 +215,7 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
 
 function text(tag: string, value: string, className?: string): HTMLElement {
     const el = document.createElement(tag);
-    el.textContent = value;
+    el.append(...iconText(value));
     if (className) el.className = className;
     return el;
 }

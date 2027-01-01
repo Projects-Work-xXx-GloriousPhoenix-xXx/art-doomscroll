@@ -1,5 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { AdminApi, ModerationAction, ModerationGroup, ModerationItem, ModerationView } from '../../core/admin-api';
 import { Page } from '../../core/api.models';
 import { ModerationCount } from '../../core/conflict-count';
@@ -38,7 +39,7 @@ function likely(open: ReadonlySet<string>, group: ModerationGroup): ReadonlySet<
 // others kept apart from them. A merge here is for everyone: in the catalog and in every library that has them.
 @Component({
     selector: 'app-moderation',
-    imports: [DatePipe, NgTemplateOutlet, ProxiedImagePipe, MediaBadgeComponent, SourceIconsComponent],
+    imports: [IconComponent, DatePipe, NgTemplateOutlet, ProxiedImagePipe, MediaBadgeComponent, SourceIconsComponent],
     templateUrl: './moderation.component.html',
     styleUrl: './moderation.component.scss',
 })

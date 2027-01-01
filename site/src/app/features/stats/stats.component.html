@@ -236,7 +236,7 @@
                             <span class="liked" [style.width.%]="percent(a.liked, topMax())"></span>
                             <span class="rest" [style.width.%]="percent(a.works - a.liked, topMax())"></span>
                         </div>
-                        <span class="top-count">{{ a.works }} <span class="muted">· ♥ {{ a.liked }}</span></span>
+                        <span class="top-count">{{ a.works }} <span class="muted">· <app-icon name="heart" /> {{ a.liked }}</span></span>
                     </li>
                 }
             </ol>

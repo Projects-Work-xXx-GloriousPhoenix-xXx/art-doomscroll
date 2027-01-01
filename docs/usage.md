@@ -25,8 +25,9 @@ Installation is in the [README](../README.md#install).
 
 ## Signing in
 
-Click the extension's icon in the toolbar → **Sign in with Google**. The popup then shows your account,
-**Open library** (the site, already signed in), **Import** (from Pixiv or X) and **Sign out**.
+Click the extension's icon in the toolbar → **Sign in with Google**. The popup then shows your counts,
+**Open library** (the site, already signed in), **Import** and **Sign out**. Point at your picture to see which account
+it is; the extension's version is in the bottom corner.
 
 The server is on a free plan: if nobody has used it for a while, the first sign-in can take up to a minute while it
 starts. The popup shows that it is waiting.

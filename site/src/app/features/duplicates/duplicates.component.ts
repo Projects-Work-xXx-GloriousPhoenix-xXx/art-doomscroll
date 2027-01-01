@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { Artist, Work, WorkInCommon } from '../../core/api.models';
 import { ConflictCount, DuplicateCount } from '../../core/conflict-count';
 import { LibraryApi } from '../../core/library-api';
@@ -26,7 +27,7 @@ interface CommonOf {
 // this page is in the top bar only while there are some.
 @Component({
     selector: 'app-duplicates',
-    imports: [ProxiedImagePipe, RouterLink, SourceIconsComponent, MediaBadgeComponent, NgTemplateOutlet, RefreshButtonComponent],
+    imports: [IconComponent, ProxiedImagePipe, RouterLink, SourceIconsComponent, MediaBadgeComponent, NgTemplateOutlet, RefreshButtonComponent],
     templateUrl: './duplicates.component.html',
     styleUrl: './duplicates.component.scss',
 })

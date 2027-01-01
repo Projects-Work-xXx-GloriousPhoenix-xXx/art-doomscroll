@@ -64,7 +64,7 @@
                                     @if (picking && open) {
                                         <button type="button" class="thumb" [attr.aria-pressed]="ticked" [attr.aria-label]="'The same: ' + (work.title ?? 'Untitled')" (click)="toggle(card, item.id)">
                                             <ng-container *ngTemplateOutlet="workPicture; context: { work }" />
-                                            <span class="tick" aria-hidden="true">✓</span>
+                                            <span class="tick" aria-hidden="true"><app-icon name="check" /></span>
                                         </button>
                                     } @else {
                                         <a class="thumb" [href]="work.url" target="_blank" rel="noopener">
@@ -81,7 +81,7 @@
                                     @if (picking && open) {
                                         <button type="button" class="avatar" [attr.aria-pressed]="ticked" [attr.aria-label]="'The same: ' + artist.displayName" (click)="toggle(card, item.id)">
                                             <ng-container *ngTemplateOutlet="artistPicture; context: { artist }" />
-                                            <span class="tick" aria-hidden="true">✓</span>
+                                            <span class="tick" aria-hidden="true"><app-icon name="check" /></span>
                                         </button>
                                     } @else {
                                         <a class="avatar" [href]="artist.profiles[0]?.profileUrl" target="_blank" rel="noopener">
@@ -131,7 +131,7 @@
                                 }
                             } @else if (commonPairs(card).length > 0) {
                                 <button type="button" class="link" [attr.aria-expanded]="common().has(card.key)" [attr.aria-controls]="'common-' + card.key" (click)="toggleCommon(card)">
-                                    {{ card.items.length === 2 ? card.pairs[0].reason : 'Works in common' }} {{ common().has(card.key) ? '▴' : '▾' }}
+                                    {{ card.items.length === 2 ? card.pairs[0].reason : 'Works in common' }} <app-icon [name]="common().has(card.key) ? 'up' : 'down'" />
                                 </button>
                             } @else if (card.items.length === 2) {
                                 {{ card.pairs[0].reason }}

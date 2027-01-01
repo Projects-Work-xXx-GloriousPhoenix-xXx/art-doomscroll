@@ -1,3 +1,4 @@
+import { iconText } from '@/utils/icons';
 import styles from './quick-button.css?inline';
 
 export interface QuickResult {
@@ -19,7 +20,7 @@ export function createQuickButton(label: string, onClick: () => Promise<QuickRes
     style.textContent = styles;
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = label;
+    button.replaceChildren(...iconText(label));
     shadow.append(style, button);
 
     let undo: (() => Promise<void>) | null = null;
@@ -39,11 +40,11 @@ export function createQuickButton(label: string, onClick: () => Promise<QuickRes
             if (undo) {
                 await undo();
                 undo = null;
-                button.textContent = label;
+                button.replaceChildren(...iconText(label));
                 button.disabled = false;
             } else {
                 const result = await onClick();
-                button.textContent = `✓ ${result.status}`;
+                button.replaceChildren(...iconText(`✓ ${result.status}`));
                 if (result.undo) {
                     undo = result.undo;
                     button.disabled = false;
@@ -51,7 +52,7 @@ export function createQuickButton(label: string, onClick: () => Promise<QuickRes
                 }
             }
         } catch (err) {
-            button.textContent = '⚠ Retry';
+            button.replaceChildren(...iconText('⚠ Retry'));
             button.title = String(err);
             button.disabled = false;
         }
@@ -63,7 +64,7 @@ export function createQuickButton(label: string, onClick: () => Promise<QuickRes
         element: host,
         markSaved(status) {
             if (button.disabled || undo) return;
-            button.textContent = `✓ ${status}`;
+            button.replaceChildren(...iconText(`✓ ${status}`));
             button.disabled = true;
         },
         setStatus(status) {
@@ -71,10 +72,10 @@ export function createQuickButton(label: string, onClick: () => Promise<QuickRes
             undo = null;
             button.title = '';
             if (status === null) {
-                button.textContent = label;
+                button.replaceChildren(...iconText(label));
                 button.disabled = false;
             } else {
-                button.textContent = `✓ ${status}`;
+                button.replaceChildren(...iconText(`✓ ${status}`));
                 button.disabled = true;
             }
         },

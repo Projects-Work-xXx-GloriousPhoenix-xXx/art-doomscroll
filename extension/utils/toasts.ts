@@ -24,7 +24,7 @@ export function workUndoneToast(work: WorkPayload, heading: string): ToastInput 
     return {
         key: `work:${work.externalId}`,
         kind: 'undone',
-        icon: '↺',
+        icon: 'undo',
         heading,
         title: work.title || 'Untitled',
         subtitle: by ? `by ${by} · library unchanged` : 'Library unchanged',

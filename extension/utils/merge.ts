@@ -70,7 +70,7 @@ export async function splitCopy(copy: CopySource): Promise<string | null> {
         showToast({
             key: `work:${work.externalId}`,
             kind: 'undone',
-            icon: '⧉',
+            icon: 'copies',
             heading: 'Split off',
             title: work.title || 'Untitled',
             subtitle: `${where} is a work of its own again`,
@@ -123,7 +123,7 @@ export async function mergeWithOpen(other: FoundWork): Promise<string | null> {
         showToast({
             key: `work:${externalId}`,
             kind: 'undone',
-            icon: '⧉',
+            icon: 'copies',
             heading: 'Merged',
             title: other.title || 'Untitled',
             subtitle: merge.conflict

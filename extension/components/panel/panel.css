@@ -45,7 +45,6 @@
 .queue-label:hover:not(:disabled), .queue-label[aria-expanded="true"] { background: #2a2a2a; color: #ddd; }
 .queue-label:disabled { cursor: default; }
 .queue-filter { min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; color: #a5c0ff; }
-.caret { color: #777; font-size: 11px; }
 .queue-label b { color: #fff; font-weight: 600; }
 .queue-nav {
     width: 30px;
@@ -207,7 +206,8 @@
     position: absolute; top: 50%; right: -11px; transform: translateY(-50%);
     width: 10px; display: flex; align-items: center; justify-content: center; font-size: 10px;
 }
-.row-status.error::after { content: '⚠'; color: #f59e0b; }
+.row-status svg { display: none; color: #f59e0b; }
+.row-status.error svg { display: block; }
 /* At work: no spinner, the buttons themselves pulse. */
 .checking button:disabled,
 .saving button.active:disabled { animation: pulse 1.2s ease-in-out infinite alternate; }

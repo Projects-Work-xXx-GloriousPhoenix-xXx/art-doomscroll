@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { environment } from '../../../environments/environment';
 import { ARTIST_STATUSES, ArtistStatus, Stats, StatsOverview, WORK_STATUSES, WorkStatus } from '../../core/api.models';
 import { ProxiedImagePipe } from '../../shared/proxied-image.pipe';
@@ -33,7 +34,7 @@ interface Share<S> { status: S; count: number; percent: number }
 // /me/stats/overview (local days: the browser's UTC offset goes with the request).
 @Component({
     selector: 'app-stats',
-    imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, ProxiedImagePipe, RefreshButtonComponent],
+    imports: [IconComponent, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, ProxiedImagePipe, RefreshButtonComponent],
     templateUrl: './stats.component.html',
     styleUrl: './stats.component.scss',
 })
