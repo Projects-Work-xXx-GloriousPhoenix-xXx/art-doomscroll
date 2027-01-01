@@ -11,6 +11,8 @@ import { sendMessage, type LookupWorkResult } from '@/utils/messaging';
 import { getState, setState } from '@/utils/state';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
+import { showMissingWork } from '@/utils/missing';
+import { isSignedOut } from '@/utils/session';
 import { IMPORT_HASH, openDanbooruImport } from '@/components/danbooru-import/danbooru-import';
 
 // Danbooru (docs/danbooru-dependencies.md): the panel on a post page (/posts/123) and on an artist's page
@@ -21,8 +23,8 @@ export default defineContentScript({
     cssInjectionMode: 'ui',
     async main(ctx) {
         // The settings (hotkeys, queue order, Undo time) before anything uses them; the panel follows changes.
-        const [user] = await Promise.all([sendMessage('getUser').catch(() => undefined), loadSettings()]);
-        setState({ signedOut: user === null });
+        const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
+        setState({ signedOut });
 
         await createPanel(ctx);
         observePreviews(ctx);
@@ -90,8 +92,8 @@ async function handleChangeLocation(url: string) {
     try {
         work = await fetchWork(id);
     } catch {
-        if (getPostId(location.href) !== id) return;
-        setState({ work: null, profile: null });
+        const isStale = () => getPostId(location.href) !== id;
+        if (!isStale()) await showMissingWork('Danbooru', id, url, isStale);
         return;
     }
 

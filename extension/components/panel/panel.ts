@@ -6,14 +6,18 @@ import { onUndoChange, undoLast } from '@/utils/undo';
 import { undoMs, watchSettings } from '@/utils/settings';
 import { toggleArtistStatus, toggleWorkStatus } from '@/utils/actions';
 import { type ArtistState, type PageState, type SaveState, currentArtist, getState, isBusy, subscribe } from '@/utils/state';
-import { openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
+import { loadQueue, openQueued, queueNeighbour, queuePosition } from '@/utils/queue';
+import { storage } from 'wxt/utils/storage';
 import { artistWorksUrl } from '@/utils/site';
 import { sendMessage, type FoundWork, type LookAlike } from '@/utils/messaging';
 import { findOtherCopy, loadCopies, mergeWithOpen, splitCopy, type CopySource } from '@/utils/merge';
 import { answerNotSame, loadLookAlikes } from '@/utils/look-alikes';
 
+// The panel minimized to a small button (— in its corner): in this browser, on every page and site until opened again.
+const minimizedItem = storage.defineItem<boolean>('local:panelMinimized', { fallback: false });
 
 export async function createPanel(ctx: ContentScriptContext) {
+    let minimized = await minimizedItem.getValue().catch(() => false);
     const ui = await createShadowRootUi(ctx, {
         name: 'art-doomscroll-panel',
         position: 'overlay',
@@ -25,6 +29,7 @@ export async function createPanel(ctx: ContentScriptContext) {
                 <div class="queue-bar">
                     <button class="queue-nav" data-step="-1" title="Previous in queue (Shift+N, or ← on a queued work)" aria-label="Previous in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <span class="queue-label"></span>
+                    <button class="queue-retry" title="Load the queue again" hidden>Retry</button>
                     <button class="queue-nav" data-step="1" title="Next in queue (N, or → on a queued work)" aria-label="Next in queue"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </div>
                 <div class="undo-bar" hidden>
@@ -32,7 +37,9 @@ export async function createPanel(ctx: ContentScriptContext) {
                     <button class="undo-btn" title="Undo (Ctrl+Z)">Undo</button>
                     <span class="undo-timer"></span>
                 </div>
+                <button class="restore" title="Show the panel" aria-label="Show the Art Doomscroll panel"><svg viewBox="0 0 128 128" width="24" height="24" aria-hidden="true"><rect x="22" y="30" width="76" height="80" rx="12" fill="#f2f2f2"/><path d="M22 96l24-24 16 13 14-10 22 20v3a12 12 0 0 1-12 12H34a12 12 0 0 1-12-12z" fill="#3b82f6"/><circle cx="94" cy="34" r="26" fill="#ff4d6d" stroke="#1f1f1f" stroke-width="6"/><path d="M94 48c-8-5-13-10-13-16a6.5 6.5 0 0 1 13-3.2 6.5 6.5 0 0 1 13 3.2c0 6-5 11-13 16z" fill="#fff"/></svg></button>
                 <div class="panel">
+                    <button class="minimize" title="Minimize the panel (hotkeys keep working)" aria-label="Minimize the panel"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
                     <span class="help">⌨<div class="help-popup"></div></span>
                     <button class="report" title="Report duplicate: the same work saved elsewhere" aria-label="Report duplicate" aria-expanded="false"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6" y="6" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
                     <div class="title"></div>
@@ -40,6 +47,7 @@ export async function createPanel(ctx: ContentScriptContext) {
                         <span class="artist"></span>
                         <a class="site-link" target="_blank" rel="noopener" title="The artist's works on the art-doomscroll site" hidden>In library ›</a>
                     </div>
+                    <div class="missing-note" hidden></div>
                     <div class="artist-actions">
                         <button data-artist-status="Queued" class="queue" title="Check later">⏱ Later</button>
                         <button data-artist-status="Watching" class="follow" title="Follow">★ Follow</button>
@@ -88,6 +96,15 @@ export async function createPanel(ctx: ContentScriptContext) {
                 if (!button || !target) return;
                 openQueued(target.platform, button.dataset.step === '-1' ? -1 : 1);
             });
+
+            container.querySelector('.queue-retry')!.addEventListener('click', () => {
+                const target = currentArtist(getState());
+                if (target) void loadQueue(target.platform);
+            });
+
+            container.querySelector('.minimize')!.addEventListener('click', () => setMinimized(true));
+            container.querySelector('.restore')!.addEventListener('click', () => setMinimized(false));
+            showMinimized(container);
 
             container.querySelectorAll<HTMLButtonElement>('button[data-status], button[data-artist-status]').forEach((b) => {
                 b.dataset.title = b.title;
@@ -159,6 +176,22 @@ export async function createPanel(ctx: ContentScriptContext) {
             ctx.onInvalidated(watchSettings(renderHelp));
         },
     });
+
+    function showMinimized(root: HTMLElement) {
+        root.querySelector('.dock')!.classList.toggle('minimized', minimized);
+    }
+
+    function setMinimized(value: boolean) {
+        minimized = value;
+        showMinimized(ui.uiContainer);
+        void minimizedItem.setValue(value).catch(() => {});
+    }
+
+    // Minimized or opened in another tab.
+    ctx.onInvalidated(minimizedItem.watch((value) => {
+        minimized = value;
+        if (mounted) showMinimized(ui.uiContainer);
+    }));
 
     let mounted = false;
     // Report duplicate: open for this work (its externalId), the copy found, a request in flight.
@@ -357,10 +390,10 @@ export async function createPanel(ctx: ContentScriptContext) {
         const name = target.artist.displayName ?? target.artist.externalId;
 
         if (s.work) {
-            root.querySelector('.title')!.textContent = s.work.title ?? '(untitled)';
-            root.querySelector('.artist')!.textContent = `by ${name}`;
+            root.querySelector('.title')!.textContent = s.work.title ?? (s.missing ? 'Work not found' : '(untitled)');
+            root.querySelector('.artist')!.textContent = name ? `by ${name}` : '';
         } else {
-            root.querySelector('.title')!.textContent = name;
+            root.querySelector('.title')!.textContent = s.missing ? 'Artist not found' : name;
             root.querySelector('.artist')!.textContent = target.artist.handle ? `@${target.artist.handle}` : '';
         }
 
@@ -370,14 +403,17 @@ export async function createPanel(ctx: ContentScriptContext) {
         siteLink.hidden = s.signedOut || savedArtistId === null;
         if (savedArtistId) siteLink.href = artistWorksUrl(savedArtistId);
 
-        root.querySelector<HTMLElement>('.artist-actions')!.hidden = s.signedOut;
-        root.querySelector<HTMLElement>('.actions')!.hidden = s.signedOut || !s.work;
+        root.querySelector<HTMLElement>('.artist-actions')!.hidden = s.signedOut || (s.missing && (!!s.work || s.artist.kind === 'none'));
+        root.querySelector<HTMLElement>('.actions')!.hidden = s.signedOut || !s.work || (s.missing && s.save.kind === 'idle');
+        const note = root.querySelector<HTMLElement>('.missing-note')!;
+        note.hidden = !s.missing;
+        if (s.missing) note.textContent = missingNote(s, target.platform);
         root.querySelector<HTMLElement>('.signin-hint')!.hidden = !s.signedOut;
         // Report duplicate: for an open work, signed in; closes when the page moves to another work.
-        root.querySelector<HTMLElement>('.report')!.hidden = s.signedOut || !s.work;
+        root.querySelector<HTMLElement>('.report')!.hidden = s.signedOut || !s.work || s.missing;
         if (mergeFor !== null && (s.signedOut || s.work?.externalId !== mergeFor)) toggleMerge(false);
         // Confirm Duplicates: asked once for each work opened while signed in.
-        const lookKey = !s.signedOut && s.work ? s.work.externalId : null;
+        const lookKey = !s.signedOut && s.work && !s.missing ? s.work.externalId : null;
         if (lookKey !== lookFor) {
             lookFor = lookKey;
             looks = [];
@@ -404,8 +440,8 @@ export async function createPanel(ctx: ContentScriptContext) {
             b.title = active ? 'Click again to remove' : b.dataset.title ?? '';
         });
 
-        setRowStatus(root.querySelector('.actions .row-status')!, s.save);
-        setRowStatus(root.querySelector('.artist-actions .row-status')!, s.artist);
+        setRowStatus(root.querySelector('.actions')!, s.save);
+        setRowStatus(root.querySelector('.artist-actions')!, s.artist);
     }
 
     subscribe(render);
@@ -431,14 +467,15 @@ function renderQueueBar(root: HTMLElement, s: PageState) {
 
     bar.hidden = s.signedOut || s.queue.kind === 'idle';
     label.title = '';
+    root.querySelector<HTMLElement>('.queue-retry')!.hidden = s.queue.kind !== 'error';
 
     switch (s.queue.kind) {
         case 'loading':
             label.textContent = 'Loading queue…';
             break;
         case 'error':
-            label.textContent = 'Queue unavailable';
-            label.title = 'Could not load the queue. It is reloaded on the next page.';
+            label.textContent = 'Queue didn’t load';
+            label.title = 'The server did not answer. Your queue is safe.';
             break;
         case 'ready': {
             const { total } = s.queue;
@@ -468,8 +505,18 @@ function strong(text: string): HTMLElement {
     return el;
 }
 
-function setRowStatus(el: Element, s: SaveState | ArtistState) {
-    el.classList.toggle('busy', isBusy(s));
+function missingNote(s: PageState, platform: string): string {
+    const what = s.work ? 'work' : 'artist';
+    const inLibrary = s.work ? s.save.kind === 'saved' : s.artist.kind === 'saved';
+    return `${platform} doesn’t show this ${what}: it may be deleted or private.`
+        + (inLibrary ? ' It is still in your library.' : '');
+}
+
+// A row at work: its buttons pulse (all while its status is looked up, the pressed one while it is saved).
+function setRowStatus(row: Element, s: SaveState | ArtistState) {
+    row.classList.toggle('checking', s.kind === 'checking');
+    row.classList.toggle('saving', s.kind === 'saving');
+    const el = row.querySelector('.row-status')!;
     el.classList.toggle('error', s.kind === 'error');
     el.setAttribute('title', s.kind === 'error' ? s.message : '');
 }

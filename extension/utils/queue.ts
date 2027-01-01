@@ -7,6 +7,8 @@ import { storage } from 'wxt/utils/storage';
 import { getSettings } from '@/utils/settings';
 
 const QUEUE_PAGE = 100;
+// The server may be starting (a deploy, Render's free plan after a pause: up to a minute): asked again after these.
+const RETRY_MS = [2_000, 5_000, 10_000, 20_000];
 
 // The last known queue per platform, so a new page (every queue step is a full page load) shows the bar at once
 // and refreshes it in the background. Cleared by the background on sign-out.
@@ -41,15 +43,29 @@ export async function loadQueue(platform: Platform): Promise<void> {
         }
     }
 
-    try {
-        const page = await sendMessage('listWorks', { platform, status: 'Queued', sort: getSettings().queueOrder, pageSize: QUEUE_PAGE });
-        if (seq !== loadSeq) return;
-        const items = page.items.map(({ externalId, url }) => ({ externalId, url }));
-        setState({ queue: { kind: 'ready', items, done: [], total: page.totalCount } });
-        await saveCache(platform, items, page.totalCount);
-    } catch (e) {
-        if (seq !== loadSeq) return;
-        setState(isNotSignedIn(e) ? { signedOut: true, queue: { kind: 'idle' } } : { queue: { kind: 'error' } });
+    for (let attempt = 0; ; attempt++) {
+        try {
+            const page = await sendMessage('listWorks', { platform, status: 'Queued', sort: getSettings().queueOrder, pageSize: QUEUE_PAGE });
+            if (seq !== loadSeq) return;
+            const items = page.items.map(({ externalId, url }) => ({ externalId, url }));
+            setState({ queue: { kind: 'ready', items, done: [], total: page.totalCount } });
+            await saveCache(platform, items, page.totalCount);
+            return;
+        } catch (e) {
+            if (seq !== loadSeq) return;
+            if (isNotSignedIn(e)) {
+                setState({ signedOut: true, queue: { kind: 'idle' } });
+                return;
+            }
+            const delay = RETRY_MS[attempt];
+            if (delay === undefined) {
+                // The last known queue, if there is one, stays usable.
+                if (getState().queue.kind !== 'ready') setState({ queue: { kind: 'error' } });
+                return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            if (seq !== loadSeq) return;
+        }
     }
 }
 

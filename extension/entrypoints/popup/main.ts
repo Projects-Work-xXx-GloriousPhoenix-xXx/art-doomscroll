@@ -2,6 +2,7 @@ import './style.css';
 import { sendMessage, statsCacheItem, type LibraryStats } from '@/utils/messaging';
 import { getAuthState, watchAuthState, type AuthState, type AuthUser } from '@/utils/auth';
 import { SUPPORT_URL, libraryUrl } from '@/utils/site';
+import { requestAccess, siteName, sitesWithoutAccess } from '@/utils/site-access';
 import { availableUpdate, dismissUpdate, type AvailableUpdate } from '@/utils/update-check';
 
 type View = { kind: 'loading' } | AuthState;
@@ -13,6 +14,26 @@ const footer = document.querySelector<HTMLElement>('#footer')!;
 
 // A newer version on GitHub: a bar above everything, whether signed in or not.
 void availableUpdate().then((update) => { if (update) showUpdate(update); });
+
+// Sites where Firefox keeps the panel off: a bar with Allow.
+void sitesWithoutAccess().then((origins) => { if (origins.length) showAccess(origins); });
+
+function showAccess(origins: string[]): void {
+    const bar = document.querySelector<HTMLElement>('#access')!;
+    const allow = button('Allow', () => {
+        // The popup closes when Firefox asks; if it stays, the bar goes once allowed.
+        void requestAccess(origins).then((granted) => { if (granted) bar.hidden = true; });
+    });
+    allow.className = 'primary small';
+    const words = document.createElement('div');
+    words.className = 'update-text';
+    words.append(
+        text('strong', 'The panel is off on some sites'),
+        text('span', `Firefox needs your permission for ${origins.map(siteName).join(', ')}. Then reload the page.`, 'muted'),
+    );
+    bar.replaceChildren(words, allow);
+    bar.hidden = false;
+}
 
 function showUpdate(update: AvailableUpdate): void {
     const bar = document.querySelector<HTMLElement>('#update')!;

@@ -24,6 +24,10 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
   **Sign out** (an outlined button, not a grey link: easy to find).
 - **Import from Pixiv**, **X**, **Danbooru**, **ArtStation** and **DeviantArt**: what I saved there (bookmarks, likes,
   follows, favorites) into the library, with a preview first.
+- **Site access (Firefox)**: Firefox can leave the extension without access to a site (a site added by an update, or the
+  user's choice), and then a page has no panel until the toolbar button is clicked on it. The popup lists such sites
+  (`permissions.contains` for the content scripts' `matches`, `utils/site-access.ts`) with **Allow**
+  (`permissions.request`).
 - **New version**: ↑ on the toolbar icon and a bar at the top of the popup (see [Updates](#updates)).
 - **Links to the site**: "Open library" in the popup, "In library ›" next to a saved artist in the panel
   (that artist's works on the site). They open signed in as the extension's account: the background gets a one-time
@@ -36,19 +40,19 @@ Supports Pixiv (below), X (see [X](#x)), Danbooru (see [Danbooru](#danbooru)), A
 │ [ ‹ ]        3 left in queue      [ › ]  │   queue bar: "2 of 3" when this work is queued
 └──────────────────────────────────────────┘
 ┌──────────────────────────────────────────┐
-│ Night city                            ⌨  │   ⌨ hover: hotkey list
+│ Night city                       ⧉ ⌨  —  │   ⌨ hover: hotkey list, — minimizes the panel
 │ by Artist B                              │
-│ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]   ◌  │   artist: Queued / Watching / Seen
+│ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │   artist: Queued / Watching / Seen
 │ [ ⏱ Later ] [ ♥ Like ] [ ✕ Dislike ]  ⚠  │   work:   Queued / Liked / Disliked
 └──────────────────────────────────────────┘
-                                         ◌ request in progress, ⚠ error (hover for details)
+                                         ⚠ error (hover for details); at work, the buttons pulse
 ```
 
 On a profile page the title is the artist's name, the second line `@handle`, and only the artist row is shown:
 
 ```text
 ┌──────────────────────────────────────────┐
-│ Artist B                              ⌨  │
+│ Artist B                           ⌨  —  │
 │ @artist_b                                │
 │ [ ⏱ Later ] [ ★ Follow ] [ ✓ Seen ]      │
 └──────────────────────────────────────────┘
@@ -239,6 +243,9 @@ Pixiv page                                          Extension
 | `utils/actions.ts` | User actions (see below) |
 | `utils/state.ts` | Page state store: `getState`, `setState`, `subscribe`, `isBusy` |
 | `utils/library-events.ts` | `emitLibraryChange` / `onLibraryChange`: "this work or artist changed in my library" (with `source`), for cards, the queue and bookmark sync |
+| `utils/session.ts` | `isSignedOut`: the session as a page starts, from storage |
+| `utils/missing.ts` | The panel on pages the site does not show |
+| `utils/site-access.ts` | Sites Firefox keeps the extension off; Allow in the popup |
 | `utils/queue.ts` | Queue mode: `loadQueue`, `openQueued`, `queueNeighbour`, `queuePosition`, `watchQueue` |
 | `utils/messaging.ts` | Typed message protocol (`ProtocolMap`) and result types |
 | `utils/types.ts` | Types mirroring the API contract: `Platform`, `WorkStatus`, `ArtistStatus` |
@@ -299,10 +306,14 @@ QueueState  = idle | loading | ready { items, done, total } | error
 - `idle` / `none` mean "not in my library".
 - `saving` carries the target status so its button is highlighted immediately (optimistic highlight);
   on error the highlight is dropped.
-- `isBusy` (`checking`, `saving`, `removing`) disables the row and shows the spinner.
-- `signedOut` (page-wide): initialized from `getUser` on start, then kept in sync with the session
+- `isBusy` (`checking`, `saving`, `removing`) disables the row; the whole row pulses while checking, the pressed
+  button while saving.
+- `missing`: the site does not show the open work or artist ([Missing pages](#missing-pages)). Any patch with a `work`
+  or a `profile` clears it unless it sets it.
+- `signedOut` (page-wide): read from `local:session` on start (`isSignedOut`, `utils/session.ts`; not asked of the
+  background, which in Firefox may still be starting), then kept in sync with the session
   (`storage.watch`); also set when a request fails with `NotSignedInError` and cleared when `lookupWork` succeeds.
-  If `getUser` does not answer it stays `false` (optimistic): the first request corrects it. While set:
+  If the read fails it stays `false` (optimistic): the first request corrects it. While set:
   - the panel shows the sign-in hint instead of the buttons, and `set*` actions return early (hotkeys do nothing);
   - cards have no Later buttons;
   - the facade ignores clicks.
@@ -315,14 +326,14 @@ from the illust fields without an avatar, so saving still works.
 
 ## Page lifecycle
 
-1. `main` asks the background `getUser` and sets `signedOut`, then creates the panel, starts card observation,
+1. `main` reads the session and sets `signedOut`, then creates the panel, starts card observation,
    registers hotkeys and the facade, and calls `handleChangeLocation(location.href)`;
    `wxt:locationchange` calls it again on SPA navigation.
 2. Profile URL: see [Profile page](#profile-page) below.
 3. Neither artwork nor profile: `work: null`, `profile: null`, panel is removed.
-4. `fetchWork(id)`; on failure `work: null`.
+4. `fetchWork(id)`; on failure see [Missing pages](#missing-pages).
 5. Signed out: `work` set, `save` / `artist` to `idle` / `none`, no API request; the panel shows the hint.
-6. Otherwise `work` set, `save` and `artist` set to `checking` (buttons disabled, spinner), then
+6. Otherwise `work` set, `save` and `artist` set to `checking` (buttons disabled, pulsing), then
    `lookupWork` → `GET /works/lookup?platform=&externalId=&artistExternalId=`:
    - `save`: `saved` if the work is in my library, otherwise `idle`;
    - `artist`: `saved` if the artist is in my library, otherwise `none`.
@@ -339,7 +350,7 @@ from the illust fields without an avatar, so saving still works.
 `getUserId(url)` matches `/users/{id}` and `/en/users/{id}` with any tab (`/artworks`, `/bookmarks/...`):
 every tab is the same artist. `handleProfile(userId)`:
 
-1. `fetchArtist(userId)`; on failure `work: null`, `profile: null`.
+1. `fetchArtist(userId)`; on failure see [Missing pages](#missing-pages).
 2. `profile` set, `work: null`, `save: idle`. Signed out: `artist: none`, no API request.
 3. Otherwise `artist: checking`, then `lookupLibrary('Pixiv', [], [userId])` (`POST /library/lookup`):
    `saved` if found, otherwise `none`; `NotSignedInError` sets `signedOut: true`.
@@ -347,6 +358,23 @@ every tab is the same artist. `handleProfile(userId)`:
 No dedicated `GET /artists/lookup`: the batch endpoint already answers for one artist.
 Work hotkeys (`Q`, `L`, `D`) do nothing on a profile (no work); artist hotkeys work. The profile owner's Follow
 on Pixiv goes through the facade into `setArtistStatus`, so the panel updates; cards put no Later button next to it.
+
+### Missing pages
+
+A work page the site does not show (deleted, private, "Page not found", or a request that failed) keeps the panel, so
+the queue can go on (`utils/missing.ts`, `missing: true` in the state):
+
+- `showMissingWork` (every platform; on X after the 10 s wait for the post) looks the id up in my library
+  (`lookupLibrary`) and takes the title and the artist's name from `findWork`. In my library: its status, and the
+  buttons change or remove it. Not there: no buttons, since there is nothing to save (`set*Status` refuse it too).
+- `showMissingArtist` (Pixiv profiles) does the same with the artist's row. On the other platforms an address that is
+  not a user's is usually a page of the site's own, so it still shows no panel.
+- No Report duplicate and no look-alikes there.
+
+### Minimized panel
+
+**—** in the panel's corner leaves a small button in its place (`local:panelMinimized`: this browser, every site and
+tab, until clicked). The hotkeys keep working, and the undo bar still shows.
 
 ### Panel buttons
 
@@ -479,8 +507,10 @@ CSRF token), and the artwork page shows every image at full size.
   removed is added to `done` and `total` drops; it keeps its place in `items`, so "next" after liking a work is
   still the one after it. Re-queuing a done work undoes that; a newly queued work not in the list reloads the queue.
 - **Queue bar** above the panel: "N left in queue", or "2 of 5" when the current work is queued, "Queue is empty",
-  "Loading queue…", "Queue unavailable" on error; the arrows are shown only for a loaded, non-empty queue. Hidden while signed out. An arrow is disabled
+  "Loading queue…", "Queue didn’t load" with **Retry** on error; the arrows are shown only for a loaded, non-empty queue. Hidden while signed out. An arrow is disabled
   when `queueNeighbour` has nowhere to go.
+- **Errors:** a failed request is repeated after 2, 5, 10 and 20 s (the server may be starting). Then the cached queue
+  stays if there is one; without it the bar says "Queue didn’t load".
 - Only the first 100 queued works are loaded; `total` still counts all of them.
 
 ### Bookmark sync

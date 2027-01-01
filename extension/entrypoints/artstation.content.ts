@@ -13,6 +13,8 @@ import { IMPORT_HASH, openArtStationImport } from '@/components/artstation-impor
 import { IMPORT_FLAG } from '@/utils/import-flag';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
+import { showMissingWork } from '@/utils/missing';
+import { isSignedOut } from '@/utils/session';
 
 // ArtStation (docs/artstation-dependencies.md): the panel on a project page (/artwork/<id>) and on a profile
 // (/<username> and its tabs), ⏱ Later on thumbnails, ArtStation's Like and Follow saving too, Import from
@@ -23,8 +25,8 @@ export default defineContentScript({
     cssInjectionMode: 'ui',
     async main(ctx) {
         // The settings (hotkeys, queue order, Undo time) before anything uses them; the panel follows changes.
-        const [user] = await Promise.all([sendMessage('getUser').catch(() => undefined), loadSettings()]);
-        setState({ signedOut: user === null });
+        const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
+        setState({ signedOut });
 
         await createPanel(ctx);
         observePreviews(ctx);
@@ -95,8 +97,8 @@ async function handleChangeLocation(url: string) {
     try {
         work = await fetchWork(id);
     } catch {
-        if (getProjectId(location.href) !== id) return;
-        setState({ work: null, profile: null });
+        const isStale = () => getProjectId(location.href) !== id;
+        if (!isStale()) await showMissingWork('ArtStation', id, url, isStale);
         return;
     }
 

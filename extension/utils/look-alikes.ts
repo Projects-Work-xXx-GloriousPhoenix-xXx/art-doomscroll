@@ -7,8 +7,8 @@ import { getState, setState } from '@/utils/state';
 // API, which hashes the thumbnail if the catalog has no hash for it; nothing is stored until an answer.
 
 export async function loadLookAlikes(): Promise<LookAlike[]> {
-    const { work, signedOut } = getState();
-    if (!work || signedOut) return [];
+    const { work, signedOut, missing } = getState();
+    if (!work || signedOut || missing) return [];
     try {
         return await sendMessage('lookAlikes', { url: work.url, thumbnailUrl: work.thumbnailUrl });
     } catch (e) {

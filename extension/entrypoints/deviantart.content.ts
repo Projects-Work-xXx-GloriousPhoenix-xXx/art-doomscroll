@@ -13,6 +13,8 @@ import { IMPORT_HASH, openDeviantArtImport } from '@/components/deviantart-impor
 import { IMPORT_FLAG } from '@/utils/import-flag';
 import { lookupLibrary } from '@/utils/actions';
 import { loadQueue, watchQueue } from '@/utils/queue';
+import { showMissingWork } from '@/utils/missing';
+import { isSignedOut } from '@/utils/session';
 
 // DeviantArt (docs/deviantart-dependencies.md): the panel on a deviation (/<user>/art/<title>-<id>) and on a
 // profile (/<user> and its tabs), ⏱ Later on thumbnails, DeviantArt's Add to Favourites and Watch saving too,
@@ -23,8 +25,8 @@ export default defineContentScript({
     cssInjectionMode: 'ui',
     async main(ctx) {
         // The settings (hotkeys, queue order, Undo time) before anything uses them; the panel follows changes.
-        const [user] = await Promise.all([sendMessage('getUser').catch(() => undefined), loadSettings()]);
-        setState({ signedOut: user === null });
+        const [signedOut] = await Promise.all([isSignedOut(), loadSettings()]);
+        setState({ signedOut });
 
         await createPanel(ctx);
         observePreviews(ctx);
@@ -94,8 +96,8 @@ async function handleChangeLocation(url: string) {
     try {
         work = await fetchWork(id, url);
     } catch {
-        if (getDeviationId(location.href) !== id) return;
-        setState({ work: null, profile: null });
+        const isStale = () => getDeviationId(location.href) !== id;
+        if (!isStale()) await showMissingWork('DeviantArt', id, url, isStale);
         return;
     }
 
