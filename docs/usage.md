@@ -67,6 +67,12 @@ On a Pixiv artwork page, an X post with a picture or a video, a Danbooru post, a
   other platform), the panel shows it with **Same** (merge them, as ⧉ does; **Undo** splits them) and **Not same**
   (never suggested again).
 
+- **—** in the corner minimizes the panel to a small button, on every page until you click it. Hotkeys keep working.
+- **Page not found:** when a site no longer shows a work (deleted or private), the panel stays. If the work is in your
+  library you can still change its status or remove it, and **›** goes on through the queue.
+- **No panel on a site (Firefox)?** Open the extension's popup: if Firefox keeps it off some sites, it says so. Press
+  **Allow** and reload the page.
+
 ## Hotkeys
 
 The defaults (change them in the [extension settings](#extension-settings)):
@@ -137,7 +143,7 @@ Everything saved as **⏱ Later** forms a queue, oldest first, one per site (Pix
 ```
 
 Press `N` (or **›**) to open the first queued work, decide — `L`, `D`, follow the artist — and press `N` again for
-the next one. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
+the next one. If the bar says **Queue didn’t load**, the server did not answer: press **Retry**. On a queued work `→` / `←` move through the queue too. Decided works leave the queue.
 
 ## Updating the extension
 
