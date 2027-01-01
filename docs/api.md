@@ -330,7 +330,7 @@ Legend: `[done]` implemented, `[wip]` in progress, `[mvp]` required for MVP, `[b
   - Rows written by code that does not know these columns get database defaults (`gen_random_uuid()`, `now()`): each
     such token is a session of its own (migration `AddSessions`).
 - **Extension settings** (`GetExtensionSettings`, `SaveExtensionSettings`): the extension's hotkeys, where they are
-  off, the queue's order and the Undo time, so they follow the account to another browser. Opaque to the server:
+  off, the buttons linked with the sites', the queue's order and the Undo time, so they follow the account to another browser. Opaque to the server:
   `Users.ExtensionSettings` (`jsonb`) holds the object as the extension sent it (only what differs from its defaults;
   the extension checks it when reading), `Users.ExtensionSettingsUpdatedAt` when. `GET` returns `settings: null`
   if no browser saved any; `PUT` takes a JSON object of at most 4096 characters (`400` otherwise), the last save wins.

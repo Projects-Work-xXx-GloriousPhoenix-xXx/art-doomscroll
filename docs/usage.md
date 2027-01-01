@@ -114,6 +114,8 @@ for **Later** if it is not in your library yet, **Follow** sets **★ Follow** (
 that shows when you point at a name). Removing a Like moves a liked work back to **Later**; removing a bookmark and
 unfollowing change nothing in your library. The extension never presses X's buttons itself.
 
+Any of this can be turned off: **Linked buttons** in the [extension settings](#extension-settings).
+
 ## Notifications
 
 What the sites' own buttons saved is confirmed in the top right corner: **♥ Liked**, **⏱ Queued**,
@@ -165,6 +167,9 @@ The ⚙ in the extension's popup opens its settings in a tab. Every change appli
 
 - **Hotkeys:** click an action's key and press the new one (a letter or a digit, with or without Shift). A key
   another action has is refused; **Reset hotkeys** brings back the defaults.
+- **Linked buttons:** whether the sites' own buttons and the extension's act together. Three links, all on at first: a like,
+  bookmark or favorite on a site saves the work; a follow or watch on a site saves the artist; **♥ Like** in the extension
+  bookmarks on Pixiv. With one off, a click counts only where you made it.
 - **Hotkeys off on** a site: there the site's own keys work as usual; `Ctrl+Z` still undoes.
 - **Later queue:** oldest first (the order you queued) or newest first, from the next page you open.
 - **Undo:** how long the undo bar stays: 5, 8, 15 or 30 seconds.
